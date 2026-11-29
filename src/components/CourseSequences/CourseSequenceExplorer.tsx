@@ -1039,12 +1039,12 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
       return { tier: 'prereq-direct' as const, opacity: 1, strokeWidth: 2.25 }
     }
     if (focus.directPrereqs.has(edge.to) || focus.transitivePrereqs.has(edge.to)) {
-      return { tier: 'prereq-transitive' as const, opacity: 0.6, strokeWidth: 1.5 }
+      return { tier: 'prereq-transitive' as const, opacity: 0.68, strokeWidth: 1.5 }
     }
     if (edge.from === focusedCourseId && focus.directUnlocks.has(edge.to)) {
       return { tier: 'unlock-direct' as const, opacity: 1, strokeWidth: 2.25 }
     }
-    return { tier: 'unlock-transitive' as const, opacity: 0.6, strokeWidth: 1.5 }
+    return { tier: 'unlock-transitive' as const, opacity: 0.68, strokeWidth: 1.5 }
   }
 
   const seasonLabel = (season: 'F' | 'W' | 'S') =>

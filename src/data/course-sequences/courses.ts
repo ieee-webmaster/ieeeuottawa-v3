@@ -101,7 +101,7 @@ const RAW_COURSES = {
     subject: 'MAT',
     credits: 3,
     offered: ['W', 'S'],
-    prereqs: [{ oneOf: ['MAT1327', 'MAT1330'] }],
+    prereqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
     title: {
       en: 'Calculus for the Life Sciences II',
       fr: 'Calcul différentiel et intégral pour les sciences de la vie II',
@@ -170,11 +170,24 @@ const RAW_COURSES = {
     subject: 'MAT',
     credits: 3,
     offered: ['F', 'W', 'S'],
-    prereqs: ['MAT1322', 'MAT1341'],
+    prereqs: [{ oneOf: ['MAT1322', 'MAT1325', 'MAT1332'] }, 'MAT1341'],
     title: { en: 'Calculus III for Engineers', fr: 'Calcul III pour ingénieurs' },
     description: {
       en: 'Multivariable calculus: partial derivatives, gradients, multiple integrals, and vector theorems.',
       fr: 'Calcul à plusieurs variables : dérivées partielles, intégrales multiples et champs vectoriels.',
+    },
+  },
+  MAT2371: {
+    id: 'MAT2371',
+    code: { en: 'MAT 2371', fr: 'MAT 2771' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['F', 'W'],
+    prereqs: [{ oneOf: ['MAT1322', 'MAT1325', 'MAT1332'] }],
+    title: { en: 'Introduction to Probability', fr: 'Introduction aux probabilités' },
+    description: {
+      en: 'Combinatorial probability, discrete and continuous random variables, distributions, and expectation.',
+      fr: 'Probabilités combinatoires, variables aléatoires discrètes et continues, lois et espérance.',
     },
   },
   MAT2384: {
@@ -183,7 +196,7 @@ const RAW_COURSES = {
     subject: 'MAT',
     credits: 3,
     offered: ['F', 'W', 'S'],
-    prereqs: ['MAT1322', 'MAT1341'],
+    prereqs: [{ oneOf: ['MAT1322', 'MAT1325', 'MAT1332'] }, 'MAT1341'],
     title: {
       en: 'ODEs & Numerical Methods',
       fr: 'Équations différentielles et méthodes numériques',
@@ -191,6 +204,19 @@ const RAW_COURSES = {
     description: {
       en: 'ODEs, Laplace transforms, linear systems, Fourier series, and numerical solution methods.',
       fr: 'EDO, transformées de Laplace, systèmes linéaires, séries de Fourier et méthodes numériques.',
+    },
+  },
+  STA2100: {
+    id: 'STA2100',
+    code: { en: 'STA 2100', fr: 'STA 2500' },
+    subject: 'STA',
+    credits: 3,
+    offered: ['F', 'W'],
+    prereqs: ['MAT2371'],
+    title: { en: 'Introduction to Statistics', fr: 'Introduction à la statistique' },
+    description: {
+      en: 'Statistical inference, estimation, hypothesis testing, confidence intervals, and linear models.',
+      fr: 'Inférence statistique, estimation, tests d’hypothèses, intervalles de confiance et modèles linéaires.',
     },
   },
   STA2391: {
@@ -790,7 +816,7 @@ const RAW_COURSES = {
     subject: 'CEG',
     credits: 3,
     offered: ['F', 'W'],
-    prereqs: [{ oneOf: ['STA2391', 'ELG3126'] }],
+    coreqs: [{ oneOf: ['STA2391', 'ELG3126', { allOf: ['MAT2371', 'STA2100'] }] }],
     title: { en: 'Data Comm. & Networking', fr: 'Communications et réseautage' },
     description: {
       en: 'OSI/TCP-IP stack, modulation, framing, error control, routing, and congestion control.',

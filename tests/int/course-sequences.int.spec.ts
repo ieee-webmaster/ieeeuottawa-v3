@@ -221,6 +221,11 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
     expect(evaluateCourseReadiness('STA2391', new Set(['MAT1321', 'MAT1322']))).toBe('ready')
     expect(evaluateCourseReadiness('STA2391', new Set(['MAT1320', 'MAT1325']))).toBe('ready')
     expect(evaluateCourseReadiness('STA2391', new Set(['MAT1330', 'MAT1332']))).toBe('ready')
+    expect(evaluateCourseReadiness('MAT2322', new Set(['MAT1332', 'MAT1341']))).toBe('ready')
+    expect(evaluateCourseReadiness('MAT2384', new Set(['MAT1325', 'MAT1341']))).toBe('ready')
+    expect(evaluateCourseReadiness('CEG3185', new Set())).toBe('coreq-needed')
+    expect(evaluateCourseReadiness('CEG3185', new Set(['MAT2371']))).toBe('coreq-needed')
+    expect(evaluateCourseReadiness('CEG3185', new Set(['MAT2371', 'STA2100']))).toBe('ready')
 
     // PHY 1124: prereq MAT 1320 or MAT 1321, NO MAT 1322 coreq -> flags OAC/4U check-standing
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
