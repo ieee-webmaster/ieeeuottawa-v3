@@ -540,11 +540,16 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (isInspectorOpen) closeInspector()
-        else if (searchQuery) {
-          const wasClearFocused = document.activeElement === clearSearchBtnRef.current
+        const active = document.activeElement
+        const inSearch = active === searchInputRef.current || active === clearSearchBtnRef.current
+        if (searchQuery && inSearch) {
+          const wasClearFocused = active === clearSearchBtnRef.current
           setSearchQuery('')
           if (wasClearFocused) searchInputRef.current?.focus()
+        } else if (isInspectorOpen) {
+          closeInspector()
+        } else if (searchQuery) {
+          setSearchQuery('')
         }
       } else if (e.key === '/') {
         if (isModalOpen) return
@@ -1022,7 +1027,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
 
   const getEdgeVisualState = (edge: ResolvedEdge<CourseId>) => {
     if (!focusedCourseId || !focus) {
-      return { tier: 'idle' as const, opacity: 0.22, strokeWidth: 1.25 }
+      return { tier: 'idle' as const, opacity: 0.44, strokeWidth: 1.15 }
     }
     if (!focus.activeEdgeIds.has(edge.id)) {
       return { tier: 'dim' as const, opacity: 0.04, strokeWidth: 1 }

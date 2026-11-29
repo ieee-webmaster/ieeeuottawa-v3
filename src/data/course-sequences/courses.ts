@@ -79,6 +79,38 @@ const RAW_COURSES = {
       fr: "Techniques d'intégration, intégrales impropres, suites, séries de Taylor et équations différentielles.",
     },
   },
+  MAT1325: {
+    id: 'MAT1325',
+    code: { en: 'MAT 1325', fr: 'MAT 1725' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['W'],
+    prereqs: [{ oneOf: ['MAT1320', 'MAT1321'] }],
+    title: {
+      en: 'Calculus II and an Introduction to Analysis',
+      fr: "Calcul différentiel et intégral II et introduction à l'analyse",
+    },
+    description: {
+      en: 'Rigorous integration, sequences, series, and foundational real analysis.',
+      fr: 'Intégration rigoureuse, suites, séries et fondements de l’analyse réelle.',
+    },
+  },
+  MAT1332: {
+    id: 'MAT1332',
+    code: { en: 'MAT 1332', fr: 'MAT 1732' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['W', 'S'],
+    prereqs: [{ oneOf: ['MAT1327', 'MAT1330'] }],
+    title: {
+      en: 'Calculus for the Life Sciences II',
+      fr: 'Calcul différentiel et intégral pour les sciences de la vie II',
+    },
+    description: {
+      en: 'Integration, differential equations, matrices, and multivariable calculus for life sciences.',
+      fr: 'Intégration, équations différentielles, matrices et calcul à plusieurs variables en sciences de la vie.',
+    },
+  },
   MAT1341: {
     id: 'MAT1341',
     code: { en: 'MAT 1341', fr: 'MAT 1741' },
@@ -168,7 +200,7 @@ const RAW_COURSES = {
     credits: 3,
     offered: ['F', 'W', 'S'],
     prereqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
-    coreqs: ['MAT1322'],
+    coreqs: [{ oneOf: ['MAT1322', 'MAT1325', 'MAT1332'] }],
     title: {
       en: 'Probability & Statistics for Engineers',
       fr: 'Probabilités et statistique pour ingénieurs',

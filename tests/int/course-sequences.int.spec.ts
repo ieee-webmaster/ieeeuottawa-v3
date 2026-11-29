@@ -215,10 +215,12 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
   })
 
   it('evaluates official physics, SED, CO-OP milestone, MCG capstone, CHM/CHG/CVG/STA, and standing readiness rules accurately', () => {
-    // GNG 1105 requires 4U Physics/Functions/Calculus standing check; MAT 1322 and STA 2391 accept MAT 1321
+    // GNG 1105 requires 4U Physics/Functions/Calculus standing check; MAT 1322 and STA 2391 accept MAT 1321 + MAT 1325/1332 coreqs
     expect(evaluateCourseReadiness('GNG1105', new Set())).toBe('check-standing')
     expect(evaluateCourseReadiness('MAT1322', new Set(['MAT1321']))).toBe('ready')
     expect(evaluateCourseReadiness('STA2391', new Set(['MAT1321', 'MAT1322']))).toBe('ready')
+    expect(evaluateCourseReadiness('STA2391', new Set(['MAT1320', 'MAT1325']))).toBe('ready')
+    expect(evaluateCourseReadiness('STA2391', new Set(['MAT1330', 'MAT1332']))).toBe('ready')
 
     // PHY 1124: prereq MAT 1320 or MAT 1321, NO MAT 1322 coreq -> flags OAC/4U check-standing
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
@@ -683,6 +685,14 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
       const inspector = screen.getByRole('complementary', { name: /Course details/i })
       expect(within(inspector).getByText(/Required as corequisite by/i)).toBeTruthy()
       expect(within(inspector).getByRole('button', { name: 'PHY 1321' })).toBeTruthy()
+
+      // Pressing Escape while focused on Clear search with desktop inspector open clears search first and keeps inspector open
+      fireEvent.change(enSearch, { target: { value: 'MAT1320' } })
+      const clearWhileOpen = screen.getByRole('button', { name: /Clear search/i })
+      clearWhileOpen.focus()
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(document.activeElement).toBe(enSearch)
+      expect(screen.getByRole('complementary', { name: /Course details/i })).toBeTruthy()
 
       // Selecting PHY 1331 equivalent hides PHY 1321's 4U standing warning
       fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1321' }))
