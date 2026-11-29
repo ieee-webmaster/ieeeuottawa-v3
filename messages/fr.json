@@ -142,6 +142,8 @@
     "choiceRequiredHint": "Sélectionnez le cours précis réussi ci-dessous pour valider les préalables.",
     "markOffSequence": "Enregistrer {code} (hors séquence)",
     "unmarkOffSequence": "Retirer {code} (hors séquence)",
+    "requirementMet": "Exigence remplie :",
+    "requirementNotMet": "Exigence non remplie :",
     "electiveDetailsLabel": "Détails du cours au choix",
     "electiveOptionsLabel": "Options admissibles",
     "scrollRowHint": "Faites défiler horizontalement pour voir les 7 cours d’An 1 Hiver",

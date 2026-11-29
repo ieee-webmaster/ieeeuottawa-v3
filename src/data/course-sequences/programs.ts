@@ -100,17 +100,33 @@ const ELG_TECH_LIST_2_COURSES: ReadonlyArray<{ id: string; en: string; fr: strin
   { id: 'ELG4178', en: 'ELG 4178', fr: 'ELG 4578' },
 ]
 
+interface ElgTechVariantOptions {
+  withComputingTech?: boolean
+  withManagement?: boolean
+}
+
 const elgTech = (
   slotId: string,
   listNum: 1 | 2,
   compulsoryIds: readonly CourseId[],
   totalUnits: 3 | 6,
+  variant: ElgTechVariantOptions = {},
 ): ElectiveSlotDef<CourseId> => {
   const compulsorySet = new Set<string>(compulsoryIds)
   const hasElg4179 = compulsorySet.has('ELG4179')
   const rawList = listNum === 1 ? ELG_TECH_LIST_1_COURSES : ELG_TECH_LIST_2_COURSES
   const eligible = rawList.filter((item) => {
     if (compulsorySet.has(item.id)) return false
+    if (
+      listNum === 1 &&
+      (variant.withComputingTech || variant.withManagement) &&
+      item.id === 'CEG3185'
+    ) {
+      return false
+    }
+    if (listNum === 2 && variant.withComputingTech && item.id === 'CEG4190') {
+      return false
+    }
     if (listNum === 2 && hasElg4179 && item.id === 'CEG4186') return false
     return true
   })
@@ -118,18 +134,26 @@ const elgTech = (
   const frList = eligible.map((item) => item.fr).join(', ')
   const termEn = listNum === 1 ? 'Fall' : 'Winter'
   const termFr = listNum === 1 ? 'Automne' : 'Hiver'
-  const exclusionEn =
-    listNum === 2 && hasElg4179
-      ? ' (CEG 4186 is excluded because ELG 4179 is compulsory in this stream.)'
-      : listNum === 2
-        ? ' (CEG 4186 cannot be combined with ELG 4179.)'
-        : ''
-  const exclusionFr =
-    listNum === 2 && hasElg4179
-      ? ' (CEG 4586 est exclu puisque ELG 4579 est obligatoire dans ce volet.)'
-      : listNum === 2
-        ? ' (CEG 4586 ne peut être combiné avec ELG 4579.)'
-        : ''
+
+  const notesEn: string[] = []
+  const notesFr: string[] = []
+  if (listNum === 2 && hasElg4179) {
+    notesEn.push('CEG 4186 is excluded because ELG 4179 is compulsory in this stream.')
+    notesFr.push('CEG 4586 est exclu puisque ELG 4579 est obligatoire dans ce volet.')
+  } else if (listNum === 2) {
+    notesEn.push('CEG 4186 cannot be combined with ELG 4179.')
+    notesFr.push('CEG 4586 ne peut être combiné avec ELG 4579.')
+  }
+  if (listNum === 1) {
+    notesEn.push('CEG 4316 and ELG 4121 have limited or infrequent offerings; check the timetable.')
+    notesFr.push('CEG 4716 et ELG 4521 sont offerts de façon limitée ; vérifier l’horaire.')
+  } else {
+    notesEn.push('CEG 4187 and ELG 4122 have limited or infrequent offerings; check the timetable.')
+    notesFr.push('CEG 4587 et ELG 4522 sont offerts de façon limitée ; vérifier l’horaire.')
+  }
+
+  const suffixEn = notesEn.length > 0 ? ` ${notesEn.join(' ')}` : ''
+  const suffixFr = notesFr.length > 0 ? ` ${notesFr.join(' ')}` : ''
 
   return el(
     slotId,
@@ -141,8 +165,8 @@ const elgTech = (
     3,
     undefined,
     {
-      en: `Technical Elective (${listNum}), ${termEn} list (${totalUnits} units total in Year 4): choose from ${enList}.${exclusionEn}`,
-      fr: `Cours technique (${listNum}), liste d’${termFr} (${totalUnits} crédits au total en 4e année) : choisir parmi ${frList}.${exclusionFr}`,
+      en: `Technical Elective (${listNum}), ${termEn} list (${totalUnits} units total in Year 4): choose from ${enList}.${suffixEn}`,
+      fr: `Cours technique (${listNum}), liste d’${termFr} (${totalUnits} crédits au total en 4e année) : choisir parmi ${frList}.${suffixFr}`,
     },
   )
 }
@@ -327,6 +351,14 @@ const ELG_P_COMPULSORY: readonly CourseId[] = [
   'ELG4913',
 ]
 
+const ELG_STREAM_COMPULSORY: Record<ElgStreamId, readonly CourseId[]> = {
+  T: ELG_T_COMPULSORY,
+  S: ELG_S_COMPULSORY,
+  E: ELG_E_COMPULSORY,
+  M: ELG_M_COMPULSORY,
+  P: ELG_P_COMPULSORY,
+}
+
 export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
   T: {
     id: 'T',
@@ -348,7 +380,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      elgTech('elg-t-ct-tech-1', 1, ELG_T_COMPULSORY, 3),
+      elgTech('elg-t-ct-tech-1', 1, ELG_T_COMPULSORY, 3, { withComputingTech: true }),
     ],
     y4WinterCompTech: [c('ELG4177'), c('ELG4118'), c('ELG4913')],
     // ELG + CompTech + Mgmt: technical elective in Winter for [T] (27u)
@@ -357,7 +389,10 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4177'),
       c('ELG4118'),
       c('ELG4913'),
-      elgTech('elg-t-ct-tech-1', 2, ELG_T_COMPULSORY, 3),
+      elgTech('elg-t-ct-tech-1', 2, ELG_T_COMPULSORY, 3, {
+        withComputingTech: true,
+        withManagement: true,
+      }),
     ],
   },
   S: {
@@ -377,14 +412,17 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4156'),
       c('CEG4158'),
       c('ELG4912'),
-      elgTech('elg-s-ct-tech-1', 1, ELG_S_COMPULSORY, 3),
+      elgTech('elg-s-ct-tech-1', 1, ELG_S_COMPULSORY, 3, { withComputingTech: true }),
     ],
     y4WinterCompTech: [c('ELG4177'), c('ELG4157'), c('ELG4159'), c('ELG4137'), c('ELG4913')],
     y4FallCompTechMgmt: [
       c('ELG4156'),
       c('CEG4158'),
       c('ELG4912'),
-      elgTech('elg-s-ct-tech-1', 1, ELG_S_COMPULSORY, 3),
+      elgTech('elg-s-ct-tech-1', 1, ELG_S_COMPULSORY, 3, {
+        withComputingTech: true,
+        withManagement: true,
+      }),
     ],
     y4WinterCompTechMgmt: [c('ELG4177'), c('ELG4157'), c('ELG4159'), c('ELG4137'), c('ELG4913')],
   },
@@ -412,7 +450,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4117'),
       c('ELG4139'),
       c('ELG4912'),
-      elgTech('elg-e-ct-tech-1', 1, ELG_E_COMPULSORY, 3),
+      elgTech('elg-e-ct-tech-1', 1, ELG_E_COMPULSORY, 3, { withComputingTech: true }),
     ],
     y4WinterCompTech: [c('ELG4177'), c('ELG4115'), c('ELG4137'), c('ELG4913')],
     y4FallCompTechMgmt: [
@@ -420,7 +458,10 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4117'),
       c('ELG4139'),
       c('ELG4912'),
-      elgTech('elg-e-ct-tech-1', 1, ELG_E_COMPULSORY, 3),
+      elgTech('elg-e-ct-tech-1', 1, ELG_E_COMPULSORY, 3, {
+        withComputingTech: true,
+        withManagement: true,
+      }),
     ],
     y4WinterCompTechMgmt: [c('ELG4177'), c('ELG4115'), c('ELG4137'), c('ELG4913')],
   },
@@ -448,7 +489,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      elgTech('elg-m-ct-tech-1', 1, ELG_M_COMPULSORY, 3),
+      elgTech('elg-m-ct-tech-1', 1, ELG_M_COMPULSORY, 3, { withComputingTech: true }),
     ],
     y4WinterCompTech: [c('ELG4115'), c('ELG4118'), c('ELG4178'), c('ELG4913')],
     y4FallCompTechMgmt: [c('ELG4117'), c('ELG4179'), c('ELG4139'), c('ELG4912')],
@@ -457,7 +498,10 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4118'),
       c('ELG4178'),
       c('ELG4913'),
-      elgTech('elg-m-ct-tech-1', 2, ELG_M_COMPULSORY, 3),
+      elgTech('elg-m-ct-tech-1', 2, ELG_M_COMPULSORY, 3, {
+        withComputingTech: true,
+        withManagement: true,
+      }),
     ],
   },
   P: {
@@ -484,7 +528,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      elgTech('elg-p-ct-tech-1', 1, ELG_P_COMPULSORY, 3),
+      elgTech('elg-p-ct-tech-1', 1, ELG_P_COMPULSORY, 3, { withComputingTech: true }),
     ],
     y4WinterCompTech: [c('ELG4126'), c('ELG4157'), c('ELG4159'), c('ELG4913')],
     y4FallCompTechMgmt: [
@@ -492,7 +536,10 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      elgTech('elg-p-ct-tech-1', 1, ELG_P_COMPULSORY, 3),
+      elgTech('elg-p-ct-tech-1', 1, ELG_P_COMPULSORY, 3, {
+        withComputingTech: true,
+        withManagement: true,
+      }),
     ],
     y4WinterCompTechMgmt: [c('ELG4126'), c('ELG4157'), c('ELG4159'), c('ELG4913')],
   },
@@ -1765,6 +1812,21 @@ export function resolveProgram(
         }),
         'management',
       )
+      // Management Option Fall Technical Elective (1) omits CEG 3185 per 2025-2026 faculty sequence table
+      const y4fTerm = workingTerms.find((t) => t.id === 'y4-f')
+      if (y4fTerm) {
+        y4fTerm.slots = y4fTerm.slots.map((entry) => {
+          if (entry.slot.kind === 'elective' && entry.slot.electiveKind === 'TECHNICAL') {
+            return {
+              ...entry,
+              slot: elgTech(entry.slot.slotId, 1, ELG_STREAM_COMPULSORY[elgStreamId], 6, {
+                withManagement: true,
+              }),
+            }
+          }
+          return entry
+        })
+      }
     }
 
     // BMDes + ITI 1120 / ITI 1121 Computing Substitution Track (120u)
@@ -1933,6 +1995,88 @@ export interface FocusAnalysis {
 
 function isCourseId(id: string): id is CourseId {
   return Object.prototype.hasOwnProperty.call(COURSES, id)
+}
+
+/**
+ * Derives graph edges reflecting any active course substitutions (e.g. PHY 1331 recorded in
+ * the PHY 1124 slot switches MAT 1320 -> PHY 1124 from prereq to coreq while preserving the
+ * original slot ID as the graph node key).
+ */
+export function resolveEffectiveEdges(
+  program: ResolvedProgram<CourseId>,
+  completed: ReadonlySet<string>,
+): readonly ResolvedEdge<CourseId>[] {
+  const activeCourseBySlot = new Map<CourseId, CourseId>()
+  const slotByActiveCourse = new Map<CourseId, CourseId>()
+  const choiceSlotKeyByCourse = new Map<CourseId, string>()
+  let hasActiveSubstitute = false
+
+  for (const term of program.terms) {
+    for (const slot of term.slots) {
+      if (slot.kind === 'course') {
+        const activeSub = slot.substitutes?.find((id) => completed.has(id))
+        const effectiveId = activeSub ?? slot.courseId
+        if (activeSub) hasActiveSubstitute = true
+        activeCourseBySlot.set(slot.courseId, effectiveId)
+        slotByActiveCourse.set(effectiveId, slot.courseId)
+      } else if (slot.elective.choiceCourseIds) {
+        for (const cid of slot.elective.choiceCourseIds) {
+          choiceSlotKeyByCourse.set(cid, slot.key)
+        }
+      }
+    }
+  }
+
+  if (!hasActiveSubstitute) return program.edges
+
+  const edges: ResolvedEdge<CourseId>[] = []
+  const seenEdgeIds = new Set<string>()
+
+  const resolveSourceNode = (candidate: CourseId): string | undefined => {
+    const activeSlot = slotByActiveCourse.get(candidate)
+    if (activeSlot) return activeSlot
+    return choiceSlotKeyByCourse.get(candidate)
+  }
+
+  const addFromList = (
+    targetSlotId: CourseId,
+    items: readonly PrereqItem<CourseId>[] | undefined,
+    kind: 'prereq' | 'coreq',
+  ) => {
+    if (!items) return
+    for (const item of items) {
+      if (typeof item === 'string') {
+        const fromKey = resolveSourceNode(item)
+        if (!fromKey) continue
+        const id = `${fromKey}->${targetSlotId}:${kind}`
+        if (!seenEdgeIds.has(id)) {
+          seenEdgeIds.add(id)
+          edges.push({ id, from: fromKey, to: targetSlotId, kind, isAlternative: false })
+        }
+      } else {
+        for (const atom of item.oneOf) {
+          const candidates = typeof atom === 'string' ? [atom] : atom.allOf
+          for (const candidate of candidates) {
+            const fromKey = resolveSourceNode(candidate)
+            if (!fromKey) continue
+            const id = `${fromKey}->${targetSlotId}:${kind}`
+            if (!seenEdgeIds.has(id)) {
+              seenEdgeIds.add(id)
+              edges.push({ id, from: fromKey, to: targetSlotId, kind, isAlternative: true })
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (const [slotId, effectiveCourseId] of activeCourseBySlot.entries()) {
+    const course = COURSES[effectiveCourseId]
+    addFromList(slotId, course.prereqs, 'prereq')
+    addFromList(slotId, course.coreqs, 'coreq')
+  }
+
+  return edges
 }
 
 export function analyzeFocus(

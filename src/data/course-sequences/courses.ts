@@ -21,6 +21,21 @@ const RAW_COURSES = {
       fr: 'Limites, continuité, dérivées, optimisation, théorème de la valeur moyenne et intégrales.',
     },
   },
+  MAT1321: {
+    id: 'MAT1321',
+    code: { en: 'MAT 1321', fr: 'MAT 1721' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['F'],
+    title: {
+      en: 'Foundations of Calculus I',
+      fr: 'Fondements du calcul différentiel et intégral I',
+    },
+    description: {
+      en: 'Intensive Calculus I covering limits, continuity, derivatives, optimization, and integration with review foundations.',
+      fr: 'Calcul différentiel et intégral I intensif avec révision des notions fondamentales.',
+    },
+  },
   MAT1322: {
     id: 'MAT1322',
     code: { en: 'MAT 1322', fr: 'MAT 1722' },
@@ -170,11 +185,11 @@ const RAW_COURSES = {
     subject: 'PHY',
     credits: 3,
     offered: ['W', 'S'],
-    prereqs: ['MAT1320'],
+    prereqs: [{ oneOf: ['MAT1320', 'MAT1321'] }],
     hasUnverifiedStanding: true,
     standingNote: {
-      en: 'Requires 4U Physics (without 4U, take PHY 1331)',
-      fr: 'Requiert Physique 4U (sans 4U, suivre PHY 1731)',
+      en: 'Requires OAC or 4U Physics (without high school physics, take PHY 1331)',
+      fr: 'Requiert Physique CPO ou 4U (sans physique du secondaire, suivre PHY 1731)',
     },
     title: {
       en: 'Fundamentals of Physics for Engineers',

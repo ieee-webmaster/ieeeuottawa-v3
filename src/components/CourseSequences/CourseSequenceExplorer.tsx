@@ -22,6 +22,7 @@ import {
   PROGRAM_BASES,
   PROGRAM_MODIFIERS,
   PROGRAM_ORDER,
+  resolveEffectiveEdges,
   resolveProgram,
 } from '@/data/course-sequences/programs'
 import type {
@@ -42,12 +43,25 @@ const EMPTY_STORAGE_SNAPSHOT = '{}'
 
 type PerProgramProgress = Partial<Record<ProgramBaseId, string[]>>
 
+interface ProgramStorageDelta {
+  reset: boolean
+  added: Set<string>
+  removed: Set<string>
+}
+
+interface ProgramProgressMutation {
+  reset?: boolean
+  add?: readonly string[]
+  remove?: readonly string[]
+}
+
 const storageListeners = new Set<() => void>()
 let memoryStorageFallback = EMPTY_STORAGE_SNAPSHOT
 let storageWriteFailed = false
-const dirtyPrograms = new Set<ProgramBaseId>()
+const pendingDeltas = new Map<ProgramBaseId, ProgramStorageDelta>()
+let pendingVersion = 0
 let cachedMergedPersisted = ''
-let cachedMergedMemory = ''
+let cachedMergedVersion = -1
 let cachedMergedResult = EMPTY_STORAGE_SNAPSHOT
 
 function readPersistedStorageRaw(): string | null {
@@ -58,17 +72,53 @@ function readPersistedStorageRaw(): string | null {
   }
 }
 
-function mergePersistedWithDirty(persistedRaw: string): string {
-  if (dirtyPrograms.size === 0) return persistedRaw
-  const persisted = parseProgressRecord(persistedRaw)
-  const memory = parseProgressRecord(memoryStorageFallback)
-  const merged: PerProgramProgress = { ...persisted }
-  for (const progId of dirtyPrograms) {
-    if (memory[progId] !== undefined) {
-      merged[progId] = memory[progId]
-    } else {
-      delete merged[progId]
-    }
+function applyDeltaToList(
+  baseList: readonly string[] | undefined,
+  delta: ProgramStorageDelta,
+): string[] {
+  const next = delta.reset ? new Set<string>() : new Set<string>(baseList ?? [])
+  for (const key of delta.removed) next.delete(key)
+  for (const key of delta.added) next.add(key)
+  return Array.from(next)
+}
+
+function accumulateDelta(
+  existing: ProgramStorageDelta | undefined,
+  mutation: ProgramProgressMutation,
+): ProgramStorageDelta {
+  const next: ProgramStorageDelta =
+    mutation.reset || !existing
+      ? {
+          reset: Boolean(mutation.reset),
+          added: new Set<string>(),
+          removed: new Set<string>(),
+        }
+      : {
+          reset: existing.reset,
+          added: new Set<string>(existing.added),
+          removed: new Set<string>(existing.removed),
+        }
+
+  for (const key of mutation.remove ?? []) {
+    next.added.delete(key)
+    if (!next.reset) next.removed.add(key)
+  }
+  for (const key of mutation.add ?? []) {
+    next.removed.delete(key)
+    next.added.add(key)
+  }
+  return next
+}
+
+function mergeRecordWithDeltas(
+  baseRaw: string,
+  deltas: ReadonlyMap<ProgramBaseId, ProgramStorageDelta>,
+): string {
+  if (deltas.size === 0) return baseRaw
+  const base = parseProgressRecord(baseRaw)
+  const merged: PerProgramProgress = { ...base }
+  for (const [progId, delta] of deltas.entries()) {
+    merged[progId] = applyDeltaToList(base[progId], delta)
   }
   return JSON.stringify(merged)
 }
@@ -93,15 +143,15 @@ function getCompletedStorageSnapshot(): string {
   if (persistedRaw === null) {
     return memoryStorageFallback
   }
-  if (!storageWriteFailed || dirtyPrograms.size === 0) {
+  if (!storageWriteFailed || pendingDeltas.size === 0) {
     return persistedRaw
   }
-  if (persistedRaw === cachedMergedPersisted && memoryStorageFallback === cachedMergedMemory) {
+  if (persistedRaw === cachedMergedPersisted && pendingVersion === cachedMergedVersion) {
     return cachedMergedResult
   }
   cachedMergedPersisted = persistedRaw
-  cachedMergedMemory = memoryStorageFallback
-  cachedMergedResult = mergePersistedWithDirty(persistedRaw)
+  cachedMergedVersion = pendingVersion
+  cachedMergedResult = mergeRecordWithDeltas(persistedRaw, pendingDeltas)
   return cachedMergedResult
 }
 
@@ -127,25 +177,35 @@ function parseProgressRecord(raw: string): PerProgramProgress {
   }
 }
 
-function writeProgramCompleted(progId: ProgramBaseId, nextSet: ReadonlySet<string>) {
-  // Always merge against the latest persisted localStorage record so edits from other tabs survive recovery
+function mutateProgramCompleted(progId: ProgramBaseId, mutation: ProgramProgressMutation) {
+  // Accumulate per-course deltas so same-program edits from other tabs merge losslessly on recovery
+  const nextDeltas = new Map(pendingDeltas)
+  const nextDelta = accumulateDelta(nextDeltas.get(progId), mutation)
+  nextDeltas.set(progId, nextDelta)
+
   const persistedRaw = readPersistedStorageRaw()
-  const baseRaw =
-    persistedRaw !== null ? mergePersistedWithDirty(persistedRaw) : memoryStorageFallback
-  const current = parseProgressRecord(baseRaw)
-  const updated: PerProgramProgress = {
-    ...current,
-    [progId]: Array.from(nextSet),
-  }
-  const serialized = JSON.stringify(updated)
+  const serialized =
+    persistedRaw !== null
+      ? mergeRecordWithDeltas(persistedRaw, nextDeltas)
+      : (() => {
+          const fallback = parseProgressRecord(memoryStorageFallback)
+          fallback[progId] = applyDeltaToList(
+            fallback[progId],
+            accumulateDelta(undefined, mutation),
+          )
+          return JSON.stringify(fallback)
+        })()
+
   try {
     window.localStorage.setItem(STORAGE_KEY, serialized)
     storageWriteFailed = false
-    dirtyPrograms.clear()
+    pendingDeltas.clear()
+    pendingVersion++
     memoryStorageFallback = serialized
   } catch {
     storageWriteFailed = true
-    dirtyPrograms.add(progId)
+    pendingDeltas.set(progId, nextDelta)
+    pendingVersion++
     memoryStorageFallback = serialized
   }
   for (const listener of storageListeners) listener()
@@ -436,41 +496,30 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
 
   const toggleComplete = useCallback(
     (key: string) => {
-      const next = new Set(completed)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      writeProgramCompleted(baseId, next)
+      if (completed.has(key)) mutateProgramCompleted(baseId, { remove: [key] })
+      else mutateProgramCompleted(baseId, { add: [key] })
     },
     [completed, baseId],
   )
 
   const toggleSlotVariant = useCallback(
     (_primaryId: CourseId, chosenId: CourseId, allIds: readonly CourseId[]) => {
-      const next = new Set(completed)
-      const wasActive = next.has(chosenId)
-      for (const id of allIds) {
-        next.delete(id)
-      }
-      if (!wasActive) {
-        next.add(chosenId)
-      }
-      writeProgramCompleted(baseId, next)
+      const wasActive = completed.has(chosenId)
+      mutateProgramCompleted(baseId, {
+        remove: allIds,
+        ...(wasActive ? {} : { add: [chosenId] }),
+      })
     },
     [completed, baseId],
   )
 
   const selectChoiceCourse = useCallback(
     (slotKey: string, chosenId: CourseId, allIds: readonly CourseId[]) => {
-      const next = new Set(completed)
-      const wasActive = next.has(chosenId)
-      next.delete(slotKey)
-      for (const id of allIds) {
-        next.delete(id)
-      }
-      if (!wasActive) {
-        next.add(chosenId)
-      }
-      writeProgramCompleted(baseId, next)
+      const wasActive = completed.has(chosenId)
+      mutateProgramCompleted(baseId, {
+        remove: [slotKey, ...allIds],
+        ...(wasActive ? {} : { add: [chosenId] }),
+      })
     },
     [completed, baseId],
   )
@@ -493,15 +542,12 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     (slot: Extract<ResolvedSlot<CourseId>, { kind: 'elective' }>) => {
       const choiceIds = slot.elective.choiceCourseIds
       if (choiceIds && choiceIds.length > 0) {
-        const next = new Set(completed)
         const wasDone = completed.has(slot.key) || choiceIds.some((id) => completed.has(id))
-        next.delete(slot.key)
-        for (const id of choiceIds) next.delete(id)
-        if (!wasDone) {
+        mutateProgramCompleted(baseId, {
+          remove: [slot.key, ...choiceIds],
           // Record generic slot completion without fabricating a specific course choice
-          next.add(slot.key)
-        }
-        writeProgramCompleted(baseId, next)
+          ...(wasDone ? {} : { add: [slot.key] }),
+        })
         return
       }
       toggleComplete(slot.key)
@@ -513,41 +559,47 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     (termSlots: readonly ResolvedSlot<CourseId>[]) => {
       if (termSlots.length === 0) return
       const allDone = termSlots.every((slot) => isSlotCompleted(slot))
-      const next = new Set(completed)
+      const toAdd: string[] = []
+      const toRemove: string[] = []
       for (const slot of termSlots) {
         if (allDone) {
-          next.delete(slot.key)
+          toRemove.push(slot.key)
           if (slot.kind === 'course' && slot.substitutes) {
-            for (const subId of slot.substitutes) next.delete(subId)
+            toRemove.push(...slot.substitutes)
           }
           if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
-            for (const cid of slot.elective.choiceCourseIds) next.delete(cid)
+            toRemove.push(...slot.elective.choiceCourseIds)
           }
         } else if (!isSlotCompleted(slot)) {
-          next.add(slot.key)
+          toAdd.push(slot.key)
         }
       }
-      writeProgramCompleted(baseId, next)
+      mutateProgramCompleted(baseId, { add: toAdd, remove: toRemove })
     },
-    [completed, baseId, isSlotCompleted],
+    [baseId, isSlotCompleted],
   )
 
   // Strictly scoped to this base program's isolated storage bucket
   const resetCurrentProgramProgress = () => {
-    writeProgramCompleted(baseId, new Set())
+    mutateProgramCompleted(baseId, { reset: true })
   }
+
+  const effectiveEdges = useMemo(
+    () => resolveEffectiveEdges(program, completed),
+    [program, completed],
+  )
 
   const focusedCourseId = hoveredCourseId ?? selectedCourseId
   const focus = useMemo(
-    () => (focusedCourseId ? analyzeFocus(focusedCourseId, program.edges) : null),
-    [focusedCourseId, program.edges],
+    () => (focusedCourseId ? analyzeFocus(focusedCourseId, effectiveEdges) : null),
+    [focusedCourseId, effectiveEdges],
   )
 
   const selectedFocus = useMemo(() => {
     if (!selectedCourseId) return null
     if (selectedCourseId === focusedCourseId) return focus
-    return analyzeFocus(selectedCourseId, program.edges)
-  }, [selectedCourseId, focusedCourseId, focus, program.edges])
+    return analyzeFocus(selectedCourseId, effectiveEdges)
+  }, [selectedCourseId, focusedCourseId, focus, effectiveEdges])
 
   const completedCreditsInProgram = useMemo(() => {
     let credits = 0
@@ -624,7 +676,12 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
               ])
             : []
           const noteTokens = slot.elective.note
-            ? [slot.elective.note.en, slot.elective.note.fr]
+            ? [
+                slot.elective.note.en,
+                slot.elective.note.fr,
+                slot.elective.note.en.replace(/\s+/g, ''),
+                slot.elective.note.fr.replace(/\s+/g, ''),
+              ]
             : []
           const haystack = [
             slot.elective.label.en,
@@ -676,11 +733,11 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
       courseBoxes.set(key, box)
     }
 
-    const routed = computeRoutedEdges(program.edges, courseBoxes, allObstacleBoxes)
+    const routed = computeRoutedEdges(effectiveEdges, courseBoxes, allObstacleBoxes)
     // Measure content container independently of SVG overlays so width never sticks on program switches
     setSvgSize({ width: content.offsetWidth, height: content.offsetHeight })
     setRoutedEdges(routed)
-  }, [program.edges])
+  }, [effectiveEdges])
 
   useLayoutEffect(() => {
     recomputeEdges()
@@ -1763,7 +1820,7 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
                 : isTransitivePrereq
                   ? 'border-[hsl(var(--brand-blue)/0.55)] bg-card text-foreground'
                   : dimmed
-                    ? 'border-border/50 bg-background text-foreground/85'
+                    ? 'border-foreground/15 bg-background text-foreground/85'
                     : 'border-border bg-background text-foreground hover:border-foreground/50',
         )}
       >
@@ -1895,7 +1952,7 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
                     : isCoreq
                       ? 'border-dashed border-foreground/70 bg-card'
                       : dimmed || lockedMuted
-                        ? 'border-border/50 bg-background hover:border-foreground/45'
+                        ? 'border-foreground/15 bg-background hover:border-foreground/45'
                         : 'border-border bg-card hover:border-foreground/45',
       )}
     >

@@ -104,11 +104,20 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     ? [course.id, ...slotSubstitutes]
     : [course.id]
 
-  // Map trackable choice course IDs (e.g. ECO1192/GNG2101) to their elective slot key in this program
+  // Map trackable choice course IDs (e.g. ECO1192/GNG2101) and substitute IDs (e.g. PHY1331/CHM1301) to their sequence slot
   const choiceSlotKeyByCourse = new Map<CourseId, string>()
+  const substituteSlotByCourse = new Map<
+    CourseId,
+    { primaryId: CourseId; allIds: readonly CourseId[] }
+  >()
   for (const term of program.terms) {
     for (const slot of term.slots) {
-      if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
+      if (slot.kind === 'course' && slot.substitutes?.length) {
+        const allIds: readonly CourseId[] = [slot.courseId, ...slot.substitutes]
+        for (const subId of slot.substitutes) {
+          substituteSlotByCourse.set(subId, { primaryId: slot.courseId, allIds })
+        }
+      } else if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
         for (const id of slot.elective.choiceCourseIds) {
           choiceSlotKeyByCourse.set(id, slot.key)
         }
@@ -177,6 +186,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     const target = COURSES[id]
     const inProgram = program.courseIds.has(id)
     const choiceSlotKey = !inProgram ? choiceSlotKeyByCourse.get(id) : undefined
+    const substituteSlot = !inProgram ? substituteSlotByCourse.get(id) : undefined
     const done = completed.has(id)
     const label = target.code[locale]
 
@@ -192,6 +202,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           )}
         >
           {label}
+          {done && <span className="sr-only"> ({t('completed')})</span>}
         </button>
       )
     }
@@ -208,6 +219,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           )}
         >
           {label}
+          {done && <span className="sr-only"> ({t('completed')})</span>}
         </button>
       )
     }
@@ -216,7 +228,13 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
       <button
         type="button"
         aria-pressed={done}
-        onClick={() => onToggleComplete(id)}
+        onClick={() => {
+          if (substituteSlot && onToggleSlotVariant) {
+            onToggleSlotVariant(substituteSlot.primaryId, id, substituteSlot.allIds)
+          } else {
+            onToggleComplete(id)
+          }
+        }}
         aria-label={
           done ? t('unmarkOffSequence', { code: label }) : t('markOffSequence', { code: label })
         }
@@ -270,6 +288,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
         >
           {met ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}
         </span>
+        <span className="sr-only">{met ? t('requirementMet') : t('requirementNotMet')}</span>
 
         {atoms.map((atom, i) => (
           <React.Fragment key={typeof atom === 'string' ? atom : atom.allOf.join('+')}>
