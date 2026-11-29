@@ -626,9 +626,12 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     expect(gngCheck.getAttribute('aria-checked')).toBe('true')
     failSet.mockRestore()
     failGet.mockRestore()
-    // Clicking Retry save recovers pending progress and clears the alert immediately without another edit
-    fireEvent.click(screen.getByRole('button', { name: /Retry save/i }))
+    // Clicking Retry save recovers pending progress, clears the alert, and preserves keyboard focus
+    const retryBtn = screen.getByRole('button', { name: /Retry save/i })
+    retryBtn.focus()
+    fireEvent.click(retryBtn)
     expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.activeElement).not.toBe(document.body)
     expect(readStoredProgress().ceg).toContain('GNG1105')
     fireEvent.click(screen.getByRole('button', { name: /Reset completed courses/i }))
     expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
@@ -757,8 +760,21 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     fireEvent.click(fraBtn)
     const frInspector = screen.getByRole('complementary', { name: /Détails du cours/i })
     expect(within(frInspector).getByText('A/H/É')).toBeTruthy()
+    expect(frInspector.textContent).toContain('habituel, vérifier dans uoZone')
 
-    // French ELG technical elective (2) uses official French sequence codes (ELG 4157, CEG 4396; no non-existent ELG 4557 / CEG 4796)
+    // French PHY 1524 displays full official French catalogue title
+    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+    const frPhy1524Btn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('PHY 1524'))
+    expect(frPhy1524Btn).toBeDefined()
+    if (!frPhy1524Btn) return
+    fireEvent.click(frPhy1524Btn)
+    expect(screen.getByRole('complementary', { name: /Détails du cours/i }).textContent).toContain(
+      'Principes fondamentaux de physique pour ingénieurs',
+    )
+
+    // French ELG technical electives use official French sequence codes and published offering notes
     fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
     const frTech2Btn = screen
       .getAllByRole('button')
@@ -771,5 +787,17 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     expect(frElInspector.textContent).toContain('CEG 4396')
     expect(frElInspector.textContent).not.toContain('ELG 4557')
     expect(frElInspector.textContent).not.toContain('CEG 4796')
+
+    // ELG [S] Technical Elective (1) lists CEG 4316 last offered in Fall 2019
+    fireEvent.click(screen.getByRole('button', { name: 'Systèmes' }))
+    const frTech1Btn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('Cours technique (1)'))
+    expect(frTech1Btn).toBeDefined()
+    if (!frTech1Btn) return
+    fireEvent.click(frTech1Btn)
+    expect(
+      screen.getByRole('complementary', { name: /Détails du cours au choix/i }).textContent,
+    ).toContain('CEG 4316 a été offert pour la dernière fois à l’automne 2019')
   })
 })

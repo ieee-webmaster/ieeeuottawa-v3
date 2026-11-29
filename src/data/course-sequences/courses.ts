@@ -223,7 +223,7 @@ const RAW_COURSES = {
     },
     title: {
       en: 'Fundamentals of Physics for Engineers',
-      fr: 'Principes fondamentaux de physique',
+      fr: 'Principes fondamentaux de physique pour ingénieurs',
     },
     description: {
       en: 'Mechanics, waves, electricity, magnetism, and optics for engineering applications.',

@@ -265,8 +265,8 @@ function mutateProgramCompleted(progId: ProgramBaseId, mutation: ProgramProgress
   for (const listener of storageListeners) listener()
 }
 
-function retryStoredProgressSave() {
-  if (!storageWriteFailed) return
+function retryStoredProgressSave(): boolean {
+  if (!storageWriteFailed) return true
   const persistedRaw = readPersistedStorageRaw()
   const serialized =
     persistedRaw !== null
@@ -279,8 +279,10 @@ function retryStoredProgressSave() {
     pendingVersion++
     memoryStorageFallback = serialized
     for (const listener of storageListeners) listener()
+    return true
   } catch {
     // Storage is still unavailable; keep pending deltas and warning active
+    return false
   }
 }
 
@@ -372,6 +374,14 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   const desktopInspectorRef = useRef<HTMLDivElement | null>(null)
   const mobileDialogRef = useRef<HTMLDialogElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const headerRetryFocusedRef = useRef(false)
+
+  useEffect(() => {
+    if (!isStorageWriteFailed && headerRetryFocusedRef.current) {
+      headerRetryFocusedRef.current = false
+      searchInputRef.current?.focus()
+    }
+  }, [isStorageWriteFailed])
   const desktopSlotRefs = useRef<
     Map<string, { el: HTMLDivElement; row: number; isCourse: boolean }>
   >(new Map())
@@ -1286,7 +1296,9 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
               <span>{t('storageSaveFailed')}</span>
               <button
                 type="button"
-                onClick={retryStoredProgressSave}
+                onClick={() => {
+                  if (retryStoredProgressSave()) headerRetryFocusedRef.current = true
+                }}
                 className="shrink-0 rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t('retrySave')}

@@ -32,7 +32,7 @@ interface CourseInspectorProps {
   completedUnits: number
   isModal: boolean
   storageWriteFailed?: boolean
-  onRetrySave?: () => void
+  onRetrySave?: () => boolean
   onToggleComplete: (courseId: CourseId) => void
   onToggleSlotVariant?: (
     primaryId: CourseId,
@@ -101,6 +101,25 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     containerRef.current = el
   }
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
+  const prevStorageFailedRef = useRef(storageWriteFailed)
+  const retryFocusedRef = useRef(false)
+
+  useEffect(() => {
+    const wasFailed = prevStorageFailedRef.current
+    prevStorageFailedRef.current = storageWriteFailed
+    if (wasFailed && !storageWriteFailed) {
+      const shouldRestore =
+        retryFocusedRef.current ||
+        (isModal &&
+          (!document.activeElement ||
+            document.activeElement === document.body ||
+            !containerRef.current?.contains(document.activeElement)))
+      retryFocusedRef.current = false
+      if (shouldRestore) {
+        closeBtnRef.current?.focus()
+      }
+    }
+  }, [storageWriteFailed, isModal])
 
   const activeSubstituteId = slotSubstitutes?.find((id) => completed.has(id))
   const readiness = evaluateCourseReadiness(course.id, completed, completedUnits, slotSubstitutes)
@@ -384,8 +403,9 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
             <span className="font-semibold text-foreground">{localizedCode}</span>
             <span>{t('unitsLabel', { count: displayedCourse.credits })}</span>
             {displayedCourse.offered && (
-              <span title={t('offeredHint')}>
-                {displayedCourse.offered.map(formatSeasonShort).join('/')}
+              <span>
+                <span>{displayedCourse.offered.map(formatSeasonShort).join('/')}</span> (
+                {t('typicalTermsNote')})
               </span>
             )}
             {slotNote && !activeSubstituteId && <span>{slotNote}</span>}
@@ -440,7 +460,9 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           {onRetrySave && (
             <button
               type="button"
-              onClick={onRetrySave}
+              onClick={() => {
+                if (onRetrySave()) retryFocusedRef.current = true
+              }}
               className="shrink-0 rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t('retrySave')}
@@ -618,7 +640,7 @@ interface ElectiveInspectorProps {
   completed: ReadonlySet<string>
   isModal: boolean
   storageWriteFailed?: boolean
-  onRetrySave?: () => void
+  onRetrySave?: () => boolean
   onToggleElectiveComplete: (slot: ResolvedElectiveSlot<CourseId>) => void
   onSelectChoiceCourse: (slotKey: string, chosenId: CourseId, allIds: readonly CourseId[]) => void
   onClose: () => void
@@ -642,6 +664,25 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
     containerRef.current = el
   }
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
+  const prevStorageFailedRef = useRef(storageWriteFailed)
+  const retryFocusedRef = useRef(false)
+
+  useEffect(() => {
+    const wasFailed = prevStorageFailedRef.current
+    prevStorageFailedRef.current = storageWriteFailed
+    if (wasFailed && !storageWriteFailed) {
+      const shouldRestore =
+        retryFocusedRef.current ||
+        (isModal &&
+          (!document.activeElement ||
+            document.activeElement === document.body ||
+            !containerRef.current?.contains(document.activeElement)))
+      retryFocusedRef.current = false
+      if (shouldRestore) {
+        closeBtnRef.current?.focus()
+      }
+    }
+  }, [storageWriteFailed, isModal])
 
   const { elective } = slot
   const choiceIds = elective.choiceCourseIds
@@ -713,7 +754,9 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
           {onRetrySave && (
             <button
               type="button"
-              onClick={onRetrySave}
+              onClick={() => {
+                if (onRetrySave()) retryFocusedRef.current = true
+              }}
               className="shrink-0 rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t('retrySave')}

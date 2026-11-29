@@ -152,9 +152,11 @@ const elgTech = (
     notesFr.push('CEG 4186 ne peut être combiné avec ELG 4579.')
   }
   if (listNum === 1) {
-    notesEn.push('CEG 4316 and ELG 4121 availability varies by term; check the timetable.')
+    notesEn.push(
+      'CEG 4316 was last offered in Fall 2019. ELG 4121 availability varies by term; check the timetable.',
+    )
     notesFr.push(
-      'La disponibilité de CEG 4316 et ELG 4121 varie selon le trimestre ; vérifier l’horaire.',
+      'CEG 4316 a été offert pour la dernière fois à l’automne 2019. La disponibilité de ELG 4121 varie selon le trimestre ; vérifier l’horaire.',
     )
   } else {
     notesEn.push(
