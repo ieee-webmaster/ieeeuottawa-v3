@@ -34,7 +34,7 @@ import type {
 } from '@/data/course-sequences/types'
 import type { Locale } from '@/i18n/routing'
 import { cn } from '@/utilities/ui'
-import { CourseInspector } from './CourseInspector'
+import { CourseInspector, ElectiveInspector } from './CourseInspector'
 import { computeRoutedEdges, type NodeBox, type RoutedEdge } from './routeEdges'
 
 const STORAGE_KEY = 'ieee-uottawa:completed-courses:v2'
@@ -49,10 +49,12 @@ let storageWriteFailed = false
 function subscribeCompletedStorage(callback: () => void) {
   storageListeners.add(callback)
   const onStorage = (e: StorageEvent) => {
-    if (e.key === null || e.key === STORAGE_KEY) {
-      storageWriteFailed = false
-      callback()
-    }
+    // Ignore events from other storage areas (e.g. sessionStorage)
+    if (e.storageArea && e.storageArea !== window.localStorage) return
+    if (e.key !== null && e.key !== STORAGE_KEY) return
+    // Keep pending in-memory edits while localStorage writes are failing
+    if (storageWriteFailed) return
+    callback()
   }
   window.addEventListener('storage', onStorage)
   return () => {
@@ -170,6 +172,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   const [isNarrowViewport, setIsNarrowViewport] = useState(false)
   const [hoveredCourseId, setHoveredCourseId] = useState<CourseId | null>(null)
   const [selectedCourseId, setSelectedCourseId] = useState<CourseId | null>(null)
+  const [selectedElectiveKey, setSelectedElectiveKey] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [svgSize, setSvgSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
   const [routedEdges, setRoutedEdges] = useState<RoutedEdge[]>([])
@@ -189,6 +192,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   const graphRef = useRef<HTMLDivElement | null>(null)
   const graphContentRef = useRef<HTMLDivElement | null>(null)
   const backgroundWrapperRef = useRef<HTMLDivElement | null>(null)
+  const mobileDialogRef = useRef<HTMLDialogElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const desktopSlotRefs = useRef<
     Map<string, { el: HTMLDivElement; row: number; isCourse: boolean }>
@@ -221,8 +225,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   }, [])
 
   const program = useMemo(
-    () => resolveProgram(baseId, activeModifiers, elgStream),
-    [baseId, activeModifiers, elgStream],
+    () => resolveProgram(baseId, activeModifiers, elgStream, locale),
+    [baseId, activeModifiers, elgStream, locale],
   )
 
   // Sync active program/options/stream to URL
@@ -265,6 +269,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
 
   const closeInspector = useCallback(() => {
     setSelectedCourseId(null)
+    setSelectedElectiveKey(null)
     setHoveredCourseId(null)
     const opener = openerButtonRef.current
     if (opener && opener.isConnected) {
@@ -272,29 +277,66 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     }
   }, [])
 
-  const isModalOpen = Boolean(selectedCourseId && isNarrowViewport)
+  const isInspectorOpen = Boolean(selectedCourseId || selectedElectiveKey)
+  const isModalOpen = Boolean(isInspectorOpen && isNarrowViewport)
 
-  // Make background controls inert while the mobile/tablet modal dialog is open (zero focus leakage)
+  // Isolate the entire page (including site header/footer) and lock scroll while the mobile/tablet dialog is open
   useEffect(() => {
     const el = backgroundWrapperRef.current
-    if (!el) return
+    const dialog = mobileDialogRef.current
     if (isModalOpen) {
-      el.setAttribute('inert', '')
-      el.setAttribute('aria-hidden', 'true')
-    } else {
-      el.removeAttribute('inert')
-      el.removeAttribute('aria-hidden')
+      el?.setAttribute('inert', '')
+      el?.setAttribute('aria-hidden', 'true')
+      const savedScrollY = window.scrollY
+      const prevBodyStyle = {
+        overflow: document.body.style.overflow,
+        position: document.body.style.position,
+        top: document.body.style.top,
+        left: document.body.style.left,
+        right: document.body.style.right,
+      }
+      const prevHtmlOverflow = document.documentElement.style.overflow
+      document.documentElement.style.overflow = 'hidden'
+      document.body.style.overflow = 'hidden'
+      document.body.style.position = 'fixed'
+      document.body.style.top = `-${savedScrollY}px`
+      document.body.style.left = '0'
+      document.body.style.right = '0'
+      if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+        try {
+          dialog.showModal()
+        } catch {
+          // Ignore if already open in synthetic DOM environments
+        }
+      }
+      return () => {
+        el?.removeAttribute('inert')
+        el?.removeAttribute('aria-hidden')
+        document.documentElement.style.overflow = prevHtmlOverflow
+        document.body.style.overflow = prevBodyStyle.overflow
+        document.body.style.position = prevBodyStyle.position
+        document.body.style.top = prevBodyStyle.top
+        document.body.style.left = prevBodyStyle.left
+        document.body.style.right = prevBodyStyle.right
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo(0, savedScrollY)
+        }
+        if (dialog && dialog.open && typeof dialog.close === 'function') {
+          dialog.close()
+        }
+      }
     }
-    return () => {
-      el.removeAttribute('inert')
-      el.removeAttribute('aria-hidden')
+    el?.removeAttribute('inert')
+    el?.removeAttribute('aria-hidden')
+    if (dialog && dialog.open && typeof dialog.close === 'function') {
+      dialog.close()
     }
   }, [isModalOpen])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (selectedCourseId) closeInspector()
+        if (isInspectorOpen) closeInspector()
         else if (searchQuery) setSearchQuery('')
       } else if (e.key === '/') {
         if (isModalOpen) return
@@ -313,13 +355,14 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedCourseId, searchQuery, closeInspector, isModalOpen])
+  }, [isInspectorOpen, searchQuery, closeInspector, isModalOpen])
 
   const handleSelectProgram = (nextBase: ProgramBaseId) => {
     setBaseId(nextBase)
     setMobileYear(1)
     setHoveredCourseId(null)
     setSelectedCourseId(null)
+    setSelectedElectiveKey(null)
     setActiveModifiers((prev) =>
       prev.filter((modId) => PROGRAM_MODIFIERS[modId].compatibleWith.includes(nextBase)),
     )
@@ -329,20 +372,26 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     const nextMods = activeModifiers.includes(modId)
       ? activeModifiers.filter((id) => id !== modId)
       : [...activeModifiers, modId]
-    const nextResolved = resolveProgram(baseId, nextMods, elgStream)
+    const nextResolved = resolveProgram(baseId, nextMods, elgStream, locale)
     setActiveModifiers(nextMods)
     setHoveredCourseId(null)
     if (selectedCourseId && !nextResolved.courseIds.has(selectedCourseId)) {
       setSelectedCourseId(null)
     }
+    if (selectedElectiveKey && !nextResolved.trackableKeys.has(selectedElectiveKey)) {
+      setSelectedElectiveKey(null)
+    }
   }
 
   const handleSelectStream = (nextStream: ElgStreamId) => {
-    const nextResolved = resolveProgram(baseId, activeModifiers, nextStream)
+    const nextResolved = resolveProgram(baseId, activeModifiers, nextStream, locale)
     setElgStream(nextStream)
     setHoveredCourseId(null)
     if (selectedCourseId && !nextResolved.courseIds.has(selectedCourseId)) {
       setSelectedCourseId(null)
+    }
+    if (selectedElectiveKey && !nextResolved.trackableKeys.has(selectedElectiveKey)) {
+      setSelectedElectiveKey(null)
     }
   }
 
@@ -371,15 +420,54 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     [completed, baseId],
   )
 
+  const selectChoiceCourse = useCallback(
+    (slotKey: string, chosenId: CourseId, allIds: readonly CourseId[]) => {
+      const next = new Set(completed)
+      const wasActive = next.has(chosenId)
+      next.delete(slotKey)
+      for (const id of allIds) {
+        next.delete(id)
+      }
+      if (!wasActive) {
+        next.add(chosenId)
+      }
+      writeProgramCompleted(baseId, next)
+    },
+    [completed, baseId],
+  )
+
   const isSlotCompleted = useCallback(
     (slot: ResolvedSlot<CourseId>): boolean => {
       if (completed.has(slot.key)) return true
       if (slot.kind === 'course' && slot.substitutes) {
         return slot.substitutes.some((subId) => completed.has(subId))
       }
+      if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
+        return slot.elective.choiceCourseIds.some((id) => completed.has(id))
+      }
       return false
     },
     [completed],
+  )
+
+  const toggleElectiveComplete = useCallback(
+    (slot: Extract<ResolvedSlot<CourseId>, { kind: 'elective' }>) => {
+      const choiceIds = slot.elective.choiceCourseIds
+      if (choiceIds && choiceIds.length > 0) {
+        const next = new Set(completed)
+        const wasDone = completed.has(slot.key) || choiceIds.some((id) => completed.has(id))
+        next.delete(slot.key)
+        for (const id of choiceIds) next.delete(id)
+        if (!wasDone) {
+          const defaultChoice = choiceIds[0]
+          if (defaultChoice) next.add(defaultChoice)
+        }
+        writeProgramCompleted(baseId, next)
+        return
+      }
+      toggleComplete(slot.key)
+    },
+    [completed, baseId, toggleComplete],
   )
 
   const toggleTermComplete = useCallback(
@@ -393,8 +481,15 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
           if (slot.kind === 'course' && slot.substitutes) {
             for (const subId of slot.substitutes) next.delete(subId)
           }
+          if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
+            for (const cid of slot.elective.choiceCourseIds) next.delete(cid)
+          }
         } else if (!isSlotCompleted(slot)) {
-          next.add(slot.key)
+          if (slot.kind === 'elective' && slot.elective.choiceCourseIds?.[0]) {
+            next.add(slot.elective.choiceCourseIds[0])
+          } else {
+            next.add(slot.key)
+          }
         }
       }
       writeProgramCompleted(baseId, next)
@@ -589,14 +684,26 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   const handleSelectCourse = useCallback(
     (courseId: CourseId, triggerEl?: HTMLButtonElement | null) => {
       if (triggerEl) openerButtonRef.current = triggerEl
+      setSelectedElectiveKey(null)
       setSelectedCourseId((prev) => (prev === courseId ? null : courseId))
       setHoveredCourseId(null)
     },
     [],
   )
 
+  const handleSelectElective = useCallback(
+    (slotKey: string, triggerEl?: HTMLButtonElement | null) => {
+      if (triggerEl) openerButtonRef.current = triggerEl
+      setSelectedCourseId(null)
+      setHoveredCourseId(null)
+      setSelectedElectiveKey((prev) => (prev === slotKey ? null : slotKey))
+    },
+    [],
+  )
+
   const jumpToCourse = useCallback(
     (courseId: CourseId) => {
+      setSelectedElectiveKey(null)
       setSelectedCourseId(courseId)
       setHoveredCourseId(null)
 
@@ -610,7 +717,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
         requestAnimationFrame(() => {
           const mobileEl = mobileSlotRefs.current.get(courseId)
           if (mobileEl) {
-            mobileEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+            mobileEl.scrollIntoView?.({ behavior: 'smooth', block: 'center', inline: 'nearest' })
             const btn = mobileEl.querySelector<HTMLButtonElement>('button[aria-expanded]')
             if (btn) openerButtonRef.current = btn
           }
@@ -620,7 +727,37 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
 
       const entry = desktopSlotRefs.current.get(courseId)
       if (entry) {
-        entry.el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+        entry.el.scrollIntoView?.({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+        const btn = entry.el.querySelector<HTMLButtonElement>('button[aria-expanded]')
+        if (btn) openerButtonRef.current = btn
+      }
+    },
+    [isNarrowViewport, program],
+  )
+
+  const jumpToElective = useCallback(
+    (slotKey: string) => {
+      setSelectedCourseId(null)
+      setSelectedElectiveKey(slotKey)
+      setHoveredCourseId(null)
+
+      if (isNarrowViewport) {
+        const targetTerm = program.terms.find((term) => term.slots.some((s) => s.key === slotKey))
+        if (targetTerm) setMobileYear(targetTerm.year)
+        requestAnimationFrame(() => {
+          const mobileEl = mobileSlotRefs.current.get(slotKey)
+          if (mobileEl) {
+            mobileEl.scrollIntoView?.({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+            const btn = mobileEl.querySelector<HTMLButtonElement>('button[aria-expanded]')
+            if (btn) openerButtonRef.current = btn
+          }
+        })
+        return
+      }
+
+      const entry = desktopSlotRefs.current.get(slotKey)
+      if (entry) {
+        entry.el.scrollIntoView?.({ behavior: 'smooth', block: 'center', inline: 'nearest' })
         const btn = entry.el.querySelector<HTMLButtonElement>('button[aria-expanded]')
         if (btn) openerButtonRef.current = btn
       }
@@ -641,6 +778,19 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
         }
       }
       if (selectedSlotNote !== undefined || selectedSlotSubstitutes !== undefined) break
+    }
+  }
+
+  let selectedElectiveSlot: Extract<ResolvedSlot<CourseId>, { kind: 'elective' }> | undefined
+  if (selectedElectiveKey) {
+    for (const term of program.terms) {
+      for (const slot of term.slots) {
+        if (slot.kind === 'elective' && slot.key === selectedElectiveKey) {
+          selectedElectiveSlot = slot
+          break
+        }
+      }
+      if (selectedElectiveSlot) break
     }
   }
 
@@ -809,7 +959,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5">
-              <div className="relative w-36 sm:w-44 xl:w-52">
+              <div className="relative w-36 sm:w-44 lg:w-48 xl:w-52">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -821,7 +971,10 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                   onChange={(e) => setSearchQuery(e.target.value)}
                   aria-label={t('searchAriaLabel')}
                   placeholder={t('searchPlaceholder')}
-                  className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-7 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  className={cn(
+                    'h-8 w-full rounded-lg border border-border bg-background pl-8 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none',
+                    searchQuery ? 'pr-7' : 'pr-2.5',
+                  )}
                 />
                 {searchQuery && (
                   <button
@@ -867,12 +1020,12 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             </div>
           </div>
 
-          {/* Row 2: Fixed-height options & stream strip (always h-9, horizontal overflow on narrow) */}
-          <div className="mt-2.5 flex h-9 items-center justify-between gap-3 overflow-x-auto">
+          {/* Row 2: Wraps cleanly on mobile/tablet so all ELG streams & official link stay visible; fixed h-9 on desktop */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:h-9 lg:flex-nowrap lg:gap-2 xl:gap-3">
             <div
               role="group"
               aria-label={t('optionsLabel')}
-              className="flex shrink-0 items-center gap-2"
+              className="flex flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap xl:gap-2"
             >
               {compatibleModifiers.map((mod) => {
                 const enabled = activeModifiers.includes(mod.id)
@@ -883,7 +1036,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                     aria-pressed={enabled}
                     onClick={() => toggleModifier(mod.id)}
                     className={cn(
-                      'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:gap-1.5 xl:px-2.5',
                       enabled
                         ? 'border-[hsl(var(--brand-blue))] bg-[hsl(var(--brand-blue)/0.12)] text-[hsl(var(--brand-blue))]'
                         : 'border-border bg-background text-muted-foreground hover:border-foreground/40 hover:text-foreground',
@@ -899,9 +1052,9 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 <div
                   role="group"
                   aria-label={t('streamLabel')}
-                  className="ml-1 inline-flex shrink-0 items-center gap-1 border-l border-border pl-3"
+                  className="flex w-full flex-wrap items-center gap-1 pt-0.5 lg:ml-0.5 lg:w-auto lg:shrink-0 lg:flex-nowrap lg:border-l lg:border-border lg:pl-2 lg:pt-0 xl:ml-1 xl:pl-3"
                 >
-                  <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="mr-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground xl:mr-1">
                     {t('streamLabel')}
                   </span>
                   {ELG_STREAM_ORDER.map((streamId) => {
@@ -915,7 +1068,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                         onClick={() => handleSelectStream(streamId)}
                         title={st.name[locale]}
                         className={cn(
-                          'h-7 shrink-0 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          'h-7 shrink-0 rounded-lg border px-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-2',
                           active
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -933,7 +1086,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
               href={program.base.sourceUrl[locale]}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden shrink-0 items-center gap-1 rounded-lg font-mono text-[11px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg font-mono text-[11px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t('officialSequenceLink')}
               <ExternalLink className="h-3 w-3" />
@@ -945,7 +1098,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
         <div
           onClick={(e) => {
             if (e.target instanceof Element && !e.target.closest('button, [data-course-card]')) {
-              if (selectedCourseId) closeInspector()
+              if (isInspectorOpen) closeInspector()
             }
           }}
           className={cn(
@@ -1154,6 +1307,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                             locale={locale}
                             focusedCourseId={focusedCourseId}
                             selectedCourseId={selectedCourseId}
+                            selectedElectiveKey={selectedElectiveKey}
                             focus={focus}
                             completed={completed}
                             completedUnits={completedCreditsInProgram}
@@ -1161,7 +1315,9 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                             matchingKeys={matchingKeys}
                             onHover={setHoveredCourseId}
                             onSelect={handleSelectCourse}
+                            onSelectElective={handleSelectElective}
                             onToggleComplete={toggleComplete}
+                            onToggleElectiveComplete={toggleElectiveComplete}
                             onToggleSlotVariant={toggleSlotVariant}
                             registerRef={registerDesktopSlotRef}
                           />
@@ -1217,7 +1373,9 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                                 {t('unitsShort')}
                               </span>
                             )}
-                            {m.optional && <span>{t('optionalTag')}</span>}
+                            {(m.badge || m.optional) && (
+                              <span>{m.badge ? m.badge[locale] : t('optionalTag')}</span>
+                            )}
                           </span>
                           <button
                             type="button"
@@ -1248,8 +1406,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
           </div>
         </div>
 
-        {/* ─── Dedicated Mobile & Tablet View (< 1024px): Isolated z-0 Below Backdrop, Zero Footer Jump ─ */}
-        <div className="relative z-0 isolate min-h-[1640px] py-5 sm:min-h-[1260px] lg:hidden">
+        {/* ─── Dedicated Mobile & Tablet View (< 1024px): Isolated z-0, Compact Grid & Minimal Tail ─ */}
+        <div className="relative z-0 isolate min-h-[540px] py-5 sm:min-h-[460px] lg:hidden">
           {matchingKeys === null && (
             <div
               role="group"
@@ -1278,7 +1436,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             </div>
           )}
 
-          <div className="space-y-6">
+          <div className="space-y-5">
             {mobileTerms.map((term, termIndex) => {
               const allTermDone =
                 term.slots.length > 0 && term.slots.every((slot) => isSlotCompleted(slot))
@@ -1310,7 +1468,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {term.slots.map((slot) => (
                       <SequenceSlotCard
                         key={slot.key}
@@ -1319,6 +1477,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                         locale={locale}
                         focusedCourseId={focusedCourseId}
                         selectedCourseId={selectedCourseId}
+                        selectedElectiveKey={selectedElectiveKey}
                         focus={focus}
                         completed={completed}
                         completedUnits={completedCreditsInProgram}
@@ -1326,7 +1485,9 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                         matchingKeys={matchingKeys}
                         onHover={setHoveredCourseId}
                         onSelect={handleSelectCourse}
+                        onSelectElective={handleSelectElective}
                         onToggleComplete={toggleComplete}
+                        onToggleElectiveComplete={toggleElectiveComplete}
                         onToggleSlotVariant={toggleSlotVariant}
                         registerRef={registerMobileSlotRef}
                       />
@@ -1355,9 +1516,14 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                         className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 font-mono text-xs text-foreground">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-foreground">
                             <span className="font-semibold">{m.code[locale]}</span>
                             <span className="text-muted-foreground">{m.timing[locale]}</span>
+                            {(m.badge || m.optional) && (
+                              <span className="text-[10px] text-muted-foreground">
+                                {m.badge ? m.badge[locale] : t('optionalTag')}
+                              </span>
+                            )}
                           </div>
                           <div className="truncate text-muted-foreground">{m.title[locale]}</div>
                         </div>
@@ -1390,16 +1556,11 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
         </div>
       </div>
 
-      {/* ─── Non-Occluding Floating Bottom Inspector (z-20, Strictly Above Isolated z-0 Graphs & Below Header z-40) ─ */}
-      {selectedCourse && selectedFocus && (
-        <>
-          <div
-            aria-hidden="true"
-            onClick={closeInspector}
-            className="fixed inset-0 z-10 bg-background/50 backdrop-blur-[1px] lg:hidden"
-          />
-          <div className="fixed inset-x-0 bottom-0 z-20 h-[60svh] lg:inset-x-6 lg:bottom-4 lg:mx-auto lg:h-auto lg:max-h-[240px] lg:max-w-5xl">
-            <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-2xl">
+      {/* ─── Desktop Non-Occluding Bottom Inspector (z-20, Above z-0 Graph & Below Header z-40) ─ */}
+      {!isNarrowViewport && ((selectedCourse && selectedFocus) || selectedElectiveSlot) && (
+        <div className="fixed inset-x-6 bottom-4 z-20 mx-auto max-h-[250px] max-w-5xl">
+          <div className="flex max-h-[250px] flex-col overflow-hidden rounded-lg border border-border bg-background shadow-2xl">
+            {selectedCourse && selectedFocus ? (
               <CourseInspector
                 course={selectedCourse}
                 slotNote={selectedSlotNote}
@@ -1409,15 +1570,75 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 focus={selectedFocus}
                 completed={completed}
                 completedUnits={completedCreditsInProgram}
-                isModal={isNarrowViewport}
+                isModal={false}
                 onToggleComplete={toggleComplete}
                 onToggleSlotVariant={toggleSlotVariant}
                 onSelectCourse={jumpToCourse}
+                onSelectElective={jumpToElective}
                 onClose={closeInspector}
               />
-            </div>
+            ) : selectedElectiveSlot ? (
+              <ElectiveInspector
+                slot={selectedElectiveSlot}
+                locale={locale}
+                sourceUrl={program.base.sourceUrl[locale]}
+                completed={completed}
+                isModal={false}
+                onToggleElectiveComplete={toggleElectiveComplete}
+                onSelectChoiceCourse={selectChoiceCourse}
+                onClose={closeInspector}
+              />
+            ) : null}
           </div>
-        </>
+        </div>
+      )}
+
+      {/* ─── Mobile & Tablet Native Top-Layer Modal Dialog (Isolates Header, Footer & Background Scroll) ─ */}
+      {isNarrowViewport && ((selectedCourse && selectedFocus) || selectedElectiveSlot) && (
+        <dialog
+          ref={mobileDialogRef}
+          aria-label={selectedCourse ? t('inspectorLabel') : t('electiveDetailsLabel')}
+          onCancel={(e) => {
+            e.preventDefault()
+            closeInspector()
+          }}
+          onClick={(e) => {
+            if (e.target === mobileDialogRef.current) closeInspector()
+          }}
+          className="fixed inset-0 m-0 flex h-[100dvh] max-h-none w-screen max-w-none flex-col justify-end bg-transparent p-0 backdrop:bg-foreground/35 backdrop:backdrop-blur-[1px] lg:hidden"
+        >
+          <div className="flex h-[65svh] w-full flex-col overflow-hidden overscroll-contain rounded-t-xl border-t border-border bg-background shadow-2xl">
+            {selectedCourse && selectedFocus ? (
+              <CourseInspector
+                course={selectedCourse}
+                slotNote={selectedSlotNote}
+                slotSubstitutes={selectedSlotSubstitutes}
+                locale={locale}
+                program={program}
+                focus={selectedFocus}
+                completed={completed}
+                completedUnits={completedCreditsInProgram}
+                isModal
+                onToggleComplete={toggleComplete}
+                onToggleSlotVariant={toggleSlotVariant}
+                onSelectCourse={jumpToCourse}
+                onSelectElective={jumpToElective}
+                onClose={closeInspector}
+              />
+            ) : selectedElectiveSlot ? (
+              <ElectiveInspector
+                slot={selectedElectiveSlot}
+                locale={locale}
+                sourceUrl={program.base.sourceUrl[locale]}
+                completed={completed}
+                isModal
+                onToggleElectiveComplete={toggleElectiveComplete}
+                onSelectChoiceCourse={selectChoiceCourse}
+                onClose={closeInspector}
+              />
+            ) : null}
+          </div>
+        </dialog>
       )}
     </div>
   )
@@ -1431,6 +1652,7 @@ interface SequenceSlotCardProps {
   locale: Locale
   focusedCourseId: CourseId | null
   selectedCourseId: CourseId | null
+  selectedElectiveKey: string | null
   focus: ReturnType<typeof analyzeFocus> | null
   completed: ReadonlySet<string>
   completedUnits: number
@@ -1438,7 +1660,9 @@ interface SequenceSlotCardProps {
   matchingKeys: ReadonlySet<string> | null
   onHover: (courseId: CourseId | null) => void
   onSelect: (courseId: CourseId, triggerEl?: HTMLButtonElement | null) => void
+  onSelectElective: (slotKey: string, triggerEl?: HTMLButtonElement | null) => void
   onToggleComplete: (key: string) => void
+  onToggleElectiveComplete: (slot: Extract<ResolvedSlot<CourseId>, { kind: 'elective' }>) => void
   onToggleSlotVariant: (
     primaryId: CourseId,
     chosenId: CourseId,
@@ -1453,6 +1677,7 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
   locale,
   focusedCourseId,
   selectedCourseId,
+  selectedElectiveKey,
   focus,
   completed,
   completedUnits,
@@ -1460,7 +1685,9 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
   matchingKeys,
   onHover,
   onSelect,
+  onSelectElective,
   onToggleComplete,
+  onToggleElectiveComplete,
   onToggleSlotVariant,
   registerRef,
 }) => {
@@ -1468,47 +1695,85 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
   const passesSearch = matchingKeys === null || matchingKeys.has(slot.key)
 
   if (slot.kind === 'elective') {
-    const isCompleted = completed.has(slot.key)
-    const label = slot.elective.label[locale]
+    const choiceIds = slot.elective.choiceCourseIds
+    const activeChoiceId = choiceIds?.find((id) => completed.has(id))
+    const isCompleted = completed.has(slot.key) || Boolean(activeChoiceId)
+    const isSelected = selectedElectiveKey === slot.key
+    const label = activeChoiceId
+      ? COURSES[activeChoiceId].code[locale]
+      : slot.elective.label[locale]
+    const subLabel = activeChoiceId ? COURSES[activeChoiceId].title[locale] : undefined
     const note = slot.elective.note?.[locale]
-    const dimmed = matchingKeys !== null ? !passesSearch : focusedCourseId !== null
+    const dimmed = matchingKeys !== null ? !passesSearch : focusedCourseId !== null && !isSelected
 
     return (
       <div
         ref={(el) => registerRef?.(slot.key, rowIndex, false, el)}
         data-course-card="true"
-        title={note ? `${label}: ${note}` : label}
+        title={note ? `${slot.elective.label[locale]}: ${note}` : slot.elective.label[locale]}
         className={cn(
-          'relative z-20 flex h-[60px] items-center justify-between gap-2 rounded-lg border border-dashed px-2.5 transition-all duration-150',
+          'relative z-20 flex h-[60px] items-stretch overflow-hidden rounded-lg border border-dashed transition-colors duration-150',
           isCompleted
             ? 'border-primary bg-primary/10 text-foreground'
-            : 'border-border bg-background text-muted-foreground',
-          dimmed && 'opacity-30',
+            : isSelected
+              ? 'border-primary bg-card text-foreground shadow-sm ring-2 ring-primary/20'
+              : dimmed
+                ? 'border-border/50 bg-background text-foreground/85'
+                : 'border-border bg-background text-foreground hover:border-foreground/50',
         )}
       >
-        <div className="min-w-0 flex-1">
-          <div className="line-clamp-2 text-[11px] font-medium leading-snug">{label}</div>
-        </div>
-
         <button
           type="button"
-          role="checkbox"
-          aria-checked={isCompleted}
-          aria-label={isCompleted ? t('unmarkElective', { label }) : t('markElective', { label })}
-          onClick={() => onToggleComplete(slot.key)}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-expanded={isSelected}
+          onClick={(e) => onSelectElective(slot.key, e.currentTarget)}
+          className="flex min-w-0 flex-1 flex-col justify-center px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <span
+          <div
             className={cn(
-              'inline-flex h-4 w-4 items-center justify-center rounded-lg border transition-colors',
-              isCompleted
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-background text-transparent hover:border-foreground/60',
+              'line-clamp-2 text-[11px] font-medium leading-snug',
+              activeChoiceId && 'font-mono text-xs font-semibold tracking-tight',
+              dimmed && !isCompleted && 'text-foreground/85',
             )}
           >
-            <Check className="h-2.5 w-2.5 stroke-[3]" />
-          </span>
+            {label}
+          </div>
+          {subLabel && (
+            <div
+              className={cn(
+                'mt-0.5 truncate text-[11px] leading-tight',
+                dimmed ? 'text-foreground/80' : 'text-muted-foreground',
+              )}
+            >
+              {subLabel}
+            </div>
+          )}
         </button>
+
+        <div className="flex shrink-0 items-center pr-1.5">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={isCompleted}
+            aria-label={
+              isCompleted
+                ? t('unmarkElective', { label: slot.elective.label[locale] })
+                : t('markElective', { label: slot.elective.label[locale] })
+            }
+            onClick={() => onToggleElectiveComplete(slot)}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span
+              className={cn(
+                'inline-flex h-4 w-4 items-center justify-center rounded-lg border transition-colors',
+                isCompleted
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-background text-transparent hover:border-foreground/60',
+              )}
+            >
+              <Check className="h-2.5 w-2.5 stroke-[3]" />
+            </span>
+          </button>
+        </div>
       </div>
     )
   }
@@ -1562,10 +1827,16 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
         if (e.pointerType === 'mouse') onHover(null)
       }}
       className={cn(
-        'relative z-20 flex h-[60px] items-stretch overflow-hidden rounded-lg border transition-all duration-150',
-        !isCompleted && !isFocused && !isSelected && getDisciplineTopRail(course.subject),
+        'relative z-20 flex h-[60px] items-stretch overflow-hidden rounded-lg border transition-colors duration-150',
+        !isCompleted &&
+          !isFocused &&
+          !isSelected &&
+          !dimmed &&
+          getDisciplineTopRail(course.subject),
         isCompleted
-          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+          ? dimmed
+            ? 'border-primary/70 bg-primary/90 text-primary-foreground'
+            : 'border-primary bg-primary text-primary-foreground shadow-sm'
           : isSelected || isFocused
             ? 'border-primary bg-card shadow-md ring-2 ring-primary/20'
             : isDirectPrereq
@@ -1578,9 +1849,9 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
                     ? 'border-[hsl(var(--brand-garnet)/0.55)] bg-card'
                     : isCoreq
                       ? 'border-dashed border-foreground/70 bg-card'
-                      : 'border-border bg-card hover:border-foreground/45',
-        dimmed && 'opacity-30',
-        lockedMuted && !dimmed && 'opacity-65',
+                      : dimmed || lockedMuted
+                        ? 'border-border/50 bg-background hover:border-foreground/45'
+                        : 'border-border bg-card hover:border-foreground/45',
       )}
     >
       <button
@@ -1595,7 +1866,11 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
           <span
             className={cn(
               'truncate font-mono text-xs font-semibold tracking-tight',
-              isCompleted ? 'text-primary-foreground' : 'text-foreground',
+              isCompleted
+                ? 'text-primary-foreground'
+                : dimmed || lockedMuted
+                  ? 'text-foreground/90'
+                  : 'text-foreground',
             )}
           >
             {localizedCode}
@@ -1617,10 +1892,13 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
         <div
           className={cn(
             'mt-0.5 truncate text-[11px] leading-tight',
-            isCompleted ? 'text-primary-foreground/85' : 'text-muted-foreground',
-            (isFocused || isSelected || isDirectPrereq || isDirectUnlock) &&
-              !isCompleted &&
-              'text-foreground',
+            isCompleted
+              ? 'text-primary-foreground/90'
+              : isFocused || isSelected || isDirectPrereq || isDirectUnlock
+                ? 'text-foreground'
+                : dimmed || lockedMuted
+                  ? 'text-foreground/80'
+                  : 'text-muted-foreground',
           )}
         >
           {displayedCourse.title[locale]}

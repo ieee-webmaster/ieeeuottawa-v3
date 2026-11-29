@@ -28,11 +28,25 @@ export type SubjectCode =
 export type TermSeason = 'F' | 'W' | 'S'
 
 /**
+ * A single option inside a `oneOf` prerequisite group.
+ * - A string means that single course ID satisfies the alternative.
+ * - `{ allOf: readonly string[] }` means all listed course IDs together satisfy the alternative.
+ */
+export type PrereqAtom<TId extends string = string> = TId | { readonly allOf: readonly TId[] }
+
+/**
  * A prerequisite requirement entry.
  * - A string means that exact course ID is required (AND).
- * - `{ oneOf: readonly string[] }` means any one of those course IDs satisfies this slot (OR).
+ * - `{ oneOf: readonly PrereqAtom<TId>[] }` means any one atom satisfies this slot (OR).
+ * - Optional `orUnverified` marks a high-school or external standing alternative (e.g. OAC / 4U Physics)
+ *   the planner cannot verify directly, yielding `check-standing` instead of `prereqs-needed`.
  */
-export type PrereqItem<TId extends string = string> = TId | { readonly oneOf: readonly TId[] }
+export type PrereqItem<TId extends string = string> =
+  | TId
+  | {
+      readonly oneOf: readonly PrereqAtom<TId>[]
+      readonly orUnverified?: LocalizedText
+    }
 
 export interface MilestoneRequirement {
   readonly ids: readonly string[]
@@ -69,7 +83,7 @@ export type ElectiveKind =
   | 'FREE'
   | 'CHOICE'
 
-export interface ElectiveSlotDef {
+export interface ElectiveSlotDef<TId extends string = string> {
   readonly kind: 'elective'
   readonly slotId: string
   readonly electiveKind: ElectiveKind
@@ -78,6 +92,8 @@ export interface ElectiveSlotDef {
   readonly note?: LocalizedText
   /** Optional choice options shown in detail (e.g. PHY 2390 / EVS 1101 or HIS 2129 / PHI 2394). */
   readonly choiceCodes?: readonly LocalizedText[]
+  /** Trackable course IDs for choice slots referenced as prerequisites elsewhere (e.g. ECO1192 / GNG2101). */
+  readonly choiceCourseIds?: readonly TId[]
 }
 
 export interface CourseSlotDef<TId extends string = string> {
@@ -88,7 +104,7 @@ export interface CourseSlotDef<TId extends string = string> {
   readonly substitutes?: readonly TId[]
 }
 
-export type SequenceSlot<TId extends string = string> = CourseSlotDef<TId> | ElectiveSlotDef
+export type SequenceSlot<TId extends string = string> = CourseSlotDef<TId> | ElectiveSlotDef<TId>
 
 export interface TermDef<TId extends string = string> {
   readonly id: string
@@ -104,6 +120,8 @@ export interface MilestoneDef {
   readonly timing: LocalizedText
   readonly credits: number
   readonly optional?: boolean
+  /** Optional clarifying pill label (e.g. "5-term default" for SEG CO-OP work terms IV and V). */
+  readonly badge?: LocalizedText
 }
 
 export type ProgramBaseId =
@@ -164,18 +182,18 @@ export interface ResolvedCourseSlot<TId extends string = string> {
   readonly addedByModifier?: ProgramModifierId
 }
 
-export interface ResolvedElectiveSlot {
+export interface ResolvedElectiveSlot<TId extends string = string> {
   readonly kind: 'elective'
   readonly key: string
   readonly termId: string
   readonly termIndex: number
-  readonly elective: ElectiveSlotDef
+  readonly elective: ElectiveSlotDef<TId>
   readonly addedByModifier?: ProgramModifierId
 }
 
 export type ResolvedSlot<TId extends string = string> =
   | ResolvedCourseSlot<TId>
-  | ResolvedElectiveSlot
+  | ResolvedElectiveSlot<TId>
 
 export interface ResolvedTerm<TId extends string = string> {
   readonly id: string

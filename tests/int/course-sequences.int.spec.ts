@@ -102,7 +102,10 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
       expect(course.title.fr.length).toBeGreaterThan(2)
 
       for (const req of [...(course.prereqs ?? []), ...(course.coreqs ?? [])]) {
-        const ids = typeof req === 'string' ? [req] : req.oneOf
+        const ids =
+          typeof req === 'string'
+            ? [req]
+            : req.oneOf.flatMap((atom) => (typeof atom === 'string' ? [atom] : atom.allOf))
         for (const id of ids) {
           expect(allIds.has(id), `Invalid prereq "${id}" on ${key}`).toBe(true)
         }
@@ -131,32 +134,35 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
   it('matches official 2025-2026 credit totals, term loads, and chronological DAG invariants across all 31 variants', () => {
     expect(ALL_VARIANT_SCENARIOS.length).toBe(31)
 
-    for (const s of ALL_VARIANT_SCENARIOS) {
-      const resolved = resolveProgram(s.base, s.mods, s.stream)
-      const tag = `${s.base}+[${s.mods.join(',')}]+${s.stream}`
+    for (const locale of ['en', 'fr'] as const) {
+      for (const s of ALL_VARIANT_SCENARIOS) {
+        const resolved = resolveProgram(s.base, s.mods, s.stream, locale)
+        const tag = `${locale}:${s.base}+[${s.mods.join(',')}]+${s.stream}`
 
-      expect(resolved.totalCredits, `${tag} credits`).toBe(s.expectedCredits)
-      expect(resolved.terms.length, `${tag} terms`).toBe(s.expectedTerms)
+        expect(resolved.totalCredits, `${tag} credits`).toBe(s.expectedCredits)
+        expect(resolved.terms.length, `${tag} terms`).toBe(s.expectedTerms)
 
-      for (const term of resolved.terms) {
-        expect(term.slots.length, `${tag} ${term.id} non-empty`).toBeGreaterThan(0)
-        // BMG+CT Y1W legitimately has 7 published courses (18u: 5 x 3u + MCG 1101 1u + MCG 1102 2u)
-        const maxAllowed = s.base === 'bmg-ct' && term.id === 'y1-w' ? 7 : 6
-        expect(term.slots.length, `${tag} ${term.id} <= ${maxAllowed} courses`).toBeLessThanOrEqual(
-          maxAllowed,
-        )
-      }
+        for (const term of resolved.terms) {
+          expect(term.slots.length, `${tag} ${term.id} non-empty`).toBeGreaterThan(0)
+          // BMG+CT Y1W legitimately has 7 published courses (18u: 5 x 3u + MCG 1101 1u + MCG 1102 2u)
+          const maxAllowed = s.base === 'bmg-ct' && term.id === 'y1-w' ? 7 : 6
+          expect(
+            term.slots.length,
+            `${tag} ${term.id} <= ${maxAllowed} courses`,
+          ).toBeLessThanOrEqual(maxAllowed)
+        }
 
-      for (const edge of resolved.edges) {
-        const fromIdx = resolved.termIndexByCourse.get(edge.from)
-        const toIdx = resolved.termIndexByCourse.get(edge.to)
-        expect(fromIdx, `${tag} ${edge.from}`).toBeDefined()
-        expect(toIdx, `${tag} ${edge.to}`).toBeDefined()
-        if (fromIdx === undefined || toIdx === undefined) continue
-        if (edge.kind === 'prereq') {
-          expect(fromIdx, `${tag} prereq ${edge.from} -> ${edge.to}`).toBeLessThan(toIdx)
-        } else {
-          expect(fromIdx, `${tag} coreq ${edge.from} -> ${edge.to}`).toBeLessThanOrEqual(toIdx)
+        for (const edge of resolved.edges) {
+          const fromIdx = resolved.termIndexByCourse.get(edge.from)
+          const toIdx = resolved.termIndexByCourse.get(edge.to)
+          expect(fromIdx, `${tag} ${edge.from}`).toBeDefined()
+          expect(toIdx, `${tag} ${edge.to}`).toBeDefined()
+          if (fromIdx === undefined || toIdx === undefined) continue
+          if (edge.kind === 'prereq') {
+            expect(fromIdx, `${tag} prereq ${edge.from} -> ${edge.to}`).toBeLessThan(toIdx)
+          } else {
+            expect(fromIdx, `${tag} coreq ${edge.from} -> ${edge.to}`).toBeLessThanOrEqual(toIdx)
+          }
         }
       }
     }
@@ -188,22 +194,71 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
     const gngSlot = y4f?.slots.find((s) => s.kind === 'course' && s.courseId === 'GNG1105')
     expect(gngSlot).toBeDefined()
     expect(gngSlot?.addedByModifier).toBeUndefined()
+
+    // MCG+CT places STA 2391 in Year 4 Fall in EN and Year 4 Winter in FR
+    const mcgEn = resolveProgram('mcg-ct', [], 'T', 'en')
+    const mcgFr = resolveProgram('mcg-ct', [], 'T', 'fr')
+    const enStaIdx = mcgEn.termIndexByCourse.get('STA2391')
+    const frStaIdx = mcgFr.termIndexByCourse.get('STA2391')
+    expect(enStaIdx).toBeDefined()
+    expect(frStaIdx).toBeDefined()
+    if (enStaIdx !== undefined) expect(mcgEn.terms[enStaIdx]?.id).toBe('y4-f')
+    if (frStaIdx !== undefined) expect(mcgFr.terms[frStaIdx]?.id).toBe('y4-w')
   })
 
-  it('evaluates official physics, SED, CO-OP milestone, MCG capstone, and standing readiness rules accurately', () => {
+  it('evaluates official physics, SED, CO-OP milestone, MCG capstone, CHM/CHG/CVG/STA, and standing readiness rules accurately', () => {
     // PHY 1124: prereq MAT 1320, NO MAT 1322 coreq -> MAT 1320 meets university prereqs, flags 4U check-standing
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
     expect(areCourseCoreqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
     expect(evaluateCourseReadiness('PHY1124', new Set(['MAT1320']))).toBe('check-standing')
 
-    // PHY 1322: prereq PHY 1321 or PHY 1331 + coreq MAT 1320
+    // PHY 1322: prereq PHY 1321 or PHY 1331 or OAC/4U Physics + coreq MAT 1320
     expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331']))).toBe('coreq-needed')
+    expect(evaluateCourseReadiness('PHY1322', new Set(['MAT1320']))).toBe('check-standing')
     expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331', 'MAT1320']))).toBe('ready')
 
-    // Substitute tracking: marking PHY 1331 marks the PHY 1321 slot completed
+    // PHY 2323: MAT 2322 + (PHY 1124 OR PHY 1121+1122 OR PHY 1321+1322 OR PHY 1331+1322)
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1124']))).toBe('ready')
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1331']))).toBe(
+      'prereqs-needed',
+    )
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1331', 'PHY1322']))).toBe(
+      'ready',
+    )
+
+    // Substitute tracking: marking PHY 1331 marks PHY 1321 or PHY 1124 slot completed
     expect(evaluateCourseReadiness('PHY1321', new Set(['PHY1331']), 0, ['PHY1331'])).toBe(
       'completed',
     )
+    expect(evaluateCourseReadiness('PHY1124', new Set(['PHY1331']), 0, ['PHY1331'])).toBe(
+      'completed',
+    )
+
+    // CHM 2330: requires chemistry, MAT 1322, AND physics alternative
+    expect(evaluateCourseReadiness('CHM2330', new Set(['CHM1311', 'MAT1322']))).toBe(
+      'prereqs-needed',
+    )
+    expect(evaluateCourseReadiness('CHM2330', new Set(['CHM1311', 'MAT1322', 'PHY1122']))).toBe(
+      'ready',
+    )
+
+    // CHG 3112: (CHG 2324 | CHG 3324) + (ECO 1192 | GNG 2101) + coreq CHG 3111
+    expect(evaluateCourseReadiness('CHG3112', new Set(['CHG2324', 'CHG3111']))).toBe(
+      'prereqs-needed',
+    )
+    expect(evaluateCourseReadiness('CHG3112', new Set(['CHG2324', 'CHG3111', 'ECO1192']))).toBe(
+      'ready',
+    )
+    expect(evaluateCourseReadiness('CHG3112', new Set(['CHG3324', 'CHG3111', 'GNG2101']))).toBe(
+      'ready',
+    )
+
+    // CVG 3120 requires STA 2391; STA 2391 requires MAT 1320 + coreq MAT 1322
+    expect(evaluateCourseReadiness('CVG3120', new Set(['CVG2116']))).toBe('prereqs-needed')
+    expect(evaluateCourseReadiness('CVG3120', new Set(['STA2391']))).toBe('ready')
+    expect(evaluateCourseReadiness('STA2391', new Set(['MAT1322']))).toBe('prereqs-needed')
+    expect(evaluateCourseReadiness('STA2391', new Set(['MAT1320']))).toBe('coreq-needed')
+    expect(evaluateCourseReadiness('STA2391', new Set(['MAT1320', 'MAT1322']))).toBe('ready')
 
     // SED 3115: accepts SED 1115 or ITI 1120
     expect(isPrereqItemMet({ oneOf: ['SED1115', 'ITI1120'] }, new Set(['SED1115']))).toBe(true)
@@ -220,10 +275,16 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
       evaluateCourseReadiness('SEG4910', new Set([...segPrereqsOnly, 'seg-coop-1', 'seg-coop-4'])),
     ).toBe('ready')
 
-    // MCG 43661 (BMG+CT Capstone): requires MCG 3143 or MCG 3341 (not MCG 3340)
+    // MCG 43661 (BMG+CT Capstone): requires MCG 3143|3341 and accepts MCG 3153 in place of MCG 3130
     const bmgPartial = new Set(['MCG2131', 'MCG3110', 'MCG3130', 'MCG3131', 'MCG3141', 'MCG3340'])
     expect(evaluateCourseReadiness('MCG43661', bmgPartial)).toBe('prereqs-needed')
     expect(evaluateCourseReadiness('MCG43661', new Set([...bmgPartial, 'MCG3143']))).toBe('ready')
+    expect(
+      evaluateCourseReadiness(
+        'MCG43661',
+        new Set(['MCG2131', 'MCG3110', 'MCG3153', 'MCG3131', 'MCG3145', 'MCG3341']),
+      ),
+    ).toBe('ready')
 
     // ADM 3313: requires 45 completed units
     expect(evaluateCourseReadiness('ADM3313', new Set(), 30)).toBe('standing-needed')
@@ -396,6 +457,19 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     fireEvent.click(itiCheck)
     expect(itiCheck.getAttribute('aria-checked')).toBe('true')
 
+    // Dispatching an unrelated storage event (sessionStorage or null key) must NOT discard in-memory fallback progress
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: null, storageArea: window.sessionStorage }),
+    )
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: null, storageArea: window.localStorage }),
+    )
+    expect(
+      screen
+        .getAllByRole('checkbox', { name: /Mark ITI 1120 incomplete/i })[0]
+        ?.getAttribute('aria-checked'),
+    ).toBe('true')
+
     // Verify read+write throw also continues working cleanly
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError')
@@ -407,7 +481,7 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     expect(engCheck.getAttribute('aria-checked')).toBe('true')
   })
 
-  it('supports compact choice search (EVS1101), reverse corequisites in inspector, and French A/H/É codes', () => {
+  it('supports compact choice search (EVS1101), reverse corequisites, substitute details, elective inspector, and French A/H/É codes', () => {
     renderExplorer('en')
 
     // Compact search for choice code EVS1101 finds the PHY 2390 / EVS 1101 slot
@@ -415,14 +489,33 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
     expect(screen.getByRole('status').textContent).toMatch(/1 match/i)
 
-    // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 in the inspector
+    // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 under "Required as corequisite by"
     fireEvent.change(enSearch, { target: { value: '' } })
     const matBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('MAT 1320'))
     expect(matBtn).toBeDefined()
     if (!matBtn) return
     fireEvent.click(matBtn)
     const inspector = screen.getByRole('complementary', { name: /Course details/i })
+    expect(within(inspector).getByText(/Required as corequisite by/i)).toBeTruthy()
     expect(within(inspector).getByRole('button', { name: 'PHY 1321' })).toBeTruthy()
+
+    // Selecting PHY 1331 equivalent hides PHY 1321's 4U standing warning
+    fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1321' }))
+    expect(within(inspector).getByText(/Requires 4U Physics/i)).toBeTruthy()
+    fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1331' }))
+    expect(within(inspector).queryByText(/Requires 4U Physics/i)).toBeNull()
+
+    // Elective inspector opens on click and records choice course (ECO 1192) for CHG 3112
+    fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
+    const ecoGngBtn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('ECO 1192 or GNG 2101'))
+    expect(ecoGngBtn).toBeDefined()
+    if (!ecoGngBtn) return
+    fireEvent.click(ecoGngBtn)
+    const electiveInspector = screen.getByRole('complementary', { name: /Elective details/i })
+    fireEvent.click(within(electiveInspector).getByRole('button', { name: 'ECO 1192' }))
+    expect(screen.getAllByText('ECO 1192').length).toBeGreaterThan(0)
 
     cleanup()
 

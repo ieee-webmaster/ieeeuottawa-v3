@@ -12,7 +12,9 @@ import {
 } from '@/data/course-sequences/programs'
 import type {
   CourseDef,
+  PrereqAtom,
   PrereqItem,
+  ResolvedElectiveSlot,
   ResolvedProgram,
   TermSeason,
 } from '@/data/course-sequences/types'
@@ -36,6 +38,7 @@ interface CourseInspectorProps {
     allIds: readonly CourseId[],
   ) => void
   onSelectCourse: (courseId: CourseId) => void
+  onSelectElective?: (slotKey: string) => void
   onClose: () => void
 }
 
@@ -45,6 +48,31 @@ function getCatalogueUrl(course: CourseDef<CourseId>, locale: Locale): string {
   return locale === 'fr'
     ? `https://catalogue.uottawa.ca/fr/cours/${prefix}/`
     : `https://catalogue.uottawa.ca/en/courses/${prefix}/`
+}
+
+function trapModalTab(
+  e: React.KeyboardEvent<HTMLElement>,
+  isModal: boolean,
+  root: HTMLElement | null,
+) {
+  if (!isModal || e.key !== 'Tab' || !root) return
+  const focusables = Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  )
+  if (focusables.length === 0) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (!first || !last) return
+
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus()
+  }
 }
 
 export const CourseInspector: React.FC<CourseInspectorProps> = ({
@@ -60,6 +88,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
   onToggleComplete,
   onToggleSlotVariant,
   onSelectCourse,
+  onSelectElective,
   onClose,
 }) => {
   const t = useTranslations('sequences')
@@ -75,33 +104,25 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     ? [course.id, ...slotSubstitutes]
     : [course.id]
 
+  // Map trackable choice course IDs (e.g. ECO1192/GNG2101) to their elective slot key in this program
+  const choiceSlotKeyByCourse = new Map<CourseId, string>()
+  for (const term of program.terms) {
+    for (const slot of term.slots) {
+      if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
+        for (const id of slot.elective.choiceCourseIds) {
+          choiceSlotKeyByCourse.set(id, slot.key)
+        }
+      }
+    }
+  }
+
   // Move focus into the inspector when opened/changed so keyboard users immediately reach its controls
   useEffect(() => {
     closeBtnRef.current?.focus()
   }, [course.id])
 
-  // Trap Tab focus inside the modal sheet while the mobile/tablet backdrop is active
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (!isModal || e.key !== 'Tab') return
-    const root = containerRef.current
-    if (!root) return
-    const focusables = Array.from(
-      root.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ),
-    )
-    if (focusables.length === 0) return
-    const first = focusables[0]
-    const last = focusables[focusables.length - 1]
-    if (!first || !last) return
-
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
+    trapModalTab(e, isModal, containerRef.current)
   }
 
   const formatSeasonShort = (s: TermSeason) =>
@@ -109,17 +130,22 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
 
   const directUnlocks = Array.from(focus.directUnlocks).map((id) => COURSES[id])
 
-  // Include both declared coreqs AND reverse coreqs highlighted in the graph
+  // Separate declared corequisites on the displayed course from reverse corequisites
+  const declaredCoreqs = displayedCourse.coreqs ?? []
   const declaredCoreqIds = new Set<CourseId>()
-  for (const item of course.coreqs ?? []) {
-    if (typeof item === 'string') declaredCoreqIds.add(item)
-    else item.oneOf.forEach((id) => declaredCoreqIds.add(id))
+  for (const item of declaredCoreqs) {
+    if (typeof item === 'string') {
+      declaredCoreqIds.add(item)
+    } else {
+      for (const atom of item.oneOf) {
+        if (typeof atom === 'string') declaredCoreqIds.add(atom)
+        else atom.allOf.forEach((id) => declaredCoreqIds.add(id))
+      }
+    }
   }
   const reverseCoreqs = Array.from(focus.coreqs)
     .filter((id) => !declaredCoreqIds.has(id))
     .map((id) => COURSES[id])
-
-  const hasCoreqSection = Boolean(course.coreqs?.length || reverseCoreqs.length)
 
   const readinessLabel =
     readiness === 'ready'
@@ -132,9 +158,78 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
             ? t('statusStandingNeeded')
             : t('statusPrereqsNeeded')
 
+  const renderCourseToken = (id: CourseId) => {
+    const target = COURSES[id]
+    const inProgram = program.courseIds.has(id)
+    const choiceSlotKey = !inProgram ? choiceSlotKeyByCourse.get(id) : undefined
+    const done = completed.has(id)
+    const label = target.code[locale]
+
+    if (inProgram) {
+      return (
+        <button
+          type="button"
+          onClick={() => onSelectCourse(id)}
+          title={target.title[locale]}
+          className={cn(
+            'rounded-lg font-mono text-[11px] font-medium text-[hsl(var(--brand-blue))] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            done && 'line-through opacity-75',
+          )}
+        >
+          {label}
+        </button>
+      )
+    }
+
+    if (choiceSlotKey && onSelectElective) {
+      return (
+        <button
+          type="button"
+          onClick={() => onSelectElective(choiceSlotKey)}
+          title={target.title[locale]}
+          className={cn(
+            'rounded-lg font-mono text-[11px] font-medium text-[hsl(var(--brand-blue))] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            done && 'line-through opacity-75',
+          )}
+        >
+          {label}
+        </button>
+      )
+    }
+
+    return (
+      <span
+        title={`${target.title[locale]}: ${t('externalNote')}`}
+        className={cn(
+          'font-mono text-[11px] text-muted-foreground',
+          done && 'line-through opacity-75',
+        )}
+      >
+        {label}
+      </span>
+    )
+  }
+
+  const renderAtom = (atom: PrereqAtom<CourseId>) => {
+    if (typeof atom === 'string') {
+      return renderCourseToken(atom)
+    }
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        {atom.allOf.map((id, idx) => (
+          <React.Fragment key={id}>
+            {idx > 0 && <span className="font-mono text-[10px] text-muted-foreground">+</span>}
+            {renderCourseToken(id)}
+          </React.Fragment>
+        ))}
+      </span>
+    )
+  }
+
   const renderPrereqRow = (item: PrereqItem<CourseId>, idx: number) => {
     const met = isPrereqItemMet(item, completed)
-    const ids = typeof item === 'string' ? [item] : item.oneOf
+    const atoms: readonly PrereqAtom<CourseId>[] = typeof item === 'string' ? [item] : item.oneOf
+    const unverifiedAlt = typeof item === 'string' ? undefined : item.orUnverified
 
     return (
       <div
@@ -153,44 +248,25 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           {met ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}
         </span>
 
-        {ids.map((id, i) => {
-          const target = COURSES[id]
-          const inProgram = program.courseIds.has(id)
-          const done = completed.has(id)
-          const label = target.code[locale]
-          return (
-            <React.Fragment key={id}>
-              {i > 0 && (
-                <span className="font-mono text-[10px] uppercase text-muted-foreground">
-                  {t('or')}
-                </span>
-              )}
-              {inProgram ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectCourse(id)}
-                  title={target.title[locale]}
-                  className={cn(
-                    'rounded-lg font-mono text-[11px] font-medium text-[hsl(var(--brand-blue))] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    done && 'line-through opacity-70',
-                  )}
-                >
-                  {label}
-                </button>
-              ) : (
-                <span
-                  title={`${target.title[locale]}: ${t('externalNote')}`}
-                  className={cn(
-                    'font-mono text-[11px] text-muted-foreground',
-                    done && 'line-through opacity-70',
-                  )}
-                >
-                  {label}
-                </span>
-              )}
-            </React.Fragment>
-          )
-        })}
+        {atoms.map((atom, i) => (
+          <React.Fragment key={typeof atom === 'string' ? atom : atom.allOf.join('+')}>
+            {i > 0 && (
+              <span className="font-mono text-[10px] uppercase text-muted-foreground">
+                {t('or')}
+              </span>
+            )}
+            {renderAtom(atom)}
+          </React.Fragment>
+        ))}
+
+        {unverifiedAlt && (
+          <>
+            <span className="font-mono text-[10px] uppercase text-muted-foreground">{t('or')}</span>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {unverifiedAlt[locale]}
+            </span>
+          </>
+        )}
       </div>
     )
   }
@@ -198,8 +274,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
   return (
     <aside
       ref={containerRef}
-      role={isModal ? 'dialog' : 'complementary'}
-      aria-modal={isModal ? 'true' : undefined}
+      role={isModal ? undefined : 'complementary'}
       aria-label={t('inspectorLabel')}
       onKeyDown={handleKeyDown}
       className="flex h-full min-h-0 flex-col bg-background text-foreground"
@@ -209,9 +284,11 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-muted-foreground">
             <span className="font-semibold text-foreground">{localizedCode}</span>
-            <span>{t('unitsLabel', { count: course.credits })}</span>
-            {course.offered && <span>{course.offered.map(formatSeasonShort).join('/')}</span>}
-            {slotNote && <span>{slotNote}</span>}
+            <span>{t('unitsLabel', { count: displayedCourse.credits })}</span>
+            {displayedCourse.offered && (
+              <span>{displayedCourse.offered.map(formatSeasonShort).join('/')}</span>
+            )}
+            {slotNote && !activeSubstituteId && <span>{slotNote}</span>}
           </div>
           <h2 className="mt-0.5 font-display text-base font-medium leading-snug text-foreground sm:text-lg">
             {displayedCourse.title[locale]}
@@ -262,9 +339,9 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
             <p className="text-xs leading-relaxed text-muted-foreground">
               {displayedCourse.description[locale]}
             </p>
-            {course.standingNote && (
+            {displayedCourse.standingNote && (
               <p className="font-mono text-[11px] text-foreground/85">
-                {t('statusStanding')}: {course.standingNote[locale]}
+                {t('statusStanding')}: {displayedCourse.standingNote[locale]}
               </p>
             )}
             {slotSubstitutes && slotSubstitutes.length > 0 && onToggleSlotVariant && (
@@ -301,7 +378,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
               <span className="font-mono text-[11px] text-muted-foreground">{readinessLabel}</span>
             )}
             <a
-              href={getCatalogueUrl(course, locale)}
+              href={getCatalogueUrl(displayedCourse, locale)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-lg font-mono text-[11px] text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -312,28 +389,38 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           </div>
         </div>
 
-        {/* Col 2: Prerequisites & Corequisites */}
+        {/* Col 2: Prerequisites, Declared Corequisites & Reverse Corequisites */}
         <div className="space-y-3">
           <section className="space-y-1.5">
             <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[hsl(var(--brand-blue))]">
               {t('prerequisites')}
             </h3>
-            {course.prereqs && course.prereqs.length > 0 ? (
+            {displayedCourse.prereqs && displayedCourse.prereqs.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
-                {course.prereqs.map((item, idx) => renderPrereqRow(item, idx))}
+                {displayedCourse.prereqs.map((item, idx) => renderPrereqRow(item, idx))}
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">{t('noPrereqs')}</p>
             )}
           </section>
 
-          {hasCoreqSection && (
+          {declaredCoreqs.length > 0 && (
             <section className="space-y-1.5">
               <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 {t('corequisites')}
               </h3>
               <div className="flex flex-wrap gap-1.5">
-                {(course.coreqs ?? []).map((item, idx) => renderPrereqRow(item, idx))}
+                {declaredCoreqs.map((item, idx) => renderPrereqRow(item, idx))}
+              </div>
+            </section>
+          )}
+
+          {reverseCoreqs.length > 0 && (
+            <section className="space-y-1.5">
+              <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                {t('requiredAsCoreqBy')}
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
                 {reverseCoreqs.map((rev) => (
                   <button
                     key={rev.id}
@@ -373,6 +460,164 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
             <p className="text-xs text-muted-foreground">{t('noUnlocks')}</p>
           )}
         </section>
+      </div>
+    </aside>
+  )
+}
+
+interface ElectiveInspectorProps {
+  slot: ResolvedElectiveSlot<CourseId>
+  locale: Locale
+  sourceUrl: string
+  completed: ReadonlySet<string>
+  isModal: boolean
+  onToggleElectiveComplete: (slot: ResolvedElectiveSlot<CourseId>) => void
+  onSelectChoiceCourse: (slotKey: string, chosenId: CourseId, allIds: readonly CourseId[]) => void
+  onClose: () => void
+}
+
+export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
+  slot,
+  locale,
+  sourceUrl,
+  completed,
+  isModal,
+  onToggleElectiveComplete,
+  onSelectChoiceCourse,
+  onClose,
+}) => {
+  const t = useTranslations('sequences')
+  const containerRef = useRef<HTMLElement | null>(null)
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
+
+  const { elective } = slot
+  const choiceIds = elective.choiceCourseIds
+  const activeChoiceId = choiceIds?.find((id) => completed.has(id))
+  const isCompleted = completed.has(slot.key) || Boolean(activeChoiceId)
+
+  useEffect(() => {
+    closeBtnRef.current?.focus()
+  }, [slot.key])
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    trapModalTab(e, isModal, containerRef.current)
+  }
+
+  return (
+    <aside
+      ref={containerRef}
+      role={isModal ? undefined : 'complementary'}
+      aria-label={t('electiveDetailsLabel')}
+      onKeyDown={handleKeyDown}
+      className="flex h-full min-h-0 flex-col bg-background text-foreground"
+    >
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{t('electiveDetailsLabel')}</span>
+            <span>{t('unitsLabel', { count: elective.credits })}</span>
+            {activeChoiceId && (
+              <span className="font-semibold text-[hsl(var(--brand-blue))]">
+                {COURSES[activeChoiceId].code[locale]}
+              </span>
+            )}
+          </div>
+          <h2 className="mt-0.5 font-display text-base font-medium leading-snug text-foreground sm:text-lg">
+            {elective.label[locale]}
+          </h2>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={isCompleted}
+            onClick={() => onToggleElectiveComplete(slot)}
+            className={cn(
+              'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3',
+              isCompleted
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-foreground hover:border-primary',
+            )}
+          >
+            <Check aria-hidden="true" className="h-3.5 w-3.5" />
+            <span className="sr-only sm:not-sr-only">
+              {isCompleted ? t('completed') : t('markCompleted')}
+            </span>
+          </button>
+
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label={t('closeInspector')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5 sm:px-5">
+        {elective.note && (
+          <p className="text-xs leading-relaxed text-muted-foreground">{elective.note[locale]}</p>
+        )}
+
+        {choiceIds && choiceIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              {t('choiceTaken')}:
+            </span>
+            {choiceIds.map((courseId) => {
+              const choiceCourse = COURSES[courseId]
+              const active = completed.has(courseId)
+              return (
+                <button
+                  key={courseId}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectChoiceCourse(slot.key, courseId, choiceIds)}
+                  title={choiceCourse.title[locale]}
+                  className={cn(
+                    'rounded-lg border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-foreground hover:border-primary',
+                  )}
+                >
+                  {choiceCourse.code[locale]}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {!choiceIds && elective.choiceCodes && elective.choiceCodes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              {t('electiveOptionsLabel')}:
+            </span>
+            {elective.choiceCodes.map((code) => (
+              <span
+                key={code.en}
+                className="rounded-lg border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-foreground"
+              >
+                {code[locale]}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="pt-1">
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg font-mono text-[11px] text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t('officialSequenceLink')}
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
       </div>
     </aside>
   )

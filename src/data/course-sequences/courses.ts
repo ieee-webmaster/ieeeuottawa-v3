@@ -93,7 +93,8 @@ const RAW_COURSES = {
     subject: 'STA',
     credits: 3,
     offered: ['F', 'W', 'S'],
-    prereqs: ['MAT1322'],
+    prereqs: ['MAT1320'],
+    coreqs: ['MAT1322'],
     title: {
       en: 'Probability & Statistics for Engineers',
       fr: 'Probabilités et statistique pour ingénieurs',
@@ -143,8 +144,8 @@ const RAW_COURSES = {
     prereqs: ['MAT1320'],
     hasUnverifiedStanding: true,
     standingNote: {
-      en: 'Requires 4U Physics (otherwise take PHY 1331)',
-      fr: 'Requiert Physique 4U (sinon suivre PHY 1731)',
+      en: 'Requires 4U Physics (without 4U, take PHY 1331; PHY 2323 also requires PHY 1322 after PHY 1331)',
+      fr: 'Requiert Physique 4U (sans 4U, suivre PHY 1731 ; PHY 2723 requiert aussi PHY 1722 après PHY 1731)',
     },
     title: {
       en: 'Fundamentals of Physics for Engineers',
@@ -192,12 +193,13 @@ const RAW_COURSES = {
     subject: 'PHY',
     credits: 3,
     offered: ['W'],
-    prereqs: [{ oneOf: ['PHY1321', 'PHY1331'] }],
+    prereqs: [
+      {
+        oneOf: ['PHY1321', 'PHY1331'],
+        orUnverified: { en: 'OAC / 4U Physics', fr: 'Physique 4U / CPO' },
+      },
+    ],
     coreqs: ['MAT1320'],
-    standingNote: {
-      en: 'Also accepts OAC/4U Physics as an alternate prerequisite',
-      fr: 'Accepte également Physique 4U comme préalable alternatif',
-    },
     title: { en: 'Principles of Physics II', fr: 'Principes de physique II' },
     description: {
       en: 'Oscillations, waves, electrostatics, electric circuits, magnetism, and physical optics.',
@@ -210,7 +212,17 @@ const RAW_COURSES = {
     subject: 'PHY',
     credits: 3,
     offered: ['W'],
-    prereqs: ['PHY1124', 'MAT2322'],
+    prereqs: [
+      'MAT2322',
+      {
+        oneOf: [
+          'PHY1124',
+          { allOf: ['PHY1121', 'PHY1122'] },
+          { allOf: ['PHY1321', 'PHY1322'] },
+          { allOf: ['PHY1331', 'PHY1322'] },
+        ],
+      },
+    ],
     title: { en: 'Electricity and Magnetism', fr: 'Électricité et magnétisme' },
     description: {
       en: 'Electrostatics, Gauss’s law, magnetostatics, Faraday’s law, Maxwell’s equations, and EM waves.',
@@ -1360,6 +1372,24 @@ const RAW_COURSES = {
       fr: 'Anatomie musculosquelettique, biomécanique articulaire et système nerveux.',
     },
   },
+  PHY1121: {
+    id: 'PHY1121',
+    code: { en: 'PHY 1121', fr: 'PHY 1521' },
+    subject: 'PHY',
+    credits: 3,
+    offered: ['F'],
+    coreqs: ['MAT1320'],
+    hasUnverifiedStanding: true,
+    standingNote: {
+      en: 'Requires 4U Physics or equivalent',
+      fr: 'Requiert Physique 4U ou équivalent',
+    },
+    title: { en: 'Fundamentals of Physics I', fr: 'Principes fondamentaux de physique I' },
+    description: {
+      en: 'Kinematics, Newton’s laws, work and energy, momentum, universal gravitation, and rigid bodies.',
+      fr: 'Cinématique, lois de Newton, travail et énergie, quantité de mouvement et corps rigides.',
+    },
+  },
   PHY1122: {
     id: 'PHY1122',
     code: { en: 'PHY 1122', fr: 'PHY 1522' },
@@ -1386,8 +1416,8 @@ const RAW_COURSES = {
     offered: ['F', 'W'],
     hasUnverifiedStanding: true,
     standingNote: {
-      en: 'Requires 4U Chemistry (otherwise take CHM 1301)',
-      fr: 'Requiert Chimie 4U (sinon suivre CHM 1701)',
+      en: 'Requires Ontario 4U Chemistry or equivalent',
+      fr: 'Requiert Chimie 4U de l’Ontario ou l’équivalent',
     },
     title: { en: 'Organic Chemistry I', fr: 'Chimie organique I' },
     description: {
@@ -1414,7 +1444,11 @@ const RAW_COURSES = {
     subject: 'CHM',
     credits: 3,
     offered: ['W'],
-    prereqs: [{ oneOf: ['CHM1311', 'CHM1301'] }, 'MAT1322'],
+    prereqs: [
+      { oneOf: ['CHM1311', 'CHM1301'] },
+      'MAT1322',
+      { oneOf: ['PHY1121', 'PHY1122', 'PHY1321', 'PHY1331'] },
+    ],
     title: {
       en: 'Physical Chemistry: Molecular Properties',
       fr: 'Chimie physique : propriétés moléculaires',
@@ -1422,6 +1456,18 @@ const RAW_COURSES = {
     description: {
       en: 'Quantum foundations, molecular spectroscopy, chemical kinetics, and statistical mechanics.',
       fr: 'Fondements quantiques, spectroscopie moléculaire, cinétique et mécanique statistique.',
+    },
+  },
+  ECO1192: {
+    id: 'ECO1192',
+    code: { en: 'ECO 1192', fr: 'ECO 1592' },
+    subject: 'ECO',
+    credits: 3,
+    offered: ['F'],
+    title: { en: 'Engineering Economics', fr: 'Science économique pour les ingénieurs' },
+    description: {
+      en: 'Time value of money, break-even analysis, project evaluation, depreciation, and risk analysis.',
+      fr: 'Valeur temporelle de l’argent, seuil de rentabilité, évaluation de projets et analyse du risque.',
     },
   },
   MAT3320: {
@@ -1627,19 +1673,30 @@ const RAW_COURSES = {
       fr: 'Distillation, absorption, extraction liquide-liquide, membranes et séchage.',
     },
   },
+  CHG3324: {
+    id: 'CHG3324',
+    code: { en: 'CHG 3324', fr: 'CHG 3724' },
+    subject: 'CHG',
+    credits: 3,
+    offered: ['W'],
+    prereqs: ['CHG2317'],
+    title: {
+      en: 'Chemical Engineering Thermodynamics',
+      fr: 'Thermodynamique du génie chimique',
+    },
+    description: {
+      en: 'First and second laws of thermodynamics, PVT behaviour, equations of state, and phase equilibria.',
+      fr: 'Lois de la thermodynamique, comportement PVT, équations d’état et équilibres de phases.',
+    },
+  },
   CHG3112: {
     id: 'CHG3112',
     code: { en: 'CHG 3112', fr: 'CHG 3512' },
     subject: 'CHG',
     credits: 3,
     offered: ['W'],
-    prereqs: ['CHG2324'],
+    prereqs: [{ oneOf: ['CHG2324', 'CHG3324'] }, { oneOf: ['ECO1192', 'GNG2101'] }],
     coreqs: ['CHG3111'],
-    hasUnverifiedStanding: true,
-    standingNote: {
-      en: 'Also requires ECO 1192 or GNG 2101',
-      fr: 'Requiert également ECO 1592 ou GNG 2501',
-    },
     title: { en: 'Process Synthesis & Economics', fr: 'Synthèse, conception et économie' },
     description: {
       en: 'Flowsheet synthesis, heat integration, capital/operating cost estimation, and profitability.',
@@ -1982,7 +2039,7 @@ const RAW_COURSES = {
     subject: 'CVG',
     credits: 3,
     offered: ['F'],
-    prereqs: ['CVG2116'],
+    prereqs: ['STA2391'],
     title: { en: 'Hydrology', fr: 'Hydrologie' },
     description: {
       en: 'Precipitation, infiltration, hydrographs, flood routing, stormwater management, and frequency analysis.',
@@ -2406,6 +2463,21 @@ const RAW_COURSES = {
       fr: 'Partie 2 du projet synthèse de 6 crédits en génie mécanique : fabrication, essais et rapport final.',
     },
   },
+  MCG3153: {
+    id: 'MCG3153',
+    code: { en: 'MCG 3153', fr: 'MCG 3553' },
+    subject: 'MCG',
+    credits: 3,
+    offered: ['W'],
+    title: {
+      en: 'Intro. to Biomechanics of Human Movement',
+      fr: 'Intro. à la biomécanique du mouvement humain',
+    },
+    description: {
+      en: 'Foundational concepts in human movement biomechanics, biological tissues, motion capture, and musculoskeletal modeling.',
+      fr: 'Concepts fondamentaux de biomécanique du mouvement humain, tissus biologiques et modélisation musculosquelettique.',
+    },
+  },
   MCG43661: {
     id: 'MCG43661',
     code: { en: 'MCG 43661', fr: 'MCG 47661' },
@@ -2415,15 +2487,11 @@ const RAW_COURSES = {
     prereqs: [
       'MCG2131',
       'MCG3110',
-      'MCG3130',
+      { oneOf: ['MCG3130', 'MCG3153'] },
       'MCG3131',
       { oneOf: ['MCG3141', 'MCG3145'] },
       { oneOf: ['MCG3143', 'MCG3341'] },
     ],
-    standingNote: {
-      en: 'Also accepts MCG 3153 in place of MCG 3130',
-      fr: 'Accepte également MCG 3553 à la place de MCG 3530',
-    },
     title: { en: 'Biomed. Capstone Project: Part 1', fr: 'Projet biomédical : Partie 1' },
     description: {
       en: 'Part 1 of the 6-unit Biomedical Mechanical Capstone: clinical need, regulatory specs, and prototyping.',

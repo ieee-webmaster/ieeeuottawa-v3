@@ -24,6 +24,11 @@ export const LocaleSwitcher: React.FC<Props> = ({ className }) => {
     router.replace(`${pathname}${search}`, { locale: otherLocale })
   }
 
+  const ariaLabel =
+    currentLocale === 'fr'
+      ? 'Passer en anglais'
+      : `Switch to ${otherLocale === 'fr' ? 'French' : 'English'}`
+
   return (
     <button
       type="button"
@@ -32,7 +37,7 @@ export const LocaleSwitcher: React.FC<Props> = ({ className }) => {
         'cursor-pointer text-sm font-medium text-primary transition-opacity hover:opacity-75',
         className,
       )}
-      aria-label={`Switch to ${otherLocale === 'fr' ? 'Français' : 'English'}`}
+      aria-label={ariaLabel}
     >
       {localeLabels[otherLocale]}
     </button>

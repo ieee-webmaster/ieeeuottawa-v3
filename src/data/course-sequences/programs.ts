@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/routing'
 import { COURSES, type CourseId } from './courses'
 import type {
   CourseDef,
@@ -9,6 +10,7 @@ import type {
   ElgStreamId,
   LocalizedText,
   MilestoneDef,
+  PrereqAtom,
   PrereqItem,
   ProgramBase,
   ProgramBaseId,
@@ -23,8 +25,53 @@ import type {
 } from './types'
 
 const DEFAULT_SLOT_SUBSTITUTES: Partial<Record<CourseId, readonly CourseId[]>> = {
+  PHY1124: ['PHY1331'],
   PHY1321: ['PHY1331'],
   CHM1311: ['CHM1301'],
+}
+
+const DEFAULT_ELECTIVE_NOTES: Partial<Record<ElectiveKind, LocalizedText>> = {
+  COMPLEMENTARY: {
+    en: 'Choose a complementary studies elective approved by the Faculty of Engineering.',
+    fr: 'Choisir un cours au choix d’études complémentaires approuvé par la Faculté de génie.',
+  },
+  TECHNICAL: {
+    en: 'Choose an approved upper-year technical elective for your program.',
+    fr: 'Choisir un cours technique approuvé pour votre programme.',
+  },
+  SCIENCE: {
+    en: 'Choose an approved natural or basic science elective (Faculty of Science list).',
+    fr: 'Choisir un cours au choix en sciences approuvé (liste de la Faculté des sciences).',
+  },
+  ENGINEERING: {
+    en: 'Choose an approved Faculty of Engineering elective.',
+    fr: 'Choisir un cours au choix approuvé de la Faculté de génie.',
+  },
+  MATH_SCIENCE: {
+    en: 'Choose an approved mathematics or natural science elective.',
+    fr: 'Choisir un cours au choix approuvé en mathématiques ou sciences.',
+  },
+  MANAGEMENT: {
+    en: 'Choose from the approved Engineering Management and Entrepreneurship option list (ADM / GNG).',
+    fr: 'Choisir dans la liste approuvée de l’option gestion en ingénierie et entrepreneuriat (ADM / GNG).',
+  },
+  COMPUTING: {
+    en: 'Choose an approved CSI, SEG, or CEG computing elective at the indicated level.',
+    fr: 'Choisir un cours au choix approuvé en informatique (CSI, SEG ou CEG) au niveau indiqué.',
+  },
+  FREE: {
+    en: 'Free elective chosen from any faculty (subject to course prerequisites).',
+    fr: 'Cours au choix libre parmi n’importe quelle faculté (selon les préalables).',
+  },
+  UOTTAWA: {
+    en: 'Elective chosen from uOttawa undergraduate course offerings.',
+    fr: 'Cours au choix parmi l’offre de premier cycle de l’Université d’Ottawa.',
+  },
+}
+
+const ELG_TECH_NOTE: LocalizedText = {
+  en: 'Choose from approved 4th-year ELG/CEG technical electives not already required by your stream: CEG 3185, 4158, 4186, 4187, 4188, 4190, 4396; ELG 4115, 4117, 4118, 4121, 4122, 4125, 4126, 4137, 4139, 4156, 4157, 4159, 4176, 4177, 4178, 4179 (CEG 4186 cannot be combined with ELG 4179).',
+  fr: 'Choisir parmi les cours techniques ELG/CEG approuvés non déjà obligatoires dans votre volet : CEG 3585, 4558, 4586, 4587, 4588, 4590, 4796 ; ELG 4515, 4517, 4518, 4521, 4522, 4525, 4526, 4537, 4539, 4556, 4557, 4559, 4576, 4577, 4578, 4579 (CEG 4586 ne peut être combiné avec ELG 4579).',
 }
 
 const c = (
@@ -48,15 +95,20 @@ const el = (
   credits = 3,
   choiceCodes?: readonly LocalizedText[],
   note?: LocalizedText,
-): ElectiveSlotDef => ({
-  kind: 'elective',
-  slotId,
-  electiveKind,
-  label,
-  credits,
-  ...(choiceCodes ? { choiceCodes } : {}),
-  ...(note ? { note } : {}),
-})
+  choiceCourseIds?: readonly CourseId[],
+): ElectiveSlotDef<CourseId> => {
+  const resolvedNote = note ?? DEFAULT_ELECTIVE_NOTES[electiveKind]
+  return {
+    kind: 'elective',
+    slotId,
+    electiveKind,
+    label,
+    credits,
+    ...(choiceCodes ? { choiceCodes } : {}),
+    ...(resolvedNote ? { note: resolvedNote } : {}),
+    ...(choiceCourseIds ? { choiceCourseIds } : {}),
+  }
+}
 
 const COMP: LocalizedText = { en: 'Complementary Studies', fr: 'Études complémentaires' }
 const TECH: LocalizedText = { en: 'Technical Elective', fr: 'Cours technique' }
@@ -99,9 +151,10 @@ const ECO_GNG_CHOICES: readonly LocalizedText[] = [
   { en: 'ECO 1192', fr: 'ECO 1592' },
   { en: 'GNG 2101', fr: 'GNG 2501' },
 ]
+const ECO_GNG_COURSE_IDS: readonly CourseId[] = ['ECO1192', 'GNG2101']
 const ECO_GNG_NOTE: LocalizedText = {
-  en: 'Fall or Winter (ECO 1192 offered in Fall)',
-  fr: 'Automne ou Hiver (ECO 1592 offert à l’automne)',
+  en: 'Fall or Winter (ECO 1192 offered in Fall). Selecting the course taken also satisfies CHG 3112.',
+  fr: 'Automne ou Hiver (ECO 1592 offert à l’automne). Le choix enregistré valide aussi le préalable de CHG 3512.',
 }
 const MCG_Y5_CHOICE_LABEL: LocalizedText = {
   en: 'GNG 4120/4930 or HIS/PHI',
@@ -147,8 +200,8 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4177'),
       c('ELG4118'),
       c('ELG4913'),
-      el('elg-t-tech-1', 'TECHNICAL', TECH),
-      el('elg-t-tech-2', 'TECHNICAL', TECH),
+      el('elg-t-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
+      el('elg-t-tech-2', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     // Plain ELG + CompTech: 1 technical elective in Fall for all streams (27u)
     y4FallCompTech: [
@@ -157,7 +210,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-t-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-t-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTech: [c('ELG4177'), c('ELG4118'), c('ELG4913')],
     // ELG + CompTech + Mgmt: technical elective in Winter for [T] (27u)
@@ -166,7 +219,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4177'),
       c('ELG4118'),
       c('ELG4913'),
-      el('elg-t-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-t-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
   },
   S: {
@@ -178,22 +231,22 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4156'),
       c('CEG4158'),
       c('ELG4912'),
-      el('elg-s-tech-1', 'TECHNICAL', TECH),
-      el('elg-s-tech-2', 'TECHNICAL', TECH),
+      el('elg-s-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
+      el('elg-s-tech-2', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4Winter: [c('ELG4177'), c('ELG4157'), c('ELG4159'), c('ELG4137'), c('ELG4913')],
     y4FallCompTech: [
       c('ELG4156'),
       c('CEG4158'),
       c('ELG4912'),
-      el('elg-s-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-s-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTech: [c('ELG4177'), c('ELG4157'), c('ELG4159'), c('ELG4137'), c('ELG4913')],
     y4FallCompTechMgmt: [
       c('ELG4156'),
       c('CEG4158'),
       c('ELG4912'),
-      el('elg-s-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-s-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTechMgmt: [c('ELG4177'), c('ELG4157'), c('ELG4159'), c('ELG4137'), c('ELG4913')],
   },
@@ -207,21 +260,21 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4117'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-e-tech-1', 'TECHNICAL', TECH),
+      el('elg-e-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4Winter: [
       c('ELG4177'),
       c('ELG4115'),
       c('ELG4137'),
       c('ELG4913'),
-      el('elg-e-tech-2', 'TECHNICAL', TECH),
+      el('elg-e-tech-2', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4FallCompTech: [
       c('ELG4176'),
       c('ELG4117'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-e-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-e-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTech: [c('ELG4177'), c('ELG4115'), c('ELG4137'), c('ELG4913')],
     y4FallCompTechMgmt: [
@@ -229,7 +282,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4117'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-e-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-e-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTechMgmt: [c('ELG4177'), c('ELG4115'), c('ELG4137'), c('ELG4913')],
   },
@@ -243,21 +296,21 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-m-tech-1', 'TECHNICAL', TECH),
+      el('elg-m-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4Winter: [
       c('ELG4115'),
       c('ELG4118'),
       c('ELG4178'),
       c('ELG4913'),
-      el('elg-m-tech-2', 'TECHNICAL', TECH),
+      el('elg-m-tech-2', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4FallCompTech: [
       c('ELG4117'),
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-m-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-m-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTech: [c('ELG4115'), c('ELG4118'), c('ELG4178'), c('ELG4913')],
     y4FallCompTechMgmt: [c('ELG4117'), c('ELG4179'), c('ELG4139'), c('ELG4912')],
@@ -266,7 +319,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4118'),
       c('ELG4178'),
       c('ELG4913'),
-      el('elg-m-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-m-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
   },
   P: {
@@ -279,21 +332,21 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-p-tech-1', 'TECHNICAL', TECH),
+      el('elg-p-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4Winter: [
       c('ELG4126'),
       c('ELG4157'),
       c('ELG4159'),
       c('ELG4913'),
-      el('elg-p-tech-2', 'TECHNICAL', TECH),
+      el('elg-p-tech-2', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4FallCompTech: [
       c('ELG4125'),
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-p-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-p-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTech: [c('ELG4126'), c('ELG4157'), c('ELG4159'), c('ELG4913')],
     y4FallCompTechMgmt: [
@@ -301,7 +354,7 @@ export const ELG_STREAMS: Record<ElgStreamId, ElgStreamDef<CourseId>> = {
       c('ELG4179'),
       c('ELG4139'),
       c('ELG4912'),
-      el('elg-p-ct-tech-1', 'TECHNICAL', TECH),
+      el('elg-p-ct-tech-1', 'TECHNICAL', TECH, 3, undefined, ELG_TECH_NOTE),
     ],
     y4WinterCompTechMgmt: [c('ELG4126'), c('ELG4157'), c('ELG4159'), c('ELG4913')],
   },
@@ -335,17 +388,19 @@ const SEG_COOP_MILESTONES: readonly MilestoneDef[] = [
     id: 'seg-coop-4',
     code: { en: 'SEG 4901', fr: 'SEG 4901' },
     title: { en: 'CO-OP Work Term IV', fr: 'Stage COOP IV' },
-    timing: { en: 'Flexible', fr: 'Flexible' },
+    timing: { en: 'Flexible (typ. Y3S)', fr: 'Flexible (typ. An 3 Été)' },
     credits: 0,
     optional: true,
+    badge: { en: '5-term default', fr: 'Standard 5 stages' },
   },
   {
     id: 'seg-coop-5',
     code: { en: 'SEG 4902', fr: 'SEG 4902' },
     title: { en: 'CO-OP Work Term V', fr: 'Stage COOP V' },
-    timing: { en: 'Flexible', fr: 'Flexible' },
+    timing: { en: 'Flexible (typ. Y4S)', fr: 'Flexible (typ. An 4 Été)' },
     credits: 0,
     optional: true,
+    badge: { en: '5-term default', fr: 'Standard 5 stages' },
   },
 ]
 
@@ -907,7 +962,15 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
           c('CHG3127'),
           c('CHG3305'),
           c('CHG3335'),
-          el('chg-ct-eco-gng', 'CHOICE', ECO_GNG_LABEL, 3, ECO_GNG_CHOICES, ECO_GNG_NOTE),
+          el(
+            'chg-ct-eco-gng',
+            'CHOICE',
+            ECO_GNG_LABEL,
+            3,
+            ECO_GNG_CHOICES,
+            ECO_GNG_NOTE,
+            ECO_GNG_COURSE_IDS,
+          ),
           c('CEG2136'),
         ],
       },
@@ -1047,7 +1110,15 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
         slots: [
           c('CVG3120'),
           c('CVG4150'),
-          el('cvg-ct-eco-gng', 'CHOICE', ECO_GNG_LABEL, 3, ECO_GNG_CHOICES, ECO_GNG_NOTE),
+          el(
+            'cvg-ct-eco-gng',
+            'CHOICE',
+            ECO_GNG_LABEL,
+            3,
+            ECO_GNG_CHOICES,
+            ECO_GNG_NOTE,
+            ECO_GNG_COURSE_IDS,
+          ),
           el('cvg-ct-tech-1', 'TECHNICAL', CVG_TECH_STRUCT, 3, undefined, CVG_TECH_STRUCT_NOTE),
           el('cvg-ct-comp-1', 'COMPLEMENTARY', COMP),
           c('CSI2110'),
@@ -1152,8 +1223,8 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
         season: 'F',
         slots: [
           c('STA2391', {
-            en: 'French sequence lists STA 2791 in Year 4 Winter',
-            fr: 'La séquence francophone place STA 2791 en 4e année Hiver',
+            en: 'French sequence places STA 2791 in Year 4 Winter',
+            fr: 'La séquence anglophone place STA 2391 en 4e année Automne',
           }),
           c('MCG4328'),
           el('mcg-ct-tech-1', 'TECHNICAL', TECH),
@@ -1459,6 +1530,7 @@ export function resolveProgram(
   baseId: ProgramBaseId,
   modifierIds: readonly ProgramModifierId[] = [],
   elgStreamId: ElgStreamId = 'T',
+  locale: Locale = 'en',
 ): ResolvedProgram<CourseId> {
   const base = PROGRAM_BASES[baseId]
   const uniqueModIds = Array.from(new Set(modifierIds)).filter((id) =>
@@ -1557,6 +1629,11 @@ export function resolveProgram(
       replaceSlot(workingTerms, 'y2-f', 'SED2115', c('ITI1121'), 'cs-track')
     }
 
+    // MCG + Computing Technology French sequence places STA 2791 in Year 4 Winter
+    if (baseId === 'mcg-ct' && locale === 'fr') {
+      moveSlot(workingTerms, 'y4-f', 'y4-w', 'STA2391')
+    }
+
     // MCG + Computing Technology + Management Option (162u, <= 6 courses/term)
     if (baseId === 'mcg-ct' && hasMod('management')) {
       moveSlot(workingTerms, 'y2-f', 'y1-f', 'GNG1103')
@@ -1647,12 +1724,15 @@ export function resolveProgram(
           edges.push({ id, from: item, to: targetId, kind, isAlternative: false })
         }
       } else {
-        for (const candidate of item.oneOf) {
-          if (!courseIds.has(candidate)) continue
-          const id = `${candidate}->${targetId}:${kind}`
-          if (!seenEdgeIds.has(id)) {
-            seenEdgeIds.add(id)
-            edges.push({ id, from: candidate, to: targetId, kind, isAlternative: true })
+        for (const atom of item.oneOf) {
+          const candidates = typeof atom === 'string' ? [atom] : atom.allOf
+          for (const candidate of candidates) {
+            if (!courseIds.has(candidate)) continue
+            const id = `${candidate}->${targetId}:${kind}`
+            if (!seenEdgeIds.has(id)) {
+              seenEdgeIds.add(id)
+              edges.push({ id, from: candidate, to: targetId, kind, isAlternative: true })
+            }
           }
         }
       }
@@ -1772,6 +1852,16 @@ export function analyzeFocus(
   }
 }
 
+export function isPrereqAtomMet(
+  atom: PrereqAtom<CourseId>,
+  completed: ReadonlySet<string>,
+): boolean {
+  if (typeof atom === 'string') {
+    return completed.has(atom)
+  }
+  return atom.allOf.every((id) => completed.has(id))
+}
+
 export function isPrereqItemMet(
   item: PrereqItem<CourseId>,
   completed: ReadonlySet<string>,
@@ -1779,7 +1869,11 @@ export function isPrereqItemMet(
   if (typeof item === 'string') {
     return completed.has(item)
   }
-  return item.oneOf.some((id) => completed.has(id))
+  return item.oneOf.some((atom) => isPrereqAtomMet(atom, completed))
+}
+
+function hasUnverifiedAlternative(item: PrereqItem<CourseId>): boolean {
+  return typeof item !== 'string' && Boolean(item.orUnverified)
 }
 
 export function areCoursePrereqsMet(courseId: CourseId, completed: ReadonlySet<string>): boolean {
@@ -1822,12 +1916,26 @@ export function evaluateCourseReadiness(
   if (completed.has(courseId) || Boolean(substitutes?.some((subId) => completed.has(subId)))) {
     return 'completed'
   }
-  if (!areCoursePrereqsMet(courseId, completed)) return 'prereqs-needed'
-  if (!areCourseCoreqsMet(courseId, completed)) return 'coreq-needed'
+  const course = COURSES[courseId]
+  const prereqs = course.prereqs ?? []
+  const coreqs = course.coreqs ?? []
+
+  if (
+    prereqs.some((item) => !isPrereqItemMet(item, completed) && !hasUnverifiedAlternative(item))
+  ) {
+    return 'prereqs-needed'
+  }
+  if (coreqs.some((item) => !isPrereqItemMet(item, completed) && !hasUnverifiedAlternative(item))) {
+    return 'coreq-needed'
+  }
   if (!areCourseStandingRequirementsMet(courseId, completed, completedUnits)) {
     return 'standing-needed'
   }
-  if (COURSES[courseId].hasUnverifiedStanding) {
+  const hasUnmetUnverifiedAlt =
+    prereqs.some((item) => !isPrereqItemMet(item, completed) && hasUnverifiedAlternative(item)) ||
+    coreqs.some((item) => !isPrereqItemMet(item, completed) && hasUnverifiedAlternative(item))
+
+  if (course.hasUnverifiedStanding || hasUnmetUnverifiedAlt) {
     return 'check-standing'
   }
   return 'ready'
