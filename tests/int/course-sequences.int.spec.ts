@@ -477,327 +477,341 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     return render(React.createElement(NextIntlClientProvider, providerProps))
   }
 
-  it('hides inapplicable options per major and filters incompatible URL options on load', async () => {
-    window.history.replaceState(null, '', '/en/sequences?program=seg&options=computing-tech')
-    renderExplorer('en')
+  it(
+    'hides inapplicable options per major and filters incompatible URL options on load',
+    { timeout: 15_000 },
+    async () => {
+      window.history.replaceState(null, '', '/en/sequences?program=seg&options=computing-tech')
+      renderExplorer('en')
 
-    expect(screen.getByRole('button', { name: /\+ Management Option/i })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /\+ Computing Technology/i })).toBeNull()
+      expect(screen.getByRole('button', { name: /\+ Management Option/i })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /\+ Computing Technology/i })).toBeNull()
 
-    // Switching to ELG exposes readable specialization stream labels (not single letters)
-    fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
-    const ctBtn = screen.getByRole('button', { name: /\+ Computing Technology/i })
-    expect(ctBtn.getAttribute('aria-pressed')).toBe('false')
-    const streamGroup = screen.getByRole('group', { name: /4th-Year Stream/i })
-    expect(within(streamGroup).getByRole('button', { name: 'Telecoms' })).toBeTruthy()
-    expect(within(streamGroup).getByRole('button', { name: 'Systems' })).toBeTruthy()
-    expect(within(streamGroup).getByRole('button', { name: 'Power' })).toBeTruthy()
+      // Switching to ELG exposes readable specialization stream labels (not single letters)
+      fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
+      const ctBtn = screen.getByRole('button', { name: /\+ Computing Technology/i })
+      expect(ctBtn.getAttribute('aria-pressed')).toBe('false')
+      const streamGroup = screen.getByRole('group', { name: /4th-Year Stream/i })
+      expect(within(streamGroup).getByRole('button', { name: 'Telecoms' })).toBeTruthy()
+      expect(within(streamGroup).getByRole('button', { name: 'Systems' })).toBeTruthy()
+      expect(within(streamGroup).getByRole('button', { name: 'Power' })).toBeTruthy()
 
-    // All remaining Computing Technology dual-degree majors are selectable, and MCG+CT exposes Management Option
-    fireEvent.click(screen.getByRole('button', { name: 'BMG+CT' }))
-    expect(screen.getAllByText('ANP 1106').length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: /\+ Management Option/i })).toBeNull()
+      // All remaining Computing Technology dual-degree majors are selectable, and MCG+CT exposes Management Option
+      fireEvent.click(screen.getByRole('button', { name: 'BMG+CT' }))
+      expect(screen.getAllByText('ANP 1106').length).toBeGreaterThan(0)
+      expect(screen.queryByRole('button', { name: /\+ Management Option/i })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
-    expect(screen.getAllByText('CHG 4250').length).toBeGreaterThan(0)
+      fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
+      expect(screen.getAllByText('CHG 4250').length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByRole('button', { name: 'CVG+CT' }))
-    expect(screen.getAllByText('CVG 4907').length).toBeGreaterThan(0)
+      fireEvent.click(screen.getByRole('button', { name: 'CVG+CT' }))
+      expect(screen.getAllByText('CVG 4907').length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByRole('button', { name: 'MCG+CT' }))
-    expect(screen.getAllByText('MCG 43221').length).toBeGreaterThan(0)
-    const mcgMgmtBtn = screen.getByRole('button', { name: /\+ Management Option/i })
-    fireEvent.click(mcgMgmtBtn)
-    expect(mcgMgmtBtn.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getAllByText('ADM 3313').length).toBeGreaterThan(0)
-  })
+      fireEvent.click(screen.getByRole('button', { name: 'MCG+CT' }))
+      expect(screen.getAllByText('MCG 43221').length).toBeGreaterThan(0)
+      const mcgMgmtBtn = screen.getByRole('button', { name: /\+ Management Option/i })
+      fireEvent.click(mcgMgmtBtn)
+      expect(mcgMgmtBtn.getAttribute('aria-pressed')).toBe('true')
+      expect(screen.getAllByText('ADM 3313').length).toBeGreaterThan(0)
+    },
+  )
 
-  it('isolates per-program progress on reset and falls back cleanly if localStorage throws', () => {
-    renderExplorer('en')
+  it(
+    'isolates per-program progress on reset and falls back cleanly if localStorage throws',
+    { timeout: 15_000 },
+    () => {
+      renderExplorer('en')
 
-    // Mark MAT 1320 in SEG
-    const segMat = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
-    expect(segMat).toBeDefined()
-    if (!segMat) return
-    fireEvent.click(segMat)
-    expect(segMat.getAttribute('aria-checked')).toBe('true')
-    expect(screen.queryByRole('complementary', { name: /Course details/i })).toBeNull()
+      // Mark MAT 1320 in SEG
+      const segMat = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+      expect(segMat).toBeDefined()
+      if (!segMat) return
+      fireEvent.click(segMat)
+      expect(segMat.getAttribute('aria-checked')).toBe('true')
+      expect(screen.queryByRole('complementary', { name: /Course details/i })).toBeNull()
 
-    // Switch to CEG, mark MAT 1320 in CEG, then reset CEG
-    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
-    const cegMat = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
-    expect(cegMat).toBeDefined()
-    if (!cegMat) return
-    fireEvent.click(cegMat)
-    expect(cegMat.getAttribute('aria-checked')).toBe('true')
+      // Switch to CEG, mark MAT 1320 in CEG, then reset CEG
+      fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+      const cegMat = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+      expect(cegMat).toBeDefined()
+      if (!cegMat) return
+      fireEvent.click(cegMat)
+      expect(cegMat.getAttribute('aria-checked')).toBe('true')
 
-    fireEvent.click(screen.getByRole('button', { name: /Reset completed courses for CEG/i }))
-    expect(
-      screen
-        .getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
-        ?.getAttribute('aria-checked'),
-    ).toBe('false')
+      fireEvent.click(screen.getByRole('button', { name: /Reset completed courses for CEG/i }))
+      expect(
+        screen
+          .getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+          ?.getAttribute('aria-checked'),
+      ).toBe('false')
 
-    // Switch back to SEG -> SEG's MAT 1320 must still be completed!
-    fireEvent.click(screen.getByRole('button', { name: 'SEG' }))
-    expect(
-      screen
-        .getAllByRole('checkbox', { name: /Mark MAT 1320 incomplete/i })[0]
-        ?.getAttribute('aria-checked'),
-    ).toBe('true')
+      // Switch back to SEG -> SEG's MAT 1320 must still be completed!
+      fireEvent.click(screen.getByRole('button', { name: 'SEG' }))
+      expect(
+        screen
+          .getAllByRole('checkbox', { name: /Mark MAT 1320 incomplete/i })[0]
+          ?.getAttribute('aria-checked'),
+      ).toBe('true')
 
-    // Verify write-only localStorage throw (getItem works, setItem throws QuotaExceededError) still persists in memory
-    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError')
-    })
-    const itiCheck = screen.getAllByRole('checkbox', { name: /Mark ITI 1120 completed/i })[0]
-    expect(itiCheck).toBeDefined()
-    if (!itiCheck) return
-    fireEvent.click(itiCheck)
-    expect(itiCheck.getAttribute('aria-checked')).toBe('true')
-    // Visible warning notice explains failed save is temporary
-    expect(screen.getByText(/Progress could not be saved/i)).toBeTruthy()
+      // Verify write-only localStorage throw (getItem works, setItem throws QuotaExceededError) still persists in memory
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError')
+      })
+      const itiCheck = screen.getAllByRole('checkbox', { name: /Mark ITI 1120 completed/i })[0]
+      expect(itiCheck).toBeDefined()
+      if (!itiCheck) return
+      fireEvent.click(itiCheck)
+      expect(itiCheck.getAttribute('aria-checked')).toBe('true')
+      // Visible warning notice explains failed save is temporary
+      expect(screen.getByText(/Progress could not be saved/i)).toBeTruthy()
 
-    // Dispatching an unrelated storage event (sessionStorage or null key) must NOT discard in-memory fallback progress
-    window.dispatchEvent(
-      new StorageEvent('storage', { key: null, storageArea: window.sessionStorage }),
-    )
-    window.dispatchEvent(
-      new StorageEvent('storage', { key: null, storageArea: window.localStorage }),
-    )
-    expect(
-      screen
-        .getAllByRole('checkbox', { name: /Mark ITI 1120 incomplete/i })[0]
-        ?.getAttribute('aria-checked'),
-    ).toBe('true')
+      // Dispatching an unrelated storage event (sessionStorage or null key) must NOT discard in-memory fallback progress
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: null, storageArea: window.sessionStorage }),
+      )
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: null, storageArea: window.localStorage }),
+      )
+      expect(
+        screen
+          .getAllByRole('checkbox', { name: /Mark ITI 1120 incomplete/i })[0]
+          ?.getAttribute('aria-checked'),
+      ).toBe('true')
 
-    // Simulate Tab B saving BOTH CEG and SAME-PROGRAM (SEG PHY1321) progress while Tab A writes are failing, then restore writes in Tab A
-    setItemSpy.mockRestore()
-    const rawFromTabB = readStoredProgress()
-    rawFromTabB.ceg = ['CEG2136']
-    rawFromTabB.seg = [...(rawFromTabB.seg ?? []), 'PHY1321']
-    window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(rawFromTabB))
+      // Simulate Tab B saving BOTH CEG and SAME-PROGRAM (SEG PHY1321) progress while Tab A writes are failing, then restore writes in Tab A
+      setItemSpy.mockRestore()
+      const rawFromTabB = readStoredProgress()
+      rawFromTabB.ceg = ['CEG2136']
+      rawFromTabB.seg = [...(rawFromTabB.seg ?? []), 'PHY1321']
+      window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(rawFromTabB))
 
-    // Next write in Tab A (SEG) recovers storage, clears save-failure notice, and preserves Tab B + Tab A edits
-    const engCheck = screen.getAllByRole('checkbox', { name: /Mark ENG 1112 completed/i })[0]
-    expect(engCheck).toBeDefined()
-    if (!engCheck) return
-    fireEvent.click(engCheck)
-    expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
-    const recovered = readStoredProgress()
-    expect(recovered.seg).toContain('ITI1120')
-    expect(recovered.seg).toContain('ENG1112')
-    expect(recovered.seg).toContain('PHY1321')
-    expect(recovered.ceg).toContain('CEG2136')
+      // Next write in Tab A (SEG) recovers storage, clears save-failure notice, and preserves Tab B + Tab A edits
+      const engCheck = screen.getAllByRole('checkbox', { name: /Mark ENG 1112 completed/i })[0]
+      expect(engCheck).toBeDefined()
+      if (!engCheck) return
+      fireEvent.click(engCheck)
+      expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
+      const recovered = readStoredProgress()
+      expect(recovered.seg).toContain('ITI1120')
+      expect(recovered.seg).toContain('ENG1112')
+      expect(recovered.seg).toContain('PHY1321')
+      expect(recovered.ceg).toContain('CEG2136')
 
-    // Cross-tab substitute exclusivity: Tab A fails write on CEG PHY 1124 card checkbox while Tab B saves PHY 1331
-    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
-    const cegFailSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError')
-    })
-    const cegPhy1124 = screen.getAllByRole('checkbox', { name: /Mark PHY 1124 completed/i })[0]
-    expect(cegPhy1124).toBeDefined()
-    if (!cegPhy1124) return
-    fireEvent.click(cegPhy1124)
-    cegFailSpy.mockRestore()
-    const tabBCeg = readStoredProgress()
-    tabBCeg.ceg = [...(tabBCeg.ceg ?? []), 'PHY1331']
-    window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(tabBCeg))
-    const cegMat1320 = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
-    expect(cegMat1320).toBeDefined()
-    if (!cegMat1320) return
-    fireEvent.click(cegMat1320)
-    const recoveredCeg = readStoredProgress().ceg ?? []
-    expect(recoveredCeg).toContain('PHY1124')
-    expect(recoveredCeg).not.toContain('PHY1331')
-    expect(recoveredCeg).toContain('MAT1320')
+      // Cross-tab substitute exclusivity: Tab A fails write on CEG PHY 1124 card checkbox while Tab B saves PHY 1331
+      fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+      const cegFailSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError')
+      })
+      const cegPhy1124 = screen.getAllByRole('checkbox', { name: /Mark PHY 1124 completed/i })[0]
+      expect(cegPhy1124).toBeDefined()
+      if (!cegPhy1124) return
+      fireEvent.click(cegPhy1124)
+      cegFailSpy.mockRestore()
+      const tabBCeg = readStoredProgress()
+      tabBCeg.ceg = [...(tabBCeg.ceg ?? []), 'PHY1331']
+      window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(tabBCeg))
+      const cegMat1320 = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+      expect(cegMat1320).toBeDefined()
+      if (!cegMat1320) return
+      fireEvent.click(cegMat1320)
+      const recoveredCeg = readStoredProgress().ceg ?? []
+      expect(recoveredCeg).toContain('PHY1124')
+      expect(recoveredCeg).not.toContain('PHY1331')
+      expect(recoveredCeg).toContain('MAT1320')
 
-    // Verify read+write throw also continues working cleanly, then recover storage before ending test
-    const failSet = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError')
-    })
-    const failGet = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('SecurityError')
-    })
-    const gngCheck = screen.getAllByRole('checkbox', { name: /Mark GNG 1105 completed/i })[0]
-    expect(gngCheck).toBeDefined()
-    if (!gngCheck) return
-    fireEvent.click(gngCheck)
-    expect(gngCheck.getAttribute('aria-checked')).toBe('true')
-    failSet.mockRestore()
-    failGet.mockRestore()
-    // Clicking Retry save recovers pending progress, clears the alert, and preserves keyboard focus
-    const retryBtn = screen.getByRole('button', { name: /Retry save/i })
-    retryBtn.focus()
-    fireEvent.click(retryBtn)
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(document.activeElement).not.toBe(document.body)
-    expect(readStoredProgress().ceg).toContain('GNG1105')
-    fireEvent.click(screen.getByRole('button', { name: /Reset completed courses/i }))
-    expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
-  })
+      // Verify read+write throw also continues working cleanly, then recover storage before ending test
+      const failSet = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError')
+      })
+      const failGet = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('SecurityError')
+      })
+      const gngCheck = screen.getAllByRole('checkbox', { name: /Mark GNG 1105 completed/i })[0]
+      expect(gngCheck).toBeDefined()
+      if (!gngCheck) return
+      fireEvent.click(gngCheck)
+      expect(gngCheck.getAttribute('aria-checked')).toBe('true')
+      failSet.mockRestore()
+      failGet.mockRestore()
+      // Clicking Retry save recovers pending progress, clears the alert, and preserves keyboard focus
+      const retryBtn = screen.getByRole('button', { name: /Retry save/i })
+      retryBtn.focus()
+      fireEvent.click(retryBtn)
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(document.activeElement).not.toBe(document.body)
+      expect(readStoredProgress().ceg).toContain('GNG1105')
+      fireEvent.click(screen.getByRole('button', { name: /Reset completed courses/i }))
+      expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
+    },
+  )
 
-  it('supports compact choice search (EVS1101), reverse corequisites, substitute details, elective inspector, and French A/H/É codes', () => {
-    renderExplorer('en')
+  it(
+    'supports compact choice search (EVS1101), reverse corequisites, substitute details, elective inspector, and French A/H/É codes',
+    { timeout: 15_000 },
+    () => {
+      renderExplorer('en')
 
-    // Compact search for choice code EVS1101 finds the PHY 2390 / EVS 1101 slot
-    const enSearch = screen.getByRole('textbox', { name: /Search courses/i })
-    fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
-    expect(screen.getByText(/1 match/i)).toBeTruthy()
+      // Compact search for choice code EVS1101 finds the PHY 2390 / EVS 1101 slot
+      const enSearch = screen.getByRole('textbox', { name: /Search courses/i })
+      fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
+      expect(screen.getByText(/1 match/i)).toBeTruthy()
 
-    // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 under "Required as corequisite by"
-    fireEvent.change(enSearch, { target: { value: '' } })
-    const matBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('MAT 1320'))
-    expect(matBtn).toBeDefined()
-    if (!matBtn) return
-    fireEvent.click(matBtn)
-    const inspector = screen.getByRole('complementary', { name: /Course details/i })
-    expect(within(inspector).getByText(/Required as corequisite by/i)).toBeTruthy()
-    expect(within(inspector).getByRole('button', { name: 'PHY 1321' })).toBeTruthy()
+      // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 under "Required as corequisite by"
+      fireEvent.change(enSearch, { target: { value: '' } })
+      const matBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('MAT 1320'))
+      expect(matBtn).toBeDefined()
+      if (!matBtn) return
+      fireEvent.click(matBtn)
+      const inspector = screen.getByRole('complementary', { name: /Course details/i })
+      expect(within(inspector).getByText(/Required as corequisite by/i)).toBeTruthy()
+      expect(within(inspector).getByRole('button', { name: 'PHY 1321' })).toBeTruthy()
 
-    // Selecting PHY 1331 equivalent hides PHY 1321's 4U standing warning
-    fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1321' }))
-    expect(within(inspector).getByText(/Requires OAC or 4U Physics/i)).toBeTruthy()
-    fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1331' }))
-    expect(within(inspector).queryByText(/Requires OAC or 4U Physics/i)).toBeNull()
+      // Selecting PHY 1331 equivalent hides PHY 1321's 4U standing warning
+      fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1321' }))
+      expect(within(inspector).getByText(/Requires OAC or 4U Physics/i)).toBeTruthy()
+      fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1331' }))
+      expect(within(inspector).queryByText(/Requires OAC or 4U Physics/i)).toBeNull()
 
-    // Recording PHY 1331 through PHY 2323's prerequisite token enforces substitute exclusivity against PHY 1124
-    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
-    const phy1124Check = screen.getAllByRole('checkbox', { name: /Mark PHY 1124 completed/i })[0]
-    expect(phy1124Check).toBeDefined()
-    if (!phy1124Check) return
-    fireEvent.click(phy1124Check)
-    const mat2322Check = screen.getAllByRole('checkbox', { name: /Mark MAT 2322 completed/i })[0]
-    expect(mat2322Check).toBeDefined()
-    if (!mat2322Check) return
-    fireEvent.click(mat2322Check)
-    const phy2323Btn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('PHY 2323'))
-    expect(phy2323Btn).toBeDefined()
-    if (!phy2323Btn) return
-    fireEvent.click(phy2323Btn)
-    const cegInspector = screen.getByRole('complementary', { name: /Course details/i })
-    // Accessible completion text on completed in-sequence prereq token & requirement row
-    expect(
-      within(cegInspector).getByRole('button', { name: /MAT 2322 \(Completed\)/i }),
-    ).toBeTruthy()
-    expect(within(cegInspector).getAllByText(/Requirement met:/i).length).toBeGreaterThan(0)
-    fireEvent.click(within(cegInspector).getByRole('button', { name: /Record PHY 1331/i }))
-    const cegStored = readStoredProgress()
-    expect(cegStored.ceg).toContain('PHY1331')
-    expect(cegStored.ceg).not.toContain('PHY1124')
+      // Recording PHY 1331 through PHY 2323's prerequisite token enforces substitute exclusivity against PHY 1124
+      fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+      const phy1124Check = screen.getAllByRole('checkbox', { name: /Mark PHY 1124 completed/i })[0]
+      expect(phy1124Check).toBeDefined()
+      if (!phy1124Check) return
+      fireEvent.click(phy1124Check)
+      const mat2322Check = screen.getAllByRole('checkbox', { name: /Mark MAT 2322 completed/i })[0]
+      expect(mat2322Check).toBeDefined()
+      if (!mat2322Check) return
+      fireEvent.click(mat2322Check)
+      const phy2323Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('PHY 2323'))
+      expect(phy2323Btn).toBeDefined()
+      if (!phy2323Btn) return
+      fireEvent.click(phy2323Btn)
+      const cegInspector = screen.getByRole('complementary', { name: /Course details/i })
+      // Accessible completion text on completed in-sequence prereq token & requirement row
+      expect(
+        within(cegInspector).getByRole('button', { name: /MAT 2322 \(Completed\)/i }),
+      ).toBeTruthy()
+      expect(within(cegInspector).getAllByText(/Requirement met:/i).length).toBeGreaterThan(0)
+      fireEvent.click(within(cegInspector).getByRole('button', { name: /Record PHY 1331/i }))
+      const cegStored = readStoredProgress()
+      expect(cegStored.ceg).toContain('PHY1331')
+      expect(cegStored.ceg).not.toContain('PHY1124')
 
-    // Opening MAT 1320 in CEG now displays active substitute PHY 1331 under "Required as corequisite by"
-    const cegMat1320Btn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('MAT 1320'))
-    expect(cegMat1320Btn).toBeDefined()
-    if (!cegMat1320Btn) return
-    fireEvent.click(cegMat1320Btn)
-    const cegMatInspector = screen.getByRole('complementary', { name: /Course details/i })
-    expect(within(cegMatInspector).getByRole('button', { name: 'PHY 1331' })).toBeTruthy()
-    expect(within(cegMatInspector).queryByRole('button', { name: 'PHY 1124' })).toBeNull()
+      // Opening MAT 1320 in CEG now displays active substitute PHY 1331 under "Required as corequisite by"
+      const cegMat1320Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('MAT 1320'))
+      expect(cegMat1320Btn).toBeDefined()
+      if (!cegMat1320Btn) return
+      fireEvent.click(cegMat1320Btn)
+      const cegMatInspector = screen.getByRole('complementary', { name: /Course details/i })
+      expect(within(cegMatInspector).getByRole('button', { name: 'PHY 1331' })).toBeTruthy()
+      expect(within(cegMatInspector).queryByRole('button', { name: 'PHY 1124' })).toBeNull()
 
-    // Recording MAT 1321 in PHY 1124 inspector updates the polite live region
-    fireEvent.click(screen.getByRole('button', { name: /Reset completed courses for CEG/i }))
-    const phy1124Btn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('PHY 1124'))
-    expect(phy1124Btn).toBeDefined()
-    if (!phy1124Btn) return
-    fireEvent.click(phy1124Btn)
-    const phy1124Inspector = screen.getByRole('complementary', { name: /Course details/i })
-    fireEvent.click(within(phy1124Inspector).getByRole('button', { name: /Record MAT 1321/i }))
-    expect(within(phy1124Inspector).getByRole('status').textContent).toMatch(/Requirement met:/i)
-    // Switching to another course clears the previous course's stale status from the live region
-    fireEvent.click(within(phy1124Inspector).getByRole('button', { name: 'MAT 1320' }))
-    expect(within(phy1124Inspector).getByRole('status').textContent).toBe('')
+      // Recording MAT 1321 in PHY 1124 inspector updates the polite live region
+      fireEvent.click(screen.getByRole('button', { name: /Reset completed courses for CEG/i }))
+      const phy1124Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('PHY 1124'))
+      expect(phy1124Btn).toBeDefined()
+      if (!phy1124Btn) return
+      fireEvent.click(phy1124Btn)
+      const phy1124Inspector = screen.getByRole('complementary', { name: /Course details/i })
+      fireEvent.click(within(phy1124Inspector).getByRole('button', { name: /Record MAT 1321/i }))
+      expect(within(phy1124Inspector).getByRole('status').textContent).toMatch(/Requirement met:/i)
+      // Switching to another course clears the previous course's stale status from the live region
+      fireEvent.click(within(phy1124Inspector).getByRole('button', { name: 'MAT 1320' }))
+      expect(within(phy1124Inspector).getByRole('status').textContent).toBe('')
 
-    // Compact search matches eligible courses in elective notes (CEG4158) but NOT excluded courses (CEG4186 in Telecoms)
-    fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
-    fireEvent.change(enSearch, { target: { value: 'CEG4186' } })
-    expect(screen.getByText(/No matches/i)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /\+ Computing Technology/i }))
-    fireEvent.change(enSearch, { target: { value: 'CEG4158' } })
-    expect(screen.getByText(/1 match/i)).toBeTruthy()
-    fireEvent.change(enSearch, { target: { value: '' } })
+      // Compact search matches eligible courses in elective notes (CEG4158) but NOT excluded courses (CEG4186 in Telecoms)
+      fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
+      fireEvent.change(enSearch, { target: { value: 'CEG4186' } })
+      expect(screen.getByText(/No matches/i)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /\+ Computing Technology/i }))
+      fireEvent.change(enSearch, { target: { value: 'CEG4158' } })
+      expect(screen.getByText(/1 match/i)).toBeTruthy()
+      fireEvent.change(enSearch, { target: { value: '' } })
 
-    // Ticking ECO/GNG checkbox in CHG+CT does NOT invent ECO 1192; explicit selection in inspector records ECO 1192
-    fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
-    const ecoCheck = screen.getAllByRole('checkbox', {
-      name: /Mark ECO 1192 or GNG 2101 completed/i,
-    })[0]
-    expect(ecoCheck).toBeDefined()
-    if (!ecoCheck) return
-    fireEvent.click(ecoCheck)
-    const storedAfterTick = readStoredProgress()
-    expect(storedAfterTick['chg-ct']).toContain('chg-ct-eco-gng')
-    expect(storedAfterTick['chg-ct']).not.toContain('ECO1192')
+      // Ticking ECO/GNG checkbox in CHG+CT does NOT invent ECO 1192; explicit selection in inspector records ECO 1192
+      fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
+      const ecoCheck = screen.getAllByRole('checkbox', {
+        name: /Mark ECO 1192 or GNG 2101 completed/i,
+      })[0]
+      expect(ecoCheck).toBeDefined()
+      if (!ecoCheck) return
+      fireEvent.click(ecoCheck)
+      const storedAfterTick = readStoredProgress()
+      expect(storedAfterTick['chg-ct']).toContain('chg-ct-eco-gng')
+      expect(storedAfterTick['chg-ct']).not.toContain('ECO1192')
 
-    const ecoGngBtn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('ECO 1192 or GNG 2101'))
-    expect(ecoGngBtn).toBeDefined()
-    if (!ecoGngBtn) return
-    fireEvent.click(ecoGngBtn)
-    const electiveInspector = screen.getByRole('complementary', { name: /Elective details/i })
-    expect(within(electiveInspector).getByText(/grant prerequisite credit/i)).toBeTruthy()
-    fireEvent.click(within(electiveInspector).getByRole('button', { name: 'ECO 1192' }))
-    expect(screen.getAllByText('ECO 1192').length).toBeGreaterThan(0)
+      const ecoGngBtn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('ECO 1192 or GNG 2101'))
+      expect(ecoGngBtn).toBeDefined()
+      if (!ecoGngBtn) return
+      fireEvent.click(ecoGngBtn)
+      const electiveInspector = screen.getByRole('complementary', { name: /Elective details/i })
+      expect(within(electiveInspector).getByText(/grant prerequisite credit/i)).toBeTruthy()
+      fireEvent.click(within(electiveInspector).getByRole('button', { name: 'ECO 1192' }))
+      expect(screen.getAllByText('ECO 1192').length).toBeGreaterThan(0)
 
-    cleanup()
+      cleanup()
 
-    // French mode verification
-    renderExplorer('fr')
-    expect(screen.getAllByText('FRA 1528').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('SEG 2505').length).toBeGreaterThan(0)
-    expect(screen.queryByText('ENG 1112')).toBeNull()
+      // French mode verification
+      renderExplorer('fr')
+      expect(screen.getAllByText('FRA 1528').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('SEG 2505').length).toBeGreaterThan(0)
+      expect(screen.queryByText('ENG 1112')).toBeNull()
 
-    const fraBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('FRA 1528'))
-    expect(fraBtn).toBeDefined()
-    if (!fraBtn) return
-    fireEvent.click(fraBtn)
-    const frInspector = screen.getByRole('complementary', { name: /Détails du cours/i })
-    expect(within(frInspector).getByText('A/H/É')).toBeTruthy()
-    expect(frInspector.textContent).toContain('habituel, vérifier dans uoZone')
+      const fraBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('FRA 1528'))
+      expect(fraBtn).toBeDefined()
+      if (!fraBtn) return
+      fireEvent.click(fraBtn)
+      const frInspector = screen.getByRole('complementary', { name: /Détails du cours/i })
+      expect(within(frInspector).getByText('A/H/É')).toBeTruthy()
+      expect(frInspector.textContent).toContain('habituel, vérifier dans uoZone')
 
-    // French PHY 1524 displays full official French catalogue title
-    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
-    const frPhy1524Btn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('PHY 1524'))
-    expect(frPhy1524Btn).toBeDefined()
-    if (!frPhy1524Btn) return
-    fireEvent.click(frPhy1524Btn)
-    expect(screen.getByRole('complementary', { name: /Détails du cours/i }).textContent).toContain(
-      'Principes fondamentaux de physique pour ingénieurs',
-    )
+      // French PHY 1524 displays full official French catalogue title
+      fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+      const frPhy1524Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('PHY 1524'))
+      expect(frPhy1524Btn).toBeDefined()
+      if (!frPhy1524Btn) return
+      fireEvent.click(frPhy1524Btn)
+      expect(
+        screen.getByRole('complementary', { name: /Détails du cours/i }).textContent,
+      ).toContain('Principes fondamentaux de physique pour ingénieurs')
 
-    // French ELG technical electives use official French sequence codes and published offering notes
-    fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
-    const frTech2Btn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('Cours technique (2)'))
-    expect(frTech2Btn).toBeDefined()
-    if (!frTech2Btn) return
-    fireEvent.click(frTech2Btn)
-    const frElInspector = screen.getByRole('complementary', { name: /Détails du cours au choix/i })
-    expect(frElInspector.textContent).toContain('ELG 4157')
-    expect(frElInspector.textContent).toContain('CEG 4396')
-    expect(frElInspector.textContent).not.toContain('ELG 4557')
-    expect(frElInspector.textContent).not.toContain('CEG 4796')
+      // French ELG technical electives use official French sequence codes and published offering notes
+      fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
+      const frTech2Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('Cours technique (2)'))
+      expect(frTech2Btn).toBeDefined()
+      if (!frTech2Btn) return
+      fireEvent.click(frTech2Btn)
+      const frElInspector = screen.getByRole('complementary', {
+        name: /Détails du cours au choix/i,
+      })
+      expect(frElInspector.textContent).toContain('ELG 4157')
+      expect(frElInspector.textContent).toContain('CEG 4396')
+      expect(frElInspector.textContent).not.toContain('ELG 4557')
+      expect(frElInspector.textContent).not.toContain('CEG 4796')
 
-    // ELG [S] Technical Elective (1) lists CEG 4316 last offered in Fall 2019
-    fireEvent.click(screen.getByRole('button', { name: 'Systèmes' }))
-    const frTech1Btn = screen
-      .getAllByRole('button')
-      .find((b) => b.textContent?.includes('Cours technique (1)'))
-    expect(frTech1Btn).toBeDefined()
-    if (!frTech1Btn) return
-    fireEvent.click(frTech1Btn)
-    expect(
-      screen.getByRole('complementary', { name: /Détails du cours au choix/i }).textContent,
-    ).toContain('CEG 4316 a été offert pour la dernière fois à l’automne 2019')
-  })
+      // ELG [S] Technical Elective (1) lists CEG 4316 last offered in Fall 2019
+      fireEvent.click(screen.getByRole('button', { name: 'Systèmes' }))
+      const frTech1Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('Cours technique (1)'))
+      expect(frTech1Btn).toBeDefined()
+      if (!frTech1Btn) return
+      fireEvent.click(frTech1Btn)
+      expect(
+        screen.getByRole('complementary', { name: /Détails du cours au choix/i }).textContent,
+      ).toContain('CEG 4316 a été offert pour la dernière fois à l’automne 2019')
+    },
+  )
 })

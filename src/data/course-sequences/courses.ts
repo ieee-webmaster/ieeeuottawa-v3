@@ -226,8 +226,8 @@ const RAW_COURSES = {
       fr: 'Principes fondamentaux de physique pour ingénieurs',
     },
     description: {
-      en: 'Mechanics, waves, electricity, magnetism, and optics for engineering applications.',
-      fr: 'Mécanique, ondes, électricité, magnétisme et optique pour les applications en génie.',
+      en: 'Mechanics, oscillatory motion, electricity and magnetism, and an introduction to special relativity for engineering applications.',
+      fr: 'Mécanique, mouvement oscillatoire, électricité et magnétisme, et introduction à la relativité restreinte pour les applications en génie.',
     },
   },
   PHY1321: {
