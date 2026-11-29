@@ -374,7 +374,23 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   const desktopInspectorRef = useRef<HTMLDivElement | null>(null)
   const mobileDialogRef = useRef<HTMLDialogElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const clearSearchBtnRef = useRef<HTMLButtonElement | null>(null)
+  const pointerDownInGraphRef = useRef(false)
   const headerRetryFocusedRef = useRef(false)
+
+  useEffect(() => {
+    const clearPointerFlag = () => {
+      pointerDownInGraphRef.current = false
+    }
+    window.addEventListener('pointerup', clearPointerFlag, true)
+    window.addEventListener('pointercancel', clearPointerFlag, true)
+    window.addEventListener('keydown', clearPointerFlag, true)
+    return () => {
+      window.removeEventListener('pointerup', clearPointerFlag, true)
+      window.removeEventListener('pointercancel', clearPointerFlag, true)
+      window.removeEventListener('keydown', clearPointerFlag, true)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isStorageWriteFailed && headerRetryFocusedRef.current) {
@@ -525,7 +541,11 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isInspectorOpen) closeInspector()
-        else if (searchQuery) setSearchQuery('')
+        else if (searchQuery) {
+          const wasClearFocused = document.activeElement === clearSearchBtnRef.current
+          setSearchQuery('')
+          if (wasClearFocused) searchInputRef.current?.focus()
+        }
       } else if (e.key === '/') {
         if (isModalOpen) return
         const active = document.activeElement
@@ -1168,18 +1188,19 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                   placeholder={t('searchPlaceholder')}
                   className={cn(
                     'h-8 w-full rounded-lg border border-border bg-background pl-8 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none',
-                    searchQuery ? 'pr-7' : 'pr-2.5',
+                    searchQuery ? 'pr-8' : 'pr-2.5',
                   )}
                 />
                 {searchQuery && (
                   <button
+                    ref={clearSearchBtnRef}
                     type="button"
                     onClick={() => {
                       setSearchQuery('')
                       searchInputRef.current?.focus()
                     }}
                     aria-label={t('clearSearch')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1315,8 +1336,14 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
 
         {/* ─── Desktop Top-to-Bottom SVG Dependency Graph (>= 1024px, Isolated z-0 Below Inspector) ─ */}
         <div
+          onPointerDownCapture={() => {
+            pointerDownInGraphRef.current = true
+          }}
+          onMouseDownCapture={() => {
+            pointerDownInGraphRef.current = true
+          }}
           onFocusCapture={(e) => {
-            if (isNarrowViewport || !isInspectorOpen) return
+            if (isNarrowViewport || !isInspectorOpen || pointerDownInGraphRef.current) return
             const target = e.target
             const inspectorEl = desktopInspectorRef.current
             if (!(target instanceof HTMLElement) || !inspectorEl) return

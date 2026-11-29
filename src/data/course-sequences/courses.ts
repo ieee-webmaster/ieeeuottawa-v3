@@ -72,7 +72,7 @@ const RAW_COURSES = {
     subject: 'MAT',
     credits: 3,
     offered: ['F', 'W', 'S'],
-    prereqs: ['MAT1320'],
+    prereqs: [{ oneOf: ['MAT1320', 'MAT1321'] }],
     title: { en: 'Calculus II', fr: 'Calcul différentiel et intégral II' },
     description: {
       en: 'Integration techniques, improper integrals, sequences, Taylor series, and introductory differential equations.',
@@ -167,7 +167,7 @@ const RAW_COURSES = {
     subject: 'STA',
     credits: 3,
     offered: ['F', 'W', 'S'],
-    prereqs: ['MAT1320'],
+    prereqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
     coreqs: ['MAT1322'],
     title: {
       en: 'Probability & Statistics for Engineers',
@@ -186,7 +186,7 @@ const RAW_COURSES = {
     subject: 'CHM',
     credits: 3,
     offered: ['F', 'W'],
-    title: { en: 'Principles of Chemistry (No 4U)', fr: 'Principes de chimie (sans 4U)' },
+    title: { en: 'Foundations of Chemistry', fr: 'Fondements de la chimie' },
     description: {
       en: 'Introductory chemistry equivalent to CHM 1311 for students without 4U Chemistry.',
       fr: 'Équivalent de CHM 1711 pour les étudiants sans Chimie 4U.',
@@ -255,7 +255,7 @@ const RAW_COURSES = {
     credits: 3,
     offered: ['F'],
     coreqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
-    title: { en: 'Principles of Physics I (No 4U)', fr: 'Principes de physique I (sans 4U)' },
+    title: { en: 'Principles of Physics I', fr: 'Principes de physique I' },
     description: {
       en: 'Introductory mechanics equivalent to PHY 1321 for students without 4U Physics.',
       fr: 'Équivalent de PHY 1721 pour les étudiants sans Physique 4U.',
@@ -336,6 +336,11 @@ const RAW_COURSES = {
     subject: 'GNG',
     credits: 3,
     offered: ['F', 'W', 'S'],
+    hasUnverifiedStanding: true,
+    standingNote: {
+      en: 'Requires 4U Physics, Advanced Functions, and Introductory Calculus (or equivalents)',
+      fr: 'Requiert Physique 4U, Fonctions avancées et Calcul différentiel et vecteurs (ou équivalents)',
+    },
     title: { en: 'Engineering Mechanics', fr: 'Mécanique pour ingénieurs' },
     description: {
       en: 'Statics and dynamics of particles and rigid bodies, equilibrium, trusses, and kinematics.',

@@ -215,6 +215,11 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
   })
 
   it('evaluates official physics, SED, CO-OP milestone, MCG capstone, CHM/CHG/CVG/STA, and standing readiness rules accurately', () => {
+    // GNG 1105 requires 4U Physics/Functions/Calculus standing check; MAT 1322 and STA 2391 accept MAT 1321
+    expect(evaluateCourseReadiness('GNG1105', new Set())).toBe('check-standing')
+    expect(evaluateCourseReadiness('MAT1322', new Set(['MAT1321']))).toBe('ready')
+    expect(evaluateCourseReadiness('STA2391', new Set(['MAT1321', 'MAT1322']))).toBe('ready')
+
     // PHY 1124: prereq MAT 1320 or MAT 1321, NO MAT 1322 coreq -> flags OAC/4U check-standing
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1321']))).toBe(true)
@@ -640,7 +645,10 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
       expect(screen.queryByRole('alert')).toBeNull()
       expect(document.activeElement).not.toBe(document.body)
       expect(readStoredProgress().ceg).toContain('GNG1105')
-      fireEvent.click(screen.getByRole('button', { name: /Reset completed courses/i }))
+      const resetBtn = screen.getByRole('button', { name: /Reset completed courses/i })
+      resetBtn.focus()
+      fireEvent.click(resetBtn)
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /Search courses/i }))
       expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
     },
   )
@@ -656,10 +664,15 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
       fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
       expect(screen.getByText(/1 match/i)).toBeTruthy()
 
-      // Activating Clear search clears the query and returns focus to the search input
+      // Activating Clear search (and pressing Escape while focused on it) clears the query and returns focus to search
       const clearSearchBtn = screen.getByRole('button', { name: /Clear search/i })
       clearSearchBtn.focus()
-      fireEvent.click(clearSearchBtn)
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(document.activeElement).toBe(enSearch)
+      fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
+      const clearSearchBtn2 = screen.getByRole('button', { name: /Clear search/i })
+      clearSearchBtn2.focus()
+      fireEvent.click(clearSearchBtn2)
       expect(document.activeElement).toBe(enSearch)
 
       // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 under "Required as corequisite by"
