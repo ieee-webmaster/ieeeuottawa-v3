@@ -242,16 +242,15 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     } else if (prev && prev.courseId === course.id && prev.digest !== statusDigest) {
       const allReqs = [...(displayedCourse.prereqs ?? []), ...declaredCoreqs]
       const metCount = allReqs.filter((item) => isPrereqItemMet(item, completed)).length
-      const hasUnverifiedRemaining = allReqs.some(
+      const allRemainingAreUnverified = allReqs.every(
         (item) =>
-          !isPrereqItemMet(item, completed) &&
-          typeof item !== 'string' &&
-          Boolean(item.orUnverified),
+          isPrereqItemMet(item, completed) ||
+          (typeof item !== 'string' && Boolean(item.orUnverified)),
       )
       const reqPrefix =
         metCount === allReqs.length
           ? t('requirementMet')
-          : hasUnverifiedRemaining && readiness === 'check-standing'
+          : allRemainingAreUnverified
             ? t('requirementVerifyExternal')
             : t('requirementNotMet')
       const reqSummary = allReqs.length > 0 ? `${reqPrefix} ${metCount}/${allReqs.length}. ` : ''
@@ -268,7 +267,6 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     completed,
     localizedCode,
     isCompleted,
-    readiness,
     readinessLabel,
     t,
   ])

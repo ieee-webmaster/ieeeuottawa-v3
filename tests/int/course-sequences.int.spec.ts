@@ -782,6 +782,11 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
       ).toBeTruthy()
       expect(within(mat2322Inspector).getByText(/Verify external alternative:/i)).toBeTruthy()
       expect(within(mat2322Inspector).queryByText(/Requirement not met:/i)).toBeNull()
+      // Marking MAT 2322 complete keeps the live region aligned on external verification instead of reverting to Requirement not met
+      fireEvent.click(within(mat2322Inspector).getByRole('button', { name: /Mark completed/i }))
+      expect(within(mat2322Inspector).getByRole('status').textContent).toMatch(
+        /Verify external alternative: 1\/2\. Completed/i,
+      )
 
       // Compact search matches eligible courses in elective notes (CEG4158) but NOT excluded courses (CEG4186 in Telecoms)
       fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
