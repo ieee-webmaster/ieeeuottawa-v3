@@ -91,6 +91,12 @@
     --error: 10 39% 43%;
   }
 
+  /* Scoped dark-mode graph accents so homepage dark buttons keep original contrast */
+  [data-theme='dark'] .seq-explorer {
+    --brand-blue: 208 80% 72%;
+    --brand-garnet: 349 78% 66%;
+  }
+
   /*
    * Block-level dark surface (set by SectionShell when theme="dark").
    * Re-points background/card/border to navy-coherent values so child

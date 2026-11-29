@@ -1,0 +1,442 @@
+import React from 'react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import enMessages from '../../messages/en.json'
+import frMessages from '../../messages/fr.json'
+import { CourseSequenceExplorer } from '@/components/CourseSequences/CourseSequenceExplorer'
+import { computeRoutedEdges, type NodeBox } from '@/components/CourseSequences/routeEdges'
+import { COURSES } from '@/data/course-sequences/courses'
+import {
+  analyzeFocus,
+  areCourseCoreqsMet,
+  areCoursePrereqsMet,
+  ELG_STREAM_ORDER,
+  evaluateCourseReadiness,
+  isPrereqItemMet,
+  resolveProgram,
+} from '@/data/course-sequences/programs'
+import type { ElgStreamId, ProgramBaseId, ProgramModifierId } from '@/data/course-sequences/types'
+
+function segmentEntersRectInterior(
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  box: NodeBox,
+  margin = 1,
+): boolean {
+  const minX = Math.min(p1.x, p2.x)
+  const maxX = Math.max(p1.x, p2.x)
+  const minY = Math.min(p1.y, p2.y)
+  const maxY = Math.max(p1.y, p2.y)
+
+  if (Math.abs(p1.y - p2.y) < 0.5) {
+    const y = p1.y
+    if (y <= box.top + margin || y >= box.bottom - margin) return false
+    return maxX > box.left + margin && minX < box.right - margin
+  }
+  if (Math.abs(p1.x - p2.x) < 0.5) {
+    const x = p1.x
+    if (x <= box.left + margin || x >= box.right - margin) return false
+    return maxY > box.top + margin && minY < box.bottom - margin
+  }
+  return false
+}
+
+const ALL_VARIANT_SCENARIOS: Array<{
+  base: ProgramBaseId
+  mods: ProgramModifierId[]
+  stream: ElgStreamId
+  expectedCredits: number
+  expectedTerms: number
+}> = [
+  { base: 'seg', mods: [], stream: 'T', expectedCredits: 120, expectedTerms: 8 },
+  { base: 'seg', mods: ['management'], stream: 'T', expectedCredits: 120, expectedTerms: 8 },
+  { base: 'ceg', mods: [], stream: 'T', expectedCredits: 129, expectedTerms: 8 },
+  { base: 'ceg', mods: ['management'], stream: 'T', expectedCredits: 132, expectedTerms: 8 },
+  ...ELG_STREAM_ORDER.map((stream) => ({
+    base: 'elg' as const,
+    mods: [] as ProgramModifierId[],
+    stream,
+    expectedCredits: 123,
+    expectedTerms: 8,
+  })),
+  ...ELG_STREAM_ORDER.map((stream) => ({
+    base: 'elg' as const,
+    mods: ['management'] as ProgramModifierId[],
+    stream,
+    expectedCredits: 135,
+    expectedTerms: 8,
+  })),
+  ...ELG_STREAM_ORDER.map((stream) => ({
+    base: 'elg' as const,
+    mods: ['computing-tech'] as ProgramModifierId[],
+    stream,
+    expectedCredits: 153,
+    expectedTerms: 10,
+  })),
+  ...ELG_STREAM_ORDER.map((stream) => ({
+    base: 'elg' as const,
+    mods: ['computing-tech', 'management'] as ProgramModifierId[],
+    stream,
+    expectedCredits: 162,
+    expectedTerms: 10,
+  })),
+  { base: 'bmdes', mods: [], stream: 'T', expectedCredits: 120, expectedTerms: 8 },
+  { base: 'bmdes', mods: ['cs-track'], stream: 'T', expectedCredits: 120, expectedTerms: 8 },
+  { base: 'bmg-ct', mods: [], stream: 'T', expectedCredits: 162, expectedTerms: 10 },
+  { base: 'chg-ct', mods: [], stream: 'T', expectedCredits: 162, expectedTerms: 10 },
+  { base: 'cvg-ct', mods: [], stream: 'T', expectedCredits: 162, expectedTerms: 10 },
+  { base: 'mcg-ct', mods: [], stream: 'T', expectedCredits: 162, expectedTerms: 10 },
+  { base: 'mcg-ct', mods: ['management'], stream: 'T', expectedCredits: 162, expectedTerms: 10 },
+]
+
+describe('course catalog & official 2025-2026 uOttawa sequences', () => {
+  it('validates catalog key consistency, prerequisites, and bilingual EN/FR codes', () => {
+    const allIds = new Set(Object.keys(COURSES))
+    for (const [key, course] of Object.entries(COURSES)) {
+      expect(course.id).toBe(key)
+      expect(course.code.en).toMatch(/^[A-Z]{3} \d{4,5}$/)
+      expect(course.code.fr).toMatch(/^[A-Z]{3} \d{4,5}$/)
+      expect(course.title.en.length).toBeGreaterThan(2)
+      expect(course.title.fr.length).toBeGreaterThan(2)
+
+      for (const req of [...(course.prereqs ?? []), ...(course.coreqs ?? [])]) {
+        const ids = typeof req === 'string' ? [req] : req.oneOf
+        for (const id of ids) {
+          expect(allIds.has(id), `Invalid prereq "${id}" on ${key}`).toBe(true)
+        }
+      }
+    }
+
+    expect(COURSES.ENG1112.code).toEqual({ en: 'ENG 1112', fr: 'FRA 1528' })
+    expect(COURSES.STA2391.code).toEqual({ en: 'STA 2391', fr: 'STA 2791' })
+    expect(COURSES.CSI2372.code).toEqual({ en: 'CSI 2372', fr: 'CSI 2772' })
+    expect(COURSES.PHY1124.code).toEqual({ en: 'PHY 1124', fr: 'PHY 1524' })
+    expect(COURSES.PHY1331.code).toEqual({ en: 'PHY 1331', fr: 'PHY 1731' })
+    expect(COURSES.SEG2900.code).toEqual({ en: 'SEG 2900', fr: 'SEG 2900' })
+    expect(COURSES.SED3115.code).toEqual({ en: 'SED 3115', fr: 'SED 3515' })
+    expect(COURSES.CHG4250.credits).toBe(9)
+    expect(COURSES.MCG1101.credits).toBe(1)
+    expect(COURSES.MCG1102.credits).toBe(2)
+    expect(COURSES.CVG4907.credits).toBe(3)
+    expect(COURSES.MCG43221.code).toEqual({ en: 'MCG 43221', fr: 'MCG 47221' })
+    expect(COURSES.MCG43662.code).toEqual({ en: 'MCG 43662', fr: 'MCG 47662' })
+    expect(COURSES.CVG3106.code).toEqual({ en: 'CVG 3106', fr: 'CVG 3506' })
+    expect(COURSES.CVG3132.code).toEqual({ en: 'CVG 3132', fr: 'CVG 3532' })
+    expect(COURSES.CVG3148.code).toEqual({ en: 'CVG 3148', fr: 'CVG 3548' })
+    expect(COURSES.MCG43221.title.en).toMatch(/Capstone/i)
+  })
+
+  it('matches official 2025-2026 credit totals, term loads, and chronological DAG invariants across all 31 variants', () => {
+    expect(ALL_VARIANT_SCENARIOS.length).toBe(31)
+
+    for (const s of ALL_VARIANT_SCENARIOS) {
+      const resolved = resolveProgram(s.base, s.mods, s.stream)
+      const tag = `${s.base}+[${s.mods.join(',')}]+${s.stream}`
+
+      expect(resolved.totalCredits, `${tag} credits`).toBe(s.expectedCredits)
+      expect(resolved.terms.length, `${tag} terms`).toBe(s.expectedTerms)
+
+      for (const term of resolved.terms) {
+        expect(term.slots.length, `${tag} ${term.id} non-empty`).toBeGreaterThan(0)
+        // BMG+CT Y1W legitimately has 7 published courses (18u: 5 x 3u + MCG 1101 1u + MCG 1102 2u)
+        const maxAllowed = s.base === 'bmg-ct' && term.id === 'y1-w' ? 7 : 6
+        expect(term.slots.length, `${tag} ${term.id} <= ${maxAllowed} courses`).toBeLessThanOrEqual(
+          maxAllowed,
+        )
+      }
+
+      for (const edge of resolved.edges) {
+        const fromIdx = resolved.termIndexByCourse.get(edge.from)
+        const toIdx = resolved.termIndexByCourse.get(edge.to)
+        expect(fromIdx, `${tag} ${edge.from}`).toBeDefined()
+        expect(toIdx, `${tag} ${edge.to}`).toBeDefined()
+        if (fromIdx === undefined || toIdx === undefined) continue
+        if (edge.kind === 'prereq') {
+          expect(fromIdx, `${tag} prereq ${edge.from} -> ${edge.to}`).toBeLessThan(toIdx)
+        } else {
+          expect(fromIdx, `${tag} coreq ${edge.from} -> ${edge.to}`).toBeLessThanOrEqual(toIdx)
+        }
+      }
+    }
+  })
+
+  it('verifies exact faculty term placements for ELG+CT, ELG+Management, and relocated base slots', () => {
+    // Plain ELG + Computing Technology puts the Year 4 technical elective in Fall for all 5 streams
+    for (const stream of ELG_STREAM_ORDER) {
+      const elgCt = resolveProgram('elg', ['computing-tech'], stream)
+      const y4f = elgCt.terms.find((t) => t.id === 'y4-f')
+      const y4w = elgCt.terms.find((t) => t.id === 'y4-w')
+      expect(
+        y4f?.slots.some((s) => s.kind === 'elective' && s.elective.electiveKind === 'TECHNICAL'),
+      ).toBe(true)
+      expect(
+        y4w?.slots.some((s) => s.kind === 'elective' && s.elective.electiveKind === 'TECHNICAL'),
+      ).toBe(false)
+    }
+
+    // ELG + Management puts ADM 3313 in Y3F and ADM 2320 in Y3W while preserving elg-his-phi slotId
+    const elgMgmt = resolveProgram('elg', ['management'], 'T')
+    expect(elgMgmt.termIndexByCourse.get('ADM3313')).toBe(4) // y3-f
+    expect(elgMgmt.termIndexByCourse.get('ADM2320')).toBe(5) // y3-w
+    expect(elgMgmt.trackableKeys.has('elg-his-phi')).toBe(true)
+
+    // SEG + Management relocates GNG 1105 without tagging it as addedByModifier
+    const segMgmt = resolveProgram('seg', ['management'])
+    const y4f = segMgmt.terms.find((t) => t.id === 'y4-f')
+    const gngSlot = y4f?.slots.find((s) => s.kind === 'course' && s.courseId === 'GNG1105')
+    expect(gngSlot).toBeDefined()
+    expect(gngSlot?.addedByModifier).toBeUndefined()
+  })
+
+  it('evaluates official physics, SED, CO-OP milestone, MCG capstone, and standing readiness rules accurately', () => {
+    // PHY 1124: prereq MAT 1320, NO MAT 1322 coreq -> MAT 1320 meets university prereqs, flags 4U check-standing
+    expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
+    expect(areCourseCoreqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
+    expect(evaluateCourseReadiness('PHY1124', new Set(['MAT1320']))).toBe('check-standing')
+
+    // PHY 1322: prereq PHY 1321 or PHY 1331 + coreq MAT 1320
+    expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331']))).toBe('coreq-needed')
+    expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331', 'MAT1320']))).toBe('ready')
+
+    // Substitute tracking: marking PHY 1331 marks the PHY 1321 slot completed
+    expect(evaluateCourseReadiness('PHY1321', new Set(['PHY1331']), 0, ['PHY1331'])).toBe(
+      'completed',
+    )
+
+    // SED 3115: accepts SED 1115 or ITI 1120
+    expect(isPrereqItemMet({ oneOf: ['SED1115', 'ITI1120'] }, new Set(['SED1115']))).toBe(true)
+    expect(isPrereqItemMet({ oneOf: ['SED1115', 'ITI1120'] }, new Set(['ITI1120']))).toBe(true)
+    expect(evaluateCourseReadiness('SED3115', new Set(['SED1116']))).toBe('prereqs-needed')
+
+    // SEG 4910: requires its 4 SEG prereqs AND at least 2 of SEG 2901/3901/3902/4901 (NOT SEG 4902)
+    const segPrereqsOnly = new Set(['SEG3101', 'SEG3102', 'SEG3103', 'SEG3125'])
+    expect(evaluateCourseReadiness('SEG4910', segPrereqsOnly)).toBe('standing-needed')
+    expect(
+      evaluateCourseReadiness('SEG4910', new Set([...segPrereqsOnly, 'seg-coop-1', 'seg-coop-5'])),
+    ).toBe('standing-needed')
+    expect(
+      evaluateCourseReadiness('SEG4910', new Set([...segPrereqsOnly, 'seg-coop-1', 'seg-coop-4'])),
+    ).toBe('ready')
+
+    // MCG 43661 (BMG+CT Capstone): requires MCG 3143 or MCG 3341 (not MCG 3340)
+    const bmgPartial = new Set(['MCG2131', 'MCG3110', 'MCG3130', 'MCG3131', 'MCG3141', 'MCG3340'])
+    expect(evaluateCourseReadiness('MCG43661', bmgPartial)).toBe('prereqs-needed')
+    expect(evaluateCourseReadiness('MCG43661', new Set([...bmgPartial, 'MCG3143']))).toBe('ready')
+
+    // ADM 3313: requires 45 completed units
+    expect(evaluateCourseReadiness('ADM3313', new Set(), 30)).toBe('standing-needed')
+    expect(evaluateCourseReadiness('ADM3313', new Set(), 45)).toBe('ready')
+
+    // Corequisite edges do not pollute directUnlocks
+    const seg = resolveProgram('seg', [])
+    const mat1320Focus = analyzeFocus('MAT1320', seg.edges)
+    expect(mat1320Focus.directUnlocks.has('PHY1321')).toBe(false)
+    expect(mat1320Focus.coreqs.has('PHY1321')).toBe(true)
+  })
+
+  it('routes every SVG edge through gutters with ZERO card-interior intersections across all 31 variants', () => {
+    for (const cfg of ALL_VARIANT_SCENARIOS) {
+      const resolved = resolveProgram(cfg.base, cfg.mods, cfg.stream)
+      const courseBoxes = new Map<string, NodeBox>()
+      const allBoxes: NodeBox[] = []
+
+      const areaLeft = 116
+      const areaWidth = 1080
+      const colGap = 20
+      const cardHeight = 60
+      const rowStep = 108
+
+      resolved.terms.forEach((term, rowIdx) => {
+        const count = term.slots.length
+        const colW = (areaWidth - colGap * (count - 1)) / count
+        const top = rowIdx * rowStep
+        term.slots.forEach((slot, colIdx) => {
+          const left = areaLeft + colIdx * (colW + colGap)
+          const box: NodeBox = {
+            id: slot.key,
+            row: rowIdx,
+            left,
+            right: left + colW,
+            top,
+            bottom: top + cardHeight,
+            centerX: left + colW / 2,
+            centerY: top + cardHeight / 2,
+          }
+          allBoxes.push(box)
+          if (slot.kind === 'course') {
+            courseBoxes.set(slot.courseId, box)
+          }
+        })
+      })
+
+      const routed = computeRoutedEdges(resolved.edges, courseBoxes, allBoxes)
+      expect(routed.length).toBe(resolved.edges.length)
+
+      let intersections = 0
+      for (const item of routed) {
+        for (let i = 0; i < item.points.length - 1; i++) {
+          const p1 = item.points[i]
+          const p2 = item.points[i + 1]
+          if (!p1 || !p2) continue
+          for (const box of allBoxes) {
+            if (box.id === item.edge.from || box.id === item.edge.to) continue
+            if (segmentEntersRectInterior(p1, p2, box)) {
+              intersections++
+            }
+          }
+        }
+      }
+
+      expect(
+        intersections,
+        `Found ${intersections} crossings in ${cfg.base}+[${cfg.mods.join(',')}]+${cfg.stream}`,
+      ).toBe(0)
+    }
+  })
+})
+
+describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.history.replaceState(null, '', '/en/sequences')
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  const renderExplorer = (locale: 'en' | 'fr' = 'en') => {
+    const providerProps: React.ComponentProps<typeof NextIntlClientProvider> = {
+      locale,
+      messages: locale === 'fr' ? frMessages : enMessages,
+      children: React.createElement(CourseSequenceExplorer, { locale }),
+    }
+    return render(React.createElement(NextIntlClientProvider, providerProps))
+  }
+
+  it('hides inapplicable options per major and filters incompatible URL options on load', async () => {
+    window.history.replaceState(null, '', '/en/sequences?program=seg&options=computing-tech')
+    renderExplorer('en')
+
+    expect(screen.getByRole('button', { name: /\+ Management Option/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /\+ Computing Technology/i })).toBeNull()
+
+    // Switching to ELG exposes readable specialization stream labels (not single letters)
+    fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
+    const ctBtn = screen.getByRole('button', { name: /\+ Computing Technology/i })
+    expect(ctBtn.getAttribute('aria-pressed')).toBe('false')
+    const streamGroup = screen.getByRole('group', { name: /4th-Year Stream/i })
+    expect(within(streamGroup).getByRole('button', { name: 'Telecoms' })).toBeTruthy()
+    expect(within(streamGroup).getByRole('button', { name: 'Systems' })).toBeTruthy()
+    expect(within(streamGroup).getByRole('button', { name: 'Power' })).toBeTruthy()
+
+    // All remaining Computing Technology dual-degree majors are selectable, and MCG+CT exposes Management Option
+    fireEvent.click(screen.getByRole('button', { name: 'BMG+CT' }))
+    expect(screen.getAllByText('ANP 1106').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /\+ Management Option/i })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
+    expect(screen.getAllByText('CHG 4250').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'CVG+CT' }))
+    expect(screen.getAllByText('CVG 4907').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'MCG+CT' }))
+    expect(screen.getAllByText('MCG 43221').length).toBeGreaterThan(0)
+    const mcgMgmtBtn = screen.getByRole('button', { name: /\+ Management Option/i })
+    fireEvent.click(mcgMgmtBtn)
+    expect(mcgMgmtBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByText('ADM 3313').length).toBeGreaterThan(0)
+  })
+
+  it('isolates per-program progress on reset and falls back cleanly if localStorage throws', () => {
+    renderExplorer('en')
+
+    // Mark MAT 1320 in SEG
+    const segMat = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+    expect(segMat).toBeDefined()
+    if (!segMat) return
+    fireEvent.click(segMat)
+    expect(segMat.getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByRole('complementary', { name: /Course details/i })).toBeNull()
+
+    // Switch to CEG, mark MAT 1320 in CEG, then reset CEG
+    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+    const cegMat = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+    expect(cegMat).toBeDefined()
+    if (!cegMat) return
+    fireEvent.click(cegMat)
+    expect(cegMat.getAttribute('aria-checked')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset completed courses for CEG/i }))
+    expect(
+      screen
+        .getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+        ?.getAttribute('aria-checked'),
+    ).toBe('false')
+
+    // Switch back to SEG -> SEG's MAT 1320 must still be completed!
+    fireEvent.click(screen.getByRole('button', { name: 'SEG' }))
+    expect(
+      screen
+        .getAllByRole('checkbox', { name: /Mark MAT 1320 incomplete/i })[0]
+        ?.getAttribute('aria-checked'),
+    ).toBe('true')
+
+    // Verify write-only localStorage throw (getItem works, setItem throws QuotaExceededError) still persists in memory
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    const itiCheck = screen.getAllByRole('checkbox', { name: /Mark ITI 1120 completed/i })[0]
+    expect(itiCheck).toBeDefined()
+    if (!itiCheck) return
+    fireEvent.click(itiCheck)
+    expect(itiCheck.getAttribute('aria-checked')).toBe('true')
+
+    // Verify read+write throw also continues working cleanly
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    const engCheck = screen.getAllByRole('checkbox', { name: /Mark ENG 1112 completed/i })[0]
+    expect(engCheck).toBeDefined()
+    if (!engCheck) return
+    fireEvent.click(engCheck)
+    expect(engCheck.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('supports compact choice search (EVS1101), reverse corequisites in inspector, and French A/H/É codes', () => {
+    renderExplorer('en')
+
+    // Compact search for choice code EVS1101 finds the PHY 2390 / EVS 1101 slot
+    const enSearch = screen.getByRole('textbox', { name: /Search courses/i })
+    fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
+    expect(screen.getByRole('status').textContent).toMatch(/1 match/i)
+
+    // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 in the inspector
+    fireEvent.change(enSearch, { target: { value: '' } })
+    const matBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('MAT 1320'))
+    expect(matBtn).toBeDefined()
+    if (!matBtn) return
+    fireEvent.click(matBtn)
+    const inspector = screen.getByRole('complementary', { name: /Course details/i })
+    expect(within(inspector).getByRole('button', { name: 'PHY 1321' })).toBeTruthy()
+
+    cleanup()
+
+    // French mode verification
+    renderExplorer('fr')
+    expect(screen.getAllByText('FRA 1528').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('SEG 2505').length).toBeGreaterThan(0)
+    expect(screen.queryByText('ENG 1112')).toBeNull()
+
+    const fraBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('FRA 1528'))
+    expect(fraBtn).toBeDefined()
+    if (!fraBtn) return
+    fireEvent.click(fraBtn)
+    const frInspector = screen.getByRole('complementary', { name: /Détails du cours/i })
+    expect(within(frInspector).getByText('A/H/É')).toBeTruthy()
+  })
+})
