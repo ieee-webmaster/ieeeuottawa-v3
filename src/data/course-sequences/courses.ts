@@ -58,6 +58,35 @@ const RAW_COURSES = {
       fr: 'Logique propositionnelle, preuves, récurrence, ensembles, relations, combinatoire et graphes.',
     },
   },
+  MAT2121: {
+    id: 'MAT2121',
+    code: { en: 'MAT 2121', fr: 'MAT 2521' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['F', 'W'],
+    prereqs: ['MAT1322'],
+    title: { en: 'Multivariable Calculus (Analysis)', fr: 'Calcul multivariable (analyse)' },
+    description: {
+      en: 'Multivariable differentiation, multiple integrals, line and surface integrals, and vector calculus.',
+      fr: 'Différentiation multivariable, intégrales multiples, intégrales curvilignes et calcul vectoriel.',
+    },
+  },
+  MAT2122: {
+    id: 'MAT2122',
+    code: { en: 'MAT 2122', fr: 'MAT 2522' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['F', 'W'],
+    prereqs: ['MAT1322', 'MAT1341'],
+    title: {
+      en: 'Multivariable Calculus',
+      fr: 'Calcul différentiel et intégral à plusieurs variables',
+    },
+    description: {
+      en: 'Functions of several variables, partial derivatives, multiple integrals, and vector calculus theorems.',
+      fr: 'Fonctions de plusieurs variables, dérivées partielles, intégrales multiples et théorèmes vectoriels.',
+    },
+  },
   MAT2322: {
     id: 'MAT2322',
     code: { en: 'MAT 2322', fr: 'MAT 2722' },
@@ -144,8 +173,8 @@ const RAW_COURSES = {
     prereqs: ['MAT1320'],
     hasUnverifiedStanding: true,
     standingNote: {
-      en: 'Requires 4U Physics (without 4U, take PHY 1331; PHY 2323 also requires PHY 1322 after PHY 1331)',
-      fr: 'Requiert Physique 4U (sans 4U, suivre PHY 1731 ; PHY 2723 requiert aussi PHY 1722 après PHY 1731)',
+      en: 'Requires 4U Physics (without 4U, take PHY 1331)',
+      fr: 'Requiert Physique 4U (sans 4U, suivre PHY 1731)',
     },
     title: {
       en: 'Fundamentals of Physics for Engineers',
@@ -213,13 +242,14 @@ const RAW_COURSES = {
     credits: 3,
     offered: ['W'],
     prereqs: [
-      'MAT2322',
+      { oneOf: ['MAT2121', 'MAT2122', 'MAT2322'] },
       {
         oneOf: [
           'PHY1124',
           { allOf: ['PHY1121', 'PHY1122'] },
           { allOf: ['PHY1321', 'PHY1322'] },
-          { allOf: ['PHY1331', 'PHY1322'] },
+          'PHY1331',
+          'PHY1322',
         ],
       },
     ],

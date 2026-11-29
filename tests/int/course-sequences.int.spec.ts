@@ -153,8 +153,8 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
         }
 
         for (const edge of resolved.edges) {
-          const fromIdx = resolved.termIndexByCourse.get(edge.from)
-          const toIdx = resolved.termIndexByCourse.get(edge.to)
+          const fromIdx = resolved.termIndexByKey.get(edge.from)
+          const toIdx = resolved.termIndexByKey.get(edge.to)
           expect(fromIdx, `${tag} ${edge.from}`).toBeDefined()
           expect(toIdx, `${tag} ${edge.to}`).toBeDefined()
           if (fromIdx === undefined || toIdx === undefined) continue
@@ -217,12 +217,14 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
     expect(evaluateCourseReadiness('PHY1322', new Set(['MAT1320']))).toBe('check-standing')
     expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331', 'MAT1320']))).toBe('ready')
 
-    // PHY 2323: MAT 2322 + (PHY 1124 OR PHY 1121+1122 OR PHY 1321+1322 OR PHY 1331+1322)
+    // PHY 2323: (MAT 2121 | 2122 | 2322) + (PHY 1124 | PHY 1121+1122 | PHY 1321+1322 | PHY 1331 | PHY 1322)
     expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1124']))).toBe('ready')
-    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1331']))).toBe(
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1331']))).toBe('ready')
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2122', 'PHY1322']))).toBe('ready')
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1121']))).toBe(
       'prereqs-needed',
     )
-    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1331', 'PHY1322']))).toBe(
+    expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1121', 'PHY1122']))).toBe(
       'ready',
     )
 
@@ -290,11 +292,39 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
     expect(evaluateCourseReadiness('ADM3313', new Set(), 30)).toBe('standing-needed')
     expect(evaluateCourseReadiness('ADM3313', new Set(), 45)).toBe('ready')
 
-    // Corequisite edges do not pollute directUnlocks
+    // Corequisite edges do not pollute directUnlocks; CHG 3112 connects to its ECO/GNG choice slot
     const seg = resolveProgram('seg', [])
     const mat1320Focus = analyzeFocus('MAT1320', seg.edges)
     expect(mat1320Focus.directUnlocks.has('PHY1321')).toBe(false)
     expect(mat1320Focus.coreqs.has('PHY1321')).toBe(true)
+
+    const chgCt = resolveProgram('chg-ct', [])
+    const chg3112Focus = analyzeFocus('CHG3112', chgCt.edges)
+    expect(chg3112Focus.directPrereqs.has('chg-ct-eco-gng')).toBe(true)
+
+    // Slot-specific elective rules: ELG Telecoms Y4W uses Winter list (2) without Fall CEG 4158; SEG cites CSI 2120/2372; CVG omits CHG 3112
+    const elgT = resolveProgram('elg', [], 'T')
+    const elgTWinterTech = elgT.terms
+      .find((t) => t.id === 'y4-w')
+      ?.slots.find((s) => s.kind === 'elective' && s.key === 'elg-t-tech-1')
+    expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).toMatch(
+      /Technical Elective \(2\), Winter list/i,
+    )
+    expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).not.toMatch(
+      /CEG 4158/,
+    )
+    const segTech = seg.terms
+      .find((t) => t.id === 'y4-f')
+      ?.slots.find((s) => s.kind === 'elective' && s.key === 'seg-tech-1')
+    expect(segTech?.kind === 'elective' && segTech.elective.note?.en).toMatch(/CSI 2120/)
+    const cvgCt = resolveProgram('cvg-ct', [])
+    const cvgEcoGng = cvgCt.terms
+      .flatMap((t) => t.slots)
+      .find((s) => s.kind === 'elective' && s.key === 'cvg-ct-eco-gng')
+    expect(cvgEcoGng?.kind).toBe('elective')
+    expect(cvgEcoGng?.kind === 'elective' ? cvgEcoGng.elective.note?.en : '').not.toMatch(
+      /CHG 3112/,
+    )
   })
 
   it('routes every SVG edge through gutters with ZERO card-interior intersections across all 31 variants', () => {
@@ -326,9 +356,7 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
             centerY: top + cardHeight / 2,
           }
           allBoxes.push(box)
-          if (slot.kind === 'course') {
-            courseBoxes.set(slot.courseId, box)
-          }
+          courseBoxes.set(slot.key, box)
         })
       })
 
@@ -368,6 +396,21 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     cleanup()
     vi.restoreAllMocks()
   })
+
+  const readStoredProgress = (): Record<string, string[]> => {
+    const raw: unknown = JSON.parse(
+      window.localStorage.getItem('ieee-uottawa:completed-courses:v2') ?? '{}',
+    )
+    const out: Record<string, string[]> = {}
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        if (Array.isArray(v)) {
+          out[k] = v.filter((item): item is string => typeof item === 'string')
+        }
+      }
+    }
+    return out
+  }
 
   const renderExplorer = (locale: 'en' | 'fr' = 'en') => {
     const providerProps: React.ComponentProps<typeof NextIntlClientProvider> = {
@@ -448,7 +491,7 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     ).toBe('true')
 
     // Verify write-only localStorage throw (getItem works, setItem throws QuotaExceededError) still persists in memory
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError')
     })
     const itiCheck = screen.getAllByRole('checkbox', { name: /Mark ITI 1120 completed/i })[0]
@@ -470,15 +513,34 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
         ?.getAttribute('aria-checked'),
     ).toBe('true')
 
-    // Verify read+write throw also continues working cleanly
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('SecurityError')
-    })
+    // Simulate Tab B saving CEG progress to localStorage while Tab A writes are failing, then restore writes in Tab A
+    setItemSpy.mockRestore()
+    const rawFromTabB = readStoredProgress()
+    rawFromTabB.ceg = ['CEG2136']
+    window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(rawFromTabB))
+
+    // Next write in Tab A (SEG) recovers storage and MUST preserve Tab B's CEG progress AND Tab A's pending ITI 1120
     const engCheck = screen.getAllByRole('checkbox', { name: /Mark ENG 1112 completed/i })[0]
     expect(engCheck).toBeDefined()
     if (!engCheck) return
     fireEvent.click(engCheck)
-    expect(engCheck.getAttribute('aria-checked')).toBe('true')
+    const recovered = readStoredProgress()
+    expect(recovered.seg).toContain('ITI1120')
+    expect(recovered.seg).toContain('ENG1112')
+    expect(recovered.ceg).toContain('CEG2136')
+
+    // Verify read+write throw also continues working cleanly
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    const gngCheck = screen.getAllByRole('checkbox', { name: /Mark GNG 1105 completed/i })[0]
+    expect(gngCheck).toBeDefined()
+    if (!gngCheck) return
+    fireEvent.click(gngCheck)
+    expect(gngCheck.getAttribute('aria-checked')).toBe('true')
   })
 
   it('supports compact choice search (EVS1101), reverse corequisites, substitute details, elective inspector, and French A/H/É codes', () => {
@@ -505,8 +567,18 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1331' }))
     expect(within(inspector).queryByText(/Requires 4U Physics/i)).toBeNull()
 
-    // Elective inspector opens on click and records choice course (ECO 1192) for CHG 3112
+    // Ticking ECO/GNG checkbox in CHG+CT does NOT invent ECO 1192; explicit selection in inspector records ECO 1192
     fireEvent.click(screen.getByRole('button', { name: 'CHG+CT' }))
+    const ecoCheck = screen.getAllByRole('checkbox', {
+      name: /Mark ECO 1192 or GNG 2101 completed/i,
+    })[0]
+    expect(ecoCheck).toBeDefined()
+    if (!ecoCheck) return
+    fireEvent.click(ecoCheck)
+    const storedAfterTick = readStoredProgress()
+    expect(storedAfterTick['chg-ct']).toContain('chg-ct-eco-gng')
+    expect(storedAfterTick['chg-ct']).not.toContain('ECO1192')
+
     const ecoGngBtn = screen
       .getAllByRole('button')
       .find((b) => b.textContent?.includes('ECO 1192 or GNG 2101'))
@@ -514,6 +586,7 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     if (!ecoGngBtn) return
     fireEvent.click(ecoGngBtn)
     const electiveInspector = screen.getByRole('complementary', { name: /Elective details/i })
+    expect(within(electiveInspector).getByText(/grant prerequisite credit/i)).toBeTruthy()
     fireEvent.click(within(electiveInspector).getByRole('button', { name: 'ECO 1192' }))
     expect(screen.getAllByText('ECO 1192').length).toBeGreaterThan(0)
 

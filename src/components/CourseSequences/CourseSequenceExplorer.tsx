@@ -45,6 +45,33 @@ type PerProgramProgress = Partial<Record<ProgramBaseId, string[]>>
 const storageListeners = new Set<() => void>()
 let memoryStorageFallback = EMPTY_STORAGE_SNAPSHOT
 let storageWriteFailed = false
+const dirtyPrograms = new Set<ProgramBaseId>()
+let cachedMergedPersisted = ''
+let cachedMergedMemory = ''
+let cachedMergedResult = EMPTY_STORAGE_SNAPSHOT
+
+function readPersistedStorageRaw(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) ?? EMPTY_STORAGE_SNAPSHOT
+  } catch {
+    return null
+  }
+}
+
+function mergePersistedWithDirty(persistedRaw: string): string {
+  if (dirtyPrograms.size === 0) return persistedRaw
+  const persisted = parseProgressRecord(persistedRaw)
+  const memory = parseProgressRecord(memoryStorageFallback)
+  const merged: PerProgramProgress = { ...persisted }
+  for (const progId of dirtyPrograms) {
+    if (memory[progId] !== undefined) {
+      merged[progId] = memory[progId]
+    } else {
+      delete merged[progId]
+    }
+  }
+  return JSON.stringify(merged)
+}
 
 function subscribeCompletedStorage(callback: () => void) {
   storageListeners.add(callback)
@@ -52,8 +79,6 @@ function subscribeCompletedStorage(callback: () => void) {
     // Ignore events from other storage areas (e.g. sessionStorage)
     if (e.storageArea && e.storageArea !== window.localStorage) return
     if (e.key !== null && e.key !== STORAGE_KEY) return
-    // Keep pending in-memory edits while localStorage writes are failing
-    if (storageWriteFailed) return
     callback()
   }
   window.addEventListener('storage', onStorage)
@@ -64,12 +89,20 @@ function subscribeCompletedStorage(callback: () => void) {
 }
 
 function getCompletedStorageSnapshot(): string {
-  if (storageWriteFailed) return memoryStorageFallback
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? EMPTY_STORAGE_SNAPSHOT
-  } catch {
+  const persistedRaw = readPersistedStorageRaw()
+  if (persistedRaw === null) {
     return memoryStorageFallback
   }
+  if (!storageWriteFailed || dirtyPrograms.size === 0) {
+    return persistedRaw
+  }
+  if (persistedRaw === cachedMergedPersisted && memoryStorageFallback === cachedMergedMemory) {
+    return cachedMergedResult
+  }
+  cachedMergedPersisted = persistedRaw
+  cachedMergedMemory = memoryStorageFallback
+  cachedMergedResult = mergePersistedWithDirty(persistedRaw)
+  return cachedMergedResult
 }
 
 function getServerCompletedSnapshot(): string {
@@ -95,7 +128,11 @@ function parseProgressRecord(raw: string): PerProgramProgress {
 }
 
 function writeProgramCompleted(progId: ProgramBaseId, nextSet: ReadonlySet<string>) {
-  const current = parseProgressRecord(getCompletedStorageSnapshot())
+  // Always merge against the latest persisted localStorage record so edits from other tabs survive recovery
+  const persistedRaw = readPersistedStorageRaw()
+  const baseRaw =
+    persistedRaw !== null ? mergePersistedWithDirty(persistedRaw) : memoryStorageFallback
+  const current = parseProgressRecord(baseRaw)
   const updated: PerProgramProgress = {
     ...current,
     [progId]: Array.from(nextSet),
@@ -104,9 +141,11 @@ function writeProgramCompleted(progId: ProgramBaseId, nextSet: ReadonlySet<strin
   try {
     window.localStorage.setItem(STORAGE_KEY, serialized)
     storageWriteFailed = false
+    dirtyPrograms.clear()
     memoryStorageFallback = serialized
   } catch {
     storageWriteFailed = true
+    dirtyPrograms.add(progId)
     memoryStorageFallback = serialized
   }
   for (const listener of storageListeners) listener()
@@ -459,8 +498,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
         next.delete(slot.key)
         for (const id of choiceIds) next.delete(id)
         if (!wasDone) {
-          const defaultChoice = choiceIds[0]
-          if (defaultChoice) next.add(defaultChoice)
+          // Record generic slot completion without fabricating a specific course choice
+          next.add(slot.key)
         }
         writeProgramCompleted(baseId, next)
         return
@@ -485,11 +524,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             for (const cid of slot.elective.choiceCourseIds) next.delete(cid)
           }
         } else if (!isSlotCompleted(slot)) {
-          if (slot.kind === 'elective' && slot.elective.choiceCourseIds?.[0]) {
-            next.add(slot.elective.choiceCourseIds[0])
-          } else {
-            next.add(slot.key)
-          }
+          next.add(slot.key)
         }
       }
       writeProgramCompleted(baseId, next)
@@ -638,9 +673,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
         centerY: top + r.height / 2,
       }
       allObstacleBoxes.push(box)
-      if (entry.isCourse) {
-        courseBoxes.set(key, box)
-      }
+      courseBoxes.set(key, box)
     }
 
     const routed = computeRoutedEdges(program.edges, courseBoxes, allObstacleBoxes)
@@ -906,60 +939,62 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             </div>
           </div>
 
-          {/* Row 1: Program selector + Search + Credits (single non-wrapping row on lg+, clean scroll on narrow) */}
-          <div className="mt-5 flex h-10 items-center justify-between gap-3 overflow-x-auto">
-            <div
-              role="group"
-              aria-label={t('programsLabel')}
-              className="inline-flex shrink-0 items-center rounded-lg border border-border bg-muted/40 p-0.5"
-            >
-              {coreProgramIds.map((id) => {
-                const prog = PROGRAM_BASES[id]
-                const isActive = id === baseId
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleSelectProgram(id)}
-                    title={prog.name[locale]}
-                    className={cn(
-                      'rounded-lg px-2 py-1.5 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-2.5',
-                      isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {prog.shortCode}
-                  </button>
-                )
-              })}
-              <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-              {compTechProgramIds.map((id) => {
-                const prog = PROGRAM_BASES[id]
-                const isActive = id === baseId
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleSelectProgram(id)}
-                    title={prog.name[locale]}
-                    className={cn(
-                      'rounded-lg px-2 py-1.5 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-2.5',
-                      isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {prog.shortCode}
-                  </button>
-                )
-              })}
+          {/* Row 1: Program selector (own scroller on narrow) + always-visible Search & Credits */}
+          <div className="mt-5 flex flex-col gap-2.5 lg:h-10 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+            <div className="w-full overflow-x-auto lg:w-auto">
+              <div
+                role="group"
+                aria-label={t('programsLabel')}
+                className="inline-flex shrink-0 items-center rounded-lg border border-border bg-muted/40 p-0.5"
+              >
+                {coreProgramIds.map((id) => {
+                  const prog = PROGRAM_BASES[id]
+                  const isActive = id === baseId
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleSelectProgram(id)}
+                      title={prog.name[locale]}
+                      className={cn(
+                        'rounded-lg px-2 py-1.5 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-2.5',
+                        isActive
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {prog.shortCode}
+                    </button>
+                  )
+                })}
+                <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+                {compTechProgramIds.map((id) => {
+                  const prog = PROGRAM_BASES[id]
+                  const isActive = id === baseId
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleSelectProgram(id)}
+                      title={prog.name[locale]}
+                      className={cn(
+                        'rounded-lg px-2 py-1.5 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-2.5',
+                        isActive
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {prog.shortCode}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2.5">
-              <div className="relative w-36 sm:w-44 lg:w-48 xl:w-52">
+            <div className="flex w-full shrink-0 items-center justify-between gap-2.5 lg:w-auto lg:justify-end">
+              <div className="relative flex-1 sm:w-44 sm:flex-none lg:w-48 xl:w-52">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -1020,12 +1055,12 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             </div>
           </div>
 
-          {/* Row 2: Wraps cleanly on mobile/tablet so all ELG streams & official link stay visible; fixed h-9 on desktop */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:h-9 lg:flex-nowrap lg:gap-2 xl:gap-3">
+          {/* Row 2: Wraps cleanly when options + streams exceed width (never clips official link); fixed h-9 on xl+ */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:min-h-9 xl:h-9 xl:flex-nowrap">
             <div
               role="group"
               aria-label={t('optionsLabel')}
-              className="flex flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap xl:gap-2"
+              className="flex flex-wrap items-center gap-1.5 xl:shrink-0 xl:flex-nowrap xl:gap-2"
             >
               {compatibleModifiers.map((mod) => {
                 const enabled = activeModifiers.includes(mod.id)
@@ -1391,7 +1426,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                               'inline-flex h-6 w-6 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                               isDone
                                 ? 'border-primary-foreground/40 bg-primary-foreground/15 text-primary-foreground'
-                                : 'border-border bg-background text-transparent hover:border-foreground/60',
+                                : 'border-foreground/50 bg-background text-transparent hover:border-foreground',
                             )}
                           >
                             <Check className="h-3 w-3 stroke-[3]" />
@@ -1541,7 +1576,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                             'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isDone
                               ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-border bg-background text-transparent',
+                              : 'border-foreground/50 bg-background text-transparent hover:border-foreground',
                           )}
                         >
                           <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -1699,12 +1734,16 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
     const activeChoiceId = choiceIds?.find((id) => completed.has(id))
     const isCompleted = completed.has(slot.key) || Boolean(activeChoiceId)
     const isSelected = selectedElectiveKey === slot.key
+    const isDirectPrereq = focus?.directPrereqs.has(slot.key) ?? false
+    const isTransitivePrereq = focus?.transitivePrereqs.has(slot.key) ?? false
+    const isInFocusChain = isSelected || isDirectPrereq || isTransitivePrereq
     const label = activeChoiceId
       ? COURSES[activeChoiceId].code[locale]
       : slot.elective.label[locale]
     const subLabel = activeChoiceId ? COURSES[activeChoiceId].title[locale] : undefined
     const note = slot.elective.note?.[locale]
-    const dimmed = matchingKeys !== null ? !passesSearch : focusedCourseId !== null && !isSelected
+    const dimmed =
+      matchingKeys !== null ? !passesSearch : focusedCourseId !== null && !isInFocusChain
 
     return (
       <div
@@ -1714,12 +1753,18 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
         className={cn(
           'relative z-20 flex h-[60px] items-stretch overflow-hidden rounded-lg border border-dashed transition-colors duration-150',
           isCompleted
-            ? 'border-primary bg-primary/10 text-foreground'
+            ? isDirectPrereq
+              ? 'border-[hsl(var(--brand-blue))] bg-primary/10 text-foreground shadow-sm'
+              : 'border-primary bg-primary/10 text-foreground'
             : isSelected
               ? 'border-primary bg-card text-foreground shadow-sm ring-2 ring-primary/20'
-              : dimmed
-                ? 'border-border/50 bg-background text-foreground/85'
-                : 'border-border bg-background text-foreground hover:border-foreground/50',
+              : isDirectPrereq
+                ? 'border-[hsl(var(--brand-blue))] bg-[hsl(var(--brand-blue)/0.08)] text-foreground shadow-sm'
+                : isTransitivePrereq
+                  ? 'border-[hsl(var(--brand-blue)/0.55)] bg-card text-foreground'
+                  : dimmed
+                    ? 'border-border/50 bg-background text-foreground/85'
+                    : 'border-border bg-background text-foreground hover:border-foreground/50',
         )}
       >
         <button
@@ -1767,7 +1812,7 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
                 'inline-flex h-4 w-4 items-center justify-center rounded-lg border transition-colors',
                 isCompleted
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-background text-transparent hover:border-foreground/60',
+                  : 'border-foreground/50 bg-background text-transparent hover:border-foreground',
               )}
             >
               <Check className="h-2.5 w-2.5 stroke-[3]" />
@@ -1929,7 +1974,7 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
               'inline-flex h-4 w-4 items-center justify-center rounded-lg border transition-colors',
               isCompleted
                 ? 'border-primary-foreground/45 bg-primary-foreground/20 text-primary-foreground'
-                : 'border-border bg-background text-transparent hover:border-foreground/60',
+                : 'border-foreground/50 bg-background text-transparent hover:border-foreground',
             )}
           >
             <Check className="h-2.5 w-2.5 stroke-[3]" />

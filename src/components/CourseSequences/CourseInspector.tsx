@@ -128,7 +128,22 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
   const formatSeasonShort = (s: TermSeason) =>
     s === 'F' ? t('seasonShortF') : s === 'W' ? t('seasonShortW') : t('seasonShortS')
 
-  const directUnlocks = Array.from(focus.directUnlocks).map((id) => COURSES[id])
+  // Derive direct unlocks from displayedCourse's actual catalogue prerequisites in the active program
+  const directUnlocks = activeSubstituteId
+    ? Array.from(program.courseIds)
+        .filter((targetId) => {
+          const target = COURSES[targetId]
+          return (target.prereqs ?? []).some((item) => {
+            if (typeof item === 'string') return item === displayedCourse.id
+            return item.oneOf.some((atom) =>
+              typeof atom === 'string'
+                ? atom === displayedCourse.id
+                : atom.allOf.includes(displayedCourse.id),
+            )
+          })
+        })
+        .map((id) => COURSES[id])
+    : Array.from(focus.directUnlocks).map((id) => COURSES[id])
 
   // Separate declared corequisites on the displayed course from reverse corequisites
   const declaredCoreqs = displayedCourse.coreqs ?? []
@@ -173,7 +188,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           title={target.title[locale]}
           className={cn(
             'rounded-lg font-mono text-[11px] font-medium text-[hsl(var(--brand-blue))] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            done && 'line-through opacity-75',
+            done && 'line-through decoration-current/70',
           )}
         >
           {label}
@@ -189,7 +204,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           title={target.title[locale]}
           className={cn(
             'rounded-lg font-mono text-[11px] font-medium text-[hsl(var(--brand-blue))] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            done && 'line-through opacity-75',
+            done && 'line-through decoration-current/70',
           )}
         >
           {label}
@@ -198,15 +213,23 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     }
 
     return (
-      <span
-        title={`${target.title[locale]}: ${t('externalNote')}`}
+      <button
+        type="button"
+        aria-pressed={done}
+        onClick={() => onToggleComplete(id)}
+        aria-label={
+          done ? t('unmarkOffSequence', { code: label }) : t('markOffSequence', { code: label })
+        }
+        title={`${target.title[locale]} (${t('externalNote')})`}
         className={cn(
-          'font-mono text-[11px] text-muted-foreground',
-          done && 'line-through opacity-75',
+          'rounded-lg font-mono text-[11px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          done
+            ? 'text-foreground line-through decoration-current/70'
+            : 'text-muted-foreground hover:text-foreground',
         )}
       >
         {label}
-      </span>
+      </button>
     )
   }
 
@@ -241,7 +264,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
             'inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-lg border',
             met
               ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-border bg-background',
+              : 'border-foreground/50 bg-background',
           )}
           aria-hidden="true"
         >
@@ -563,31 +586,36 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
         )}
 
         {choiceIds && choiceIds.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {t('choiceTaken')}:
-            </span>
-            {choiceIds.map((courseId) => {
-              const choiceCourse = COURSES[courseId]
-              const active = completed.has(courseId)
-              return (
-                <button
-                  key={courseId}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelectChoiceCourse(slot.key, courseId, choiceIds)}
-                  title={choiceCourse.title[locale]}
-                  className={cn(
-                    'rounded-lg border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-card text-foreground hover:border-primary',
-                  )}
-                >
-                  {choiceCourse.code[locale]}
-                </button>
-              )
-            })}
+          <div className="space-y-2">
+            {completed.has(slot.key) && !activeChoiceId && (
+              <p className="font-mono text-[11px] text-foreground">{t('choiceRequiredHint')}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                {t('choiceTaken')}:
+              </span>
+              {choiceIds.map((courseId) => {
+                const choiceCourse = COURSES[courseId]
+                const active = completed.has(courseId)
+                return (
+                  <button
+                    key={courseId}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectChoiceCourse(slot.key, courseId, choiceIds)}
+                    title={choiceCourse.title[locale]}
+                    className={cn(
+                      'rounded-lg border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-foreground hover:border-primary',
+                    )}
+                  >
+                    {choiceCourse.code[locale]}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         )}
 

@@ -207,7 +207,8 @@ export type EdgeKind = 'prereq' | 'coreq'
 
 export interface ResolvedEdge<TId extends string = string> {
   readonly id: string
-  readonly from: TId
+  /** Course ID or choice-elective slot key (e.g. chg-ct-eco-gng) */
+  readonly from: string
   readonly to: TId
   readonly kind: EdgeKind
   readonly isAlternative: boolean
@@ -230,6 +231,7 @@ export interface ResolvedProgram<TId extends string = string> {
   readonly courseIds: ReadonlySet<TId>
   readonly trackableKeys: ReadonlySet<string>
   readonly termIndexByCourse: ReadonlyMap<TId, number>
+  readonly termIndexByKey: ReadonlyMap<string, number>
   readonly edges: readonly ResolvedEdge<TId>[]
   readonly totalCredits: number
 }
