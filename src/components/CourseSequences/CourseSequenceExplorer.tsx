@@ -1038,7 +1038,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     if (edge.to === focusedCourseId && focus.directPrereqs.has(edge.from)) {
       return { tier: 'prereq-direct' as const, opacity: 1, strokeWidth: 2.25 }
     }
-    if (focus.directPrereqs.has(edge.to) || focus.transitivePrereqs.has(edge.to)) {
+    if (focus.upstreamEdgeIds.has(edge.id)) {
       return { tier: 'prereq-transitive' as const, opacity: 0.68, strokeWidth: 1.5 }
     }
     if (edge.from === focusedCourseId && focus.directUnlocks.has(edge.to)) {

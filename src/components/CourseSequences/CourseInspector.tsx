@@ -242,10 +242,19 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     } else if (prev && prev.courseId === course.id && prev.digest !== statusDigest) {
       const allReqs = [...(displayedCourse.prereqs ?? []), ...declaredCoreqs]
       const metCount = allReqs.filter((item) => isPrereqItemMet(item, completed)).length
-      const reqSummary =
-        allReqs.length > 0
-          ? `${metCount === allReqs.length ? t('requirementMet') : t('requirementNotMet')} ${metCount}/${allReqs.length}. `
-          : ''
+      const hasUnverifiedRemaining = allReqs.some(
+        (item) =>
+          !isPrereqItemMet(item, completed) &&
+          typeof item !== 'string' &&
+          Boolean(item.orUnverified),
+      )
+      const reqPrefix =
+        metCount === allReqs.length
+          ? t('requirementMet')
+          : hasUnverifiedRemaining && readiness === 'check-standing'
+            ? t('requirementVerifyExternal')
+            : t('requirementNotMet')
+      const reqSummary = allReqs.length > 0 ? `${reqPrefix} ${metCount}/${allReqs.length}. ` : ''
       setLiveStatusAnnouncement(
         `${localizedCode}: ${reqSummary}${isCompleted ? t('completed') : readinessLabel}`,
       )
@@ -259,6 +268,7 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     completed,
     localizedCode,
     isCompleted,
+    readiness,
     readinessLabel,
     t,
   ])
@@ -369,7 +379,13 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
         >
           {met ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}
         </span>
-        <span className="sr-only">{met ? t('requirementMet') : t('requirementNotMet')}</span>
+        <span className="sr-only">
+          {met
+            ? t('requirementMet')
+            : unverifiedAlt
+              ? t('requirementVerifyExternal')
+              : t('requirementNotMet')}
+        </span>
 
         {atoms.map((atom, i) => (
           <React.Fragment key={typeof atom === 'string' ? atom : atom.allOf.join('+')}>

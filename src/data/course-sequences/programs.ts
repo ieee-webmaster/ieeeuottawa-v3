@@ -2045,6 +2045,7 @@ export interface FocusAnalysis {
   readonly directUnlocks: ReadonlySet<CourseId>
   readonly transitiveUnlocks: ReadonlySet<CourseId>
   readonly coreqs: ReadonlySet<CourseId>
+  readonly upstreamEdgeIds: ReadonlySet<string>
   readonly activeEdgeIds: ReadonlySet<string>
 }
 
@@ -2143,6 +2144,7 @@ export function analyzeFocus(
   const directUnlocks = new Set<CourseId>()
   const transitiveUnlocks = new Set<CourseId>()
   const coreqs = new Set<CourseId>()
+  const upstreamEdgeIds = new Set<string>()
   const activeEdgeIds = new Set<string>()
 
   const incoming = new Map<string, ResolvedEdge<CourseId>[]>()
@@ -2166,6 +2168,7 @@ export function analyzeFocus(
     if (!current) continue
     for (const edge of incoming.get(current.id) ?? []) {
       activeEdgeIds.add(edge.id)
+      upstreamEdgeIds.add(edge.id)
       if (current.depth === 0) {
         if (edge.kind === 'coreq' && isCourseId(edge.from)) {
           coreqs.add(edge.from)
@@ -2215,6 +2218,7 @@ export function analyzeFocus(
     directUnlocks,
     transitiveUnlocks,
     coreqs,
+    upstreamEdgeIds,
     activeEdgeIds,
   }
 }

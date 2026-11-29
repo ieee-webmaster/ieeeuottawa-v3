@@ -228,6 +228,12 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
     expect(evaluateCourseReadiness('CEG3185', new Set(['MAT2371']))).toBe('coreq-needed')
     expect(evaluateCourseReadiness('CEG3185', new Set(['MAT2371', 'STA2100']))).toBe('ready')
 
+    // Upstream prereqs of a corequisite (e.g. MAT 1320 -> STA 2391 when CEG 3185 is focused) stay upstream, never unlocks
+    const ceg3185Focus = analyzeFocus('CEG3185', resolveProgram('ceg', []).edges)
+    expect(ceg3185Focus.upstreamEdgeIds.has('MAT1320->STA2391:prereq')).toBe(true)
+    expect(ceg3185Focus.directUnlocks.has('STA2391')).toBe(false)
+    expect(ceg3185Focus.transitiveUnlocks.has('STA2391')).toBe(false)
+
     // PHY 1124: prereq MAT 1320 or MAT 1321, NO MAT 1322 coreq -> flags OAC/4U check-standing
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1320']))).toBe(true)
     expect(areCoursePrereqsMet('PHY1124', new Set(['MAT1321']))).toBe(true)
@@ -758,6 +764,24 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
       // Switching to another course clears the previous course's stale status from the live region
       fireEvent.click(within(phy1124Inspector).getByRole('button', { name: 'MAT 1320' }))
       expect(within(phy1124Inspector).getByRole('status').textContent).toBe('')
+
+      // Completing MAT 1322 without MAT 1341 shows consistent external-verification copy on MAT 2322
+      const mat1322Check = screen.getAllByRole('checkbox', { name: /Mark MAT 1322 completed/i })[0]
+      expect(mat1322Check).toBeDefined()
+      if (!mat1322Check) return
+      fireEvent.click(mat1322Check)
+      const mat2322Btn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('MAT 2322'))
+      expect(mat2322Btn).toBeDefined()
+      if (!mat2322Btn) return
+      fireEvent.click(mat2322Btn)
+      const mat2322Inspector = screen.getByRole('complementary', { name: /Course details/i })
+      expect(
+        within(mat2322Inspector).getByText(/Verify external prerequisite \/ standing/i),
+      ).toBeTruthy()
+      expect(within(mat2322Inspector).getByText(/Verify external alternative:/i)).toBeTruthy()
+      expect(within(mat2322Inspector).queryByText(/Requirement not met:/i)).toBeNull()
 
       // Compact search matches eligible courses in elective notes (CEG4158) but NOT excluded courses (CEG4186 in Telecoms)
       fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
