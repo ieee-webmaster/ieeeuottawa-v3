@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ExternalLink, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -104,26 +104,34 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     ? [course.id, ...slotSubstitutes]
     : [course.id]
 
-  // Map trackable choice course IDs (e.g. ECO1192/GNG2101) and substitute IDs (e.g. PHY1331/CHM1301) to their sequence slot
+  // Map active substitutes, choice slots, and substitute slots in this program
   const choiceSlotKeyByCourse = new Map<CourseId, string>()
+  const activeCourseBySlot = new Map<CourseId, CourseId>()
   const substituteSlotByCourse = new Map<
     CourseId,
     { primaryId: CourseId; allIds: readonly CourseId[] }
   >()
   for (const term of program.terms) {
     for (const slot of term.slots) {
-      if (slot.kind === 'course' && slot.substitutes?.length) {
-        const allIds: readonly CourseId[] = [slot.courseId, ...slot.substitutes]
-        for (const subId of slot.substitutes) {
-          substituteSlotByCourse.set(subId, { primaryId: slot.courseId, allIds })
+      if (slot.kind === 'course') {
+        const activeSub = slot.substitutes?.find((id) => completed.has(id))
+        activeCourseBySlot.set(slot.courseId, activeSub ?? slot.courseId)
+        if (slot.substitutes?.length) {
+          const allIds: readonly CourseId[] = [slot.courseId, ...slot.substitutes]
+          for (const subId of slot.substitutes) {
+            substituteSlotByCourse.set(subId, { primaryId: slot.courseId, allIds })
+          }
         }
-      } else if (slot.kind === 'elective' && slot.elective.choiceCourseIds) {
+      } else if (slot.elective.choiceCourseIds) {
         for (const id of slot.elective.choiceCourseIds) {
           choiceSlotKeyByCourse.set(id, slot.key)
         }
       }
     }
   }
+
+  const [liveStatusAnnouncement, setLiveStatusAnnouncement] = useState('')
+  const prevAnnouncementStateRef = useRef<{ courseId: CourseId; digest: string } | null>(null)
 
   // Move focus into the inspector when opened/changed so keyboard users immediately reach its controls
   useEffect(() => {
@@ -137,25 +145,29 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
   const formatSeasonShort = (s: TermSeason) =>
     s === 'F' ? t('seasonShortF') : s === 'W' ? t('seasonShortW') : t('seasonShortS')
 
-  // Derive direct unlocks from displayedCourse's actual catalogue prerequisites in the active program
-  const directUnlocks = activeSubstituteId
-    ? Array.from(program.courseIds)
-        .filter((targetId) => {
-          const target = COURSES[targetId]
-          return (target.prereqs ?? []).some((item) => {
-            if (typeof item === 'string') return item === displayedCourse.id
-            return item.oneOf.some((atom) =>
-              typeof atom === 'string'
-                ? atom === displayedCourse.id
-                : atom.allOf.includes(displayedCourse.id),
-            )
-          })
+  // Derive direct unlocks using each target slot's active displayed course while keeping slotId for navigation
+  const directUnlockSlotIds = activeSubstituteId
+    ? Array.from(program.courseIds).filter((targetSlotId) => {
+        const activeTargetId = activeCourseBySlot.get(targetSlotId) ?? targetSlotId
+        const target = COURSES[activeTargetId]
+        return (target.prereqs ?? []).some((item) => {
+          if (typeof item === 'string') return item === displayedCourse.id
+          return item.oneOf.some((atom) =>
+            typeof atom === 'string'
+              ? atom === displayedCourse.id
+              : atom.allOf.includes(displayedCourse.id),
+          )
         })
-        .map((id) => COURSES[id])
-    : Array.from(focus.directUnlocks).map((id) => COURSES[id])
+      })
+    : Array.from(focus.directUnlocks)
+
+  const directUnlocks = directUnlockSlotIds.map((slotId) => ({
+    slotId,
+    displayed: COURSES[activeCourseBySlot.get(slotId) ?? slotId],
+  }))
 
   // Separate declared corequisites on the displayed course from reverse corequisites
-  const declaredCoreqs = displayedCourse.coreqs ?? []
+  const declaredCoreqs = useMemo(() => displayedCourse.coreqs ?? [], [displayedCourse.coreqs])
   const declaredCoreqIds = new Set<CourseId>()
   for (const item of declaredCoreqs) {
     if (typeof item === 'string') {
@@ -168,8 +180,14 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     }
   }
   const reverseCoreqs = Array.from(focus.coreqs)
-    .filter((id) => !declaredCoreqIds.has(id))
-    .map((id) => COURSES[id])
+    .filter((slotId) => {
+      const activeId = activeCourseBySlot.get(slotId) ?? slotId
+      return !declaredCoreqIds.has(slotId) && !declaredCoreqIds.has(activeId)
+    })
+    .map((slotId) => ({
+      slotId,
+      displayed: COURSES[activeCourseBySlot.get(slotId) ?? slotId],
+    }))
 
   const readinessLabel =
     readiness === 'ready'
@@ -181,6 +199,41 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           : readiness === 'standing-needed'
             ? t('statusStandingNeeded')
             : t('statusPrereqsNeeded')
+
+  const prereqMetFlags = (displayedCourse.prereqs ?? [])
+    .map((item) => (isPrereqItemMet(item, completed) ? '1' : '0'))
+    .join('')
+  const coreqMetFlags = declaredCoreqs
+    .map((item) => (isPrereqItemMet(item, completed) ? '1' : '0'))
+    .join('')
+  const statusDigest = `${displayedCourse.id}|${readiness}|${prereqMetFlags}|${coreqMetFlags}`
+
+  // Announce requirement / readiness status updates politely when the user toggles a prerequisite inside this inspector
+  useEffect(() => {
+    const prev = prevAnnouncementStateRef.current
+    if (prev && prev.courseId === course.id && prev.digest !== statusDigest) {
+      const allReqs = [...(displayedCourse.prereqs ?? []), ...declaredCoreqs]
+      const metCount = allReqs.filter((item) => isPrereqItemMet(item, completed)).length
+      const reqSummary =
+        allReqs.length > 0
+          ? `${metCount === allReqs.length ? t('requirementMet') : t('requirementNotMet')} ${metCount}/${allReqs.length}. `
+          : ''
+      setLiveStatusAnnouncement(
+        `${localizedCode}: ${reqSummary}${isCompleted ? t('completed') : readinessLabel}`,
+      )
+    }
+    prevAnnouncementStateRef.current = { courseId: course.id, digest: statusDigest }
+  }, [
+    course.id,
+    statusDigest,
+    displayedCourse.prereqs,
+    declaredCoreqs,
+    completed,
+    localizedCode,
+    isCompleted,
+    readinessLabel,
+    t,
+  ])
 
   const renderCourseToken = (id: CourseId) => {
     const target = COURSES[id]
@@ -373,10 +426,15 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
         </div>
       </div>
 
-      {/* Scrollable Body (min-h-0 guarantees internal scroll on 320x568 screens) */}
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-4 py-3.5 sm:px-5 lg:grid-cols-[1.2fr_1fr_1fr] lg:gap-5">
+      {/* Persistent polite live region announcing requirement & readiness changes */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {liveStatusAnnouncement}
+      </div>
+
+      {/* Scrollable Body (min-h-0 guarantees internal scroll on 320x568 screens; content-start prevents vertical stretch gaps on mobile/tablet) */}
+      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 py-3.5 sm:px-5 lg:grid-cols-[1.2fr_1fr_1fr] lg:content-stretch lg:gap-5">
         {/* Col 1: Description + Standing + Readiness + Catalogue */}
-        <div className="flex flex-col justify-between gap-2.5">
+        <div className="flex flex-col gap-2.5 lg:justify-between">
           <div className="space-y-2">
             <p className="text-xs leading-relaxed text-muted-foreground">
               {displayedCourse.description[locale]}
@@ -463,15 +521,15 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
                 {t('requiredAsCoreqBy')}
               </h3>
               <div className="flex flex-wrap gap-1.5">
-                {reverseCoreqs.map((rev) => (
+                {reverseCoreqs.map(({ slotId, displayed }) => (
                   <button
-                    key={rev.id}
+                    key={slotId}
                     type="button"
-                    onClick={() => onSelectCourse(rev.id)}
-                    title={rev.title[locale]}
+                    onClick={() => onSelectCourse(slotId)}
+                    title={displayed.title[locale]}
                     className="rounded-lg border border-dashed border-border bg-card px-2 py-1 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {rev.code[locale]}
+                    {displayed.code[locale]}
                   </button>
                 ))}
               </div>
@@ -486,15 +544,15 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           </h3>
           {directUnlocks.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
-              {directUnlocks.map((dep) => (
+              {directUnlocks.map(({ slotId, displayed }) => (
                 <button
-                  key={dep.id}
+                  key={slotId}
                   type="button"
-                  onClick={() => onSelectCourse(dep.id)}
-                  title={dep.title[locale]}
+                  onClick={() => onSelectCourse(slotId)}
+                  title={displayed.title[locale]}
                   className="rounded-lg border border-border bg-card px-2 py-1 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-[hsl(var(--brand-garnet))] hover:text-[hsl(var(--brand-garnet))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {dep.code[locale]}
+                  {displayed.code[locale]}
                 </button>
               ))}
             </div>

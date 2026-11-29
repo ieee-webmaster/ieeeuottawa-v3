@@ -36,6 +36,36 @@ const RAW_COURSES = {
       fr: 'Calcul différentiel et intégral I intensif avec révision des notions fondamentales.',
     },
   },
+  MAT1327: {
+    id: 'MAT1327',
+    code: { en: 'MAT 1327', fr: 'MAT 1727' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['F'],
+    title: {
+      en: 'Foundations of Calculus for Life Sciences I',
+      fr: 'Fondements du calcul pour les sciences de la vie I',
+    },
+    description: {
+      en: 'Intensive calculus for life sciences covering functions, derivatives, dynamical models, and integration.',
+      fr: 'Calcul différentiel et intégral intensif pour les sciences de la vie.',
+    },
+  },
+  MAT1330: {
+    id: 'MAT1330',
+    code: { en: 'MAT 1330', fr: 'MAT 1730' },
+    subject: 'MAT',
+    credits: 3,
+    offered: ['F', 'W'],
+    title: {
+      en: 'Calculus for the Life Sciences I',
+      fr: 'Calcul différentiel et intégral pour les sciences de la vie I',
+    },
+    description: {
+      en: 'Discrete-time dynamical systems, limits, derivatives, optimization, and integrals for life sciences.',
+      fr: 'Systèmes dynamiques discrets, limites, dérivées, optimisation et intégrales en sciences de la vie.',
+    },
+  },
   MAT1322: {
     id: 'MAT1322',
     code: { en: 'MAT 1322', fr: 'MAT 1722' },
@@ -206,11 +236,11 @@ const RAW_COURSES = {
     subject: 'PHY',
     credits: 3,
     offered: ['F'],
-    coreqs: ['MAT1320'],
+    coreqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
     hasUnverifiedStanding: true,
     standingNote: {
-      en: 'Requires 4U Physics (otherwise take PHY 1331)',
-      fr: 'Requiert Physique 4U (sinon suivre PHY 1731)',
+      en: 'Requires OAC or 4U Physics (otherwise take PHY 1331)',
+      fr: 'Requiert Physique CPO ou 4U (sinon suivre PHY 1731)',
     },
     title: { en: 'Principles of Physics I', fr: 'Principes de physique I' },
     description: {
@@ -224,7 +254,7 @@ const RAW_COURSES = {
     subject: 'PHY',
     credits: 3,
     offered: ['F'],
-    coreqs: ['MAT1320'],
+    coreqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
     title: { en: 'Principles of Physics I (No 4U)', fr: 'Principes de physique I (sans 4U)' },
     description: {
       en: 'Introductory mechanics equivalent to PHY 1321 for students without 4U Physics.',
@@ -243,7 +273,7 @@ const RAW_COURSES = {
         orUnverified: { en: 'OAC / 4U Physics', fr: 'Physique 4U / CPO' },
       },
     ],
-    coreqs: ['MAT1320'],
+    coreqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
     title: { en: 'Principles of Physics II', fr: 'Principes de physique II' },
     description: {
       en: 'Oscillations, waves, electrostatics, electric circuits, magnetism, and physical optics.',

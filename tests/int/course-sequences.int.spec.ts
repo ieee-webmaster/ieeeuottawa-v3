@@ -145,8 +145,14 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
 
         for (const term of resolved.terms) {
           expect(term.slots.length, `${tag} ${term.id} non-empty`).toBeGreaterThan(0)
-          // BMG+CT Y1W legitimately has 7 published courses (18u: 5 x 3u + MCG 1101 1u + MCG 1102 2u)
-          const maxAllowed = s.base === 'bmg-ct' && term.id === 'y1-w' ? 7 : 6
+          // BMG+CT Y1W and ELG+Management Y3W legitimately have 7 published courses
+          const isPublishedSevenSlotTerm =
+            (s.base === 'bmg-ct' && term.id === 'y1-w') ||
+            (s.base === 'elg' &&
+              s.mods.includes('management') &&
+              !s.mods.includes('computing-tech') &&
+              term.id === 'y3-w')
+          const maxAllowed = isPublishedSevenSlotTerm ? 7 : 6
           expect(
             term.slots.length,
             `${tag} ${term.id} <= ${maxAllowed} courses`,
@@ -183,10 +189,11 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
       ).toBe(false)
     }
 
-    // ELG + Management puts ADM 3313 in Y3F and ADM 2320 in Y3W while preserving elg-his-phi slotId
+    // ELG + Management puts ADM 3313 in Y3F and ADM 2320 & GNG 4170 in Y3W while preserving elg-his-phi slotId
     const elgMgmt = resolveProgram('elg', ['management'], 'T')
     expect(elgMgmt.termIndexByCourse.get('ADM3313')).toBe(4) // y3-f
     expect(elgMgmt.termIndexByCourse.get('ADM2320')).toBe(5) // y3-w
+    expect(elgMgmt.termIndexByCourse.get('GNG4170')).toBe(5) // y3-w
     expect(elgMgmt.trackableKeys.has('elg-his-phi')).toBe(true)
 
     // SEG + Management relocates GNG 1105 without tagging it as addedByModifier
@@ -226,10 +233,13 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
       'prereq',
     )
 
-    // PHY 1322: prereq PHY 1321 or PHY 1331 or OAC/4U Physics + coreq MAT 1320
+    // PHY 1321 / PHY 1331 / PHY 1322: accept all 4 calculus corequisites (MAT 1320/1321/1327/1330); PHY 1321 notes OAC/4U
+    expect(evaluateCourseReadiness('PHY1321', new Set(['MAT1321']))).toBe('check-standing')
+    expect(evaluateCourseReadiness('PHY1331', new Set(['MAT1327']))).toBe('ready')
+    expect(COURSES.PHY1321.standingNote?.en).toMatch(/OAC or 4U/i)
     expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331']))).toBe('coreq-needed')
-    expect(evaluateCourseReadiness('PHY1322', new Set(['MAT1320']))).toBe('check-standing')
-    expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331', 'MAT1320']))).toBe('ready')
+    expect(evaluateCourseReadiness('PHY1322', new Set(['MAT1330']))).toBe('check-standing')
+    expect(evaluateCourseReadiness('PHY1322', new Set(['PHY1331', 'MAT1321']))).toBe('ready')
 
     // PHY 2323: (MAT 2121 | 2122 | 2322) + (PHY 1124 | PHY 1121+1122 | PHY 1321+1322 | PHY 1331 | PHY 1322)
     expect(evaluateCourseReadiness('PHY2323', new Set(['MAT2322', 'PHY1124']))).toBe('ready')
@@ -325,6 +335,12 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
       ?.slots.find((s) => s.kind === 'elective' && s.key === 'elg-t-tech-1')
     expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).toMatch(
       /Technical Elective \(2\), Winter list/i,
+    )
+    expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).toMatch(
+      /CEG 4187 has never been offered/i,
+    )
+    expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).toMatch(
+      /CEG 4396 was last offered in Fall 2020/i,
     )
     expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).not.toMatch(
       /CEG 4158/,
@@ -539,6 +555,8 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     if (!itiCheck) return
     fireEvent.click(itiCheck)
     expect(itiCheck.getAttribute('aria-checked')).toBe('true')
+    // Visible warning notice explains failed save is temporary
+    expect(screen.getByText(/Progress could not be saved/i)).toBeTruthy()
 
     // Dispatching an unrelated storage event (sessionStorage or null key) must NOT discard in-memory fallback progress
     window.dispatchEvent(
@@ -560,22 +578,45 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     rawFromTabB.seg = [...(rawFromTabB.seg ?? []), 'PHY1321']
     window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(rawFromTabB))
 
-    // Next write in Tab A (SEG) recovers storage and MUST preserve Tab B's CEG + SEG PHY1321 AND Tab A's pending ITI 1120
+    // Next write in Tab A (SEG) recovers storage, clears save-failure notice, and preserves Tab B + Tab A edits
     const engCheck = screen.getAllByRole('checkbox', { name: /Mark ENG 1112 completed/i })[0]
     expect(engCheck).toBeDefined()
     if (!engCheck) return
     fireEvent.click(engCheck)
+    expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
     const recovered = readStoredProgress()
     expect(recovered.seg).toContain('ITI1120')
     expect(recovered.seg).toContain('ENG1112')
     expect(recovered.seg).toContain('PHY1321')
     expect(recovered.ceg).toContain('CEG2136')
 
-    // Verify read+write throw also continues working cleanly
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    // Cross-tab substitute exclusivity: Tab A fails write on CEG PHY 1124 card checkbox while Tab B saves PHY 1331
+    fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
+    const cegFailSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError')
     })
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    const cegPhy1124 = screen.getAllByRole('checkbox', { name: /Mark PHY 1124 completed/i })[0]
+    expect(cegPhy1124).toBeDefined()
+    if (!cegPhy1124) return
+    fireEvent.click(cegPhy1124)
+    cegFailSpy.mockRestore()
+    const tabBCeg = readStoredProgress()
+    tabBCeg.ceg = [...(tabBCeg.ceg ?? []), 'PHY1331']
+    window.localStorage.setItem('ieee-uottawa:completed-courses:v2', JSON.stringify(tabBCeg))
+    const cegMat1320 = screen.getAllByRole('checkbox', { name: /Mark MAT 1320 completed/i })[0]
+    expect(cegMat1320).toBeDefined()
+    if (!cegMat1320) return
+    fireEvent.click(cegMat1320)
+    const recoveredCeg = readStoredProgress().ceg ?? []
+    expect(recoveredCeg).toContain('PHY1124')
+    expect(recoveredCeg).not.toContain('PHY1331')
+    expect(recoveredCeg).toContain('MAT1320')
+
+    // Verify read+write throw also continues working cleanly, then recover storage before ending test
+    const failSet = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    const failGet = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError')
     })
     const gngCheck = screen.getAllByRole('checkbox', { name: /Mark GNG 1105 completed/i })[0]
@@ -583,6 +624,10 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     if (!gngCheck) return
     fireEvent.click(gngCheck)
     expect(gngCheck.getAttribute('aria-checked')).toBe('true')
+    failSet.mockRestore()
+    failGet.mockRestore()
+    fireEvent.click(screen.getByRole('button', { name: /Reset completed courses/i }))
+    expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
   })
 
   it('supports compact choice search (EVS1101), reverse corequisites, substitute details, elective inspector, and French A/H/É codes', () => {
@@ -591,7 +636,7 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     // Compact search for choice code EVS1101 finds the PHY 2390 / EVS 1101 slot
     const enSearch = screen.getByRole('textbox', { name: /Search courses/i })
     fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
-    expect(screen.getByRole('status').textContent).toMatch(/1 match/i)
+    expect(screen.getByText(/1 match/i)).toBeTruthy()
 
     // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 under "Required as corequisite by"
     fireEvent.change(enSearch, { target: { value: '' } })
@@ -605,9 +650,9 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
 
     // Selecting PHY 1331 equivalent hides PHY 1321's 4U standing warning
     fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1321' }))
-    expect(within(inspector).getByText(/Requires 4U Physics/i)).toBeTruthy()
+    expect(within(inspector).getByText(/Requires OAC or 4U Physics/i)).toBeTruthy()
     fireEvent.click(within(inspector).getByRole('button', { name: 'PHY 1331' }))
-    expect(within(inspector).queryByText(/Requires 4U Physics/i)).toBeNull()
+    expect(within(inspector).queryByText(/Requires OAC or 4U Physics/i)).toBeNull()
 
     // Recording PHY 1331 through PHY 2323's prerequisite token enforces substitute exclusivity against PHY 1124
     fireEvent.click(screen.getByRole('button', { name: 'CEG' }))
@@ -636,11 +681,36 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     expect(cegStored.ceg).toContain('PHY1331')
     expect(cegStored.ceg).not.toContain('PHY1124')
 
-    // Compact search matches course codes listed in elective notes (CEG4158 in ELG+CT Telecoms)
+    // Opening MAT 1320 in CEG now displays active substitute PHY 1331 under "Required as corequisite by"
+    const cegMat1320Btn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('MAT 1320'))
+    expect(cegMat1320Btn).toBeDefined()
+    if (!cegMat1320Btn) return
+    fireEvent.click(cegMat1320Btn)
+    const cegMatInspector = screen.getByRole('complementary', { name: /Course details/i })
+    expect(within(cegMatInspector).getByRole('button', { name: 'PHY 1331' })).toBeTruthy()
+    expect(within(cegMatInspector).queryByRole('button', { name: 'PHY 1124' })).toBeNull()
+
+    // Recording MAT 1321 in PHY 1124 inspector updates the polite live region
+    fireEvent.click(screen.getByRole('button', { name: /Reset completed courses for CEG/i }))
+    const phy1124Btn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('PHY 1124'))
+    expect(phy1124Btn).toBeDefined()
+    if (!phy1124Btn) return
+    fireEvent.click(phy1124Btn)
+    const phy1124Inspector = screen.getByRole('complementary', { name: /Course details/i })
+    fireEvent.click(within(phy1124Inspector).getByRole('button', { name: /Record MAT 1321/i }))
+    expect(within(phy1124Inspector).getByRole('status').textContent).toMatch(/Requirement met:/i)
+
+    // Compact search matches eligible courses in elective notes (CEG4158) but NOT excluded courses (CEG4186 in Telecoms)
     fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
+    fireEvent.change(enSearch, { target: { value: 'CEG4186' } })
+    expect(screen.getByText(/No matches/i)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /\+ Computing Technology/i }))
     fireEvent.change(enSearch, { target: { value: 'CEG4158' } })
-    expect(screen.getByRole('status').textContent).toMatch(/1 match/i)
+    expect(screen.getByText(/1 match/i)).toBeTruthy()
     fireEvent.change(enSearch, { target: { value: '' } })
 
     // Ticking ECO/GNG checkbox in CHG+CT does NOT invent ECO 1192; explicit selection in inspector records ECO 1192

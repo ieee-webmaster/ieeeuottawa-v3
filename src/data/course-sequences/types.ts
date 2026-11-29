@@ -92,6 +92,8 @@ export interface ElectiveSlotDef<TId extends string = string> {
   readonly note?: LocalizedText
   /** Optional choice options shown in detail (e.g. PHY 2390 / EVS 1101 or HIS 2129 / PHI 2394). */
   readonly choiceCodes?: readonly LocalizedText[]
+  /** Structured eligible course codes indexed for search without matching exclusion prose in notes. */
+  readonly eligibleCodes?: readonly LocalizedText[]
   /** Trackable course IDs for choice slots referenced as prerequisites elsewhere (e.g. ECO1192 / GNG2101). */
   readonly choiceCourseIds?: readonly TId[]
 }

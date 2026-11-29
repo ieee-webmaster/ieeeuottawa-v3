@@ -24,11 +24,18 @@ import type {
   TermDef,
 } from './types'
 
-const DEFAULT_SLOT_SUBSTITUTES: Partial<Record<CourseId, readonly CourseId[]>> = {
+export const DEFAULT_SLOT_SUBSTITUTES: Partial<Record<CourseId, readonly CourseId[]>> = {
   PHY1124: ['PHY1331'],
   PHY1321: ['PHY1331'],
   CHM1311: ['CHM1301'],
 }
+
+/** Mutually exclusive primary/substitute slot groups enforced across all storage mutations and merges. */
+export const SLOT_SUBSTITUTE_GROUPS: ReadonlyArray<readonly CourseId[]> = [
+  ['PHY1124', 'PHY1331'],
+  ['PHY1321', 'PHY1331'],
+  ['CHM1311', 'CHM1301'],
+]
 
 const DEFAULT_ELECTIVE_NOTES: Partial<Record<ElectiveKind, LocalizedText>> = {
   COMPLEMENTARY: {
@@ -145,15 +152,25 @@ const elgTech = (
     notesFr.push('CEG 4586 ne peut être combiné avec ELG 4579.')
   }
   if (listNum === 1) {
-    notesEn.push('CEG 4316 and ELG 4121 have limited or infrequent offerings; check the timetable.')
-    notesFr.push('CEG 4716 et ELG 4521 sont offerts de façon limitée ; vérifier l’horaire.')
+    notesEn.push('CEG 4316 and ELG 4121 availability varies by term; check the timetable.')
+    notesFr.push(
+      'La disponibilité de CEG 4716 et ELG 4521 varie selon le trimestre ; vérifier l’horaire.',
+    )
   } else {
-    notesEn.push('CEG 4187 and ELG 4122 have limited or infrequent offerings; check the timetable.')
-    notesFr.push('CEG 4587 et ELG 4522 sont offerts de façon limitée ; vérifier l’horaire.')
+    notesEn.push(
+      'CEG 4187 has never been offered; CEG 4396 was last offered in Fall 2020. ELG 4122 availability varies by term.',
+    )
+    notesFr.push(
+      'CEG 4587 n’a jamais été offert ; CEG 4796 a été offert pour la dernière fois à l’automne 2020. La disponibilité de ELG 4522 varie selon le trimestre.',
+    )
   }
 
   const suffixEn = notesEn.length > 0 ? ` ${notesEn.join(' ')}` : ''
   const suffixFr = notesFr.length > 0 ? ` ${notesFr.join(' ')}` : ''
+  const eligibleCodes: readonly LocalizedText[] = eligible.map((item) => ({
+    en: item.en,
+    fr: item.fr,
+  }))
 
   return el(
     slotId,
@@ -168,8 +185,15 @@ const elgTech = (
       en: `Technical Elective (${listNum}), ${termEn} list (${totalUnits} units total in Year 4): choose from ${enList}.${suffixEn}`,
       fr: `Cours technique (${listNum}), liste d’${termFr} (${totalUnits} crédits au total en 4e année) : choisir parmi ${frList}.${suffixFr}`,
     },
+    undefined,
+    eligibleCodes,
   )
 }
+
+const SEG_TECH_ELIGIBLE_CODES: readonly LocalizedText[] = [
+  { en: 'CSI 2120', fr: 'CSI 2520' },
+  { en: 'CSI 2372', fr: 'CSI 2772' },
+]
 
 const SEG_TECH_NOTE_6U: LocalizedText = {
   en: '6 units of technical electives chosen from 3000- or 4000-level SEG, CSI, CEG, or ELG courses, or CSI 2120 / CSI 2372.',
@@ -203,6 +227,7 @@ const el = (
   choiceCodes?: readonly LocalizedText[],
   note?: LocalizedText,
   choiceCourseIds?: readonly CourseId[],
+  eligibleCodes?: readonly LocalizedText[],
 ): ElectiveSlotDef<CourseId> => {
   const resolvedNote = note ?? DEFAULT_ELECTIVE_NOTES[electiveKind]
   return {
@@ -212,6 +237,7 @@ const el = (
     label,
     credits,
     ...(choiceCodes ? { choiceCodes } : {}),
+    ...(eligibleCodes ? { eligibleCodes } : {}),
     ...(resolvedNote ? { note: resolvedNote } : {}),
     ...(choiceCourseIds ? { choiceCourseIds } : {}),
   }
@@ -685,7 +711,16 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
           c('SEG3101'),
           c('SEG3102'),
           c('CSI3105'),
-          el('seg-tech-1', 'TECHNICAL', TECH, 3, undefined, SEG_TECH_NOTE_6U),
+          el(
+            'seg-tech-1',
+            'TECHNICAL',
+            TECH,
+            3,
+            undefined,
+            SEG_TECH_NOTE_6U,
+            undefined,
+            SEG_TECH_ELIGIBLE_CODES,
+          ),
         ],
       },
       {
@@ -708,7 +743,16 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
           c('SEG4105'),
           el('seg-free-2', 'FREE', FREE),
           c('SEG4911'),
-          el('seg-tech-2', 'TECHNICAL', TECH, 3, undefined, SEG_TECH_NOTE_6U),
+          el(
+            'seg-tech-2',
+            'TECHNICAL',
+            TECH,
+            3,
+            undefined,
+            SEG_TECH_NOTE_6U,
+            undefined,
+            SEG_TECH_ELIGIBLE_CODES,
+          ),
           el('seg-free-3', 'FREE', FREE),
         ],
       },
@@ -1757,7 +1801,16 @@ export function resolveProgram(
         workingTerms,
         'y4-f',
         'seg-tech-1',
-        el('seg-tech-1', 'TECHNICAL', TECH, 3, undefined, SEG_TECH_NOTE_3U),
+        el(
+          'seg-tech-1',
+          'TECHNICAL',
+          TECH,
+          3,
+          undefined,
+          SEG_TECH_NOTE_3U,
+          undefined,
+          SEG_TECH_ELIGIBLE_CODES,
+        ),
       )
       replaceSlot(workingTerms, 'y4-w', 'seg-free-1', c('ADM1340'), 'management')
       replaceSlot(workingTerms, 'y5-f', 'seg-tech-2', c('ADM2320'), 'management')
@@ -1795,7 +1848,7 @@ export function resolveProgram(
       )
     }
 
-    // ELG + Management Option (135u, balanced <= 6 courses/term; ADM 3313 in Y3F, ADM 2320 in Y3W, GNG 4170 in Y4W)
+    // ELG + Management Option (135u; official faculty table places ADM 3313 in Y3F, ADM 2320 & GNG 4170 in Y3W)
     if (baseId === 'elg' && hasMod('management')) {
       moveSlot(workingTerms, 'y2-f', 'y2-w', 'elg-his-phi')
       addSlot(workingTerms, 'y2-f', c('ADM1100'), 'management')
@@ -1805,10 +1858,10 @@ export function resolveProgram(
       addSlot(workingTerms, 'y3-w', c('ADM2320'), 'management')
       addSlot(
         workingTerms,
-        'y4-w',
+        'y3-w',
         c('GNG4170', {
-          en: 'Suggested Year 4 Winter placement to keep <= 6 courses/term (English faculty table lists Year 3 Winter)',
-          fr: 'Placé en An 4 Hiver pour limiter à 6 cours/trimestre (la séquence anglophone le place en An 3 Hiver)',
+          en: 'Published in Year 3 Winter (21 units); may optionally be taken in Year 4 Winter to balance term load',
+          fr: 'Placé en 3e année Hiver dans la séquence officielle (21 crédits) ; peut être suivi en 4e année Hiver pour équilibrer la charge',
         }),
         'management',
       )

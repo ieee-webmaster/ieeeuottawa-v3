@@ -24,6 +24,7 @@ import {
   PROGRAM_ORDER,
   resolveEffectiveEdges,
   resolveProgram,
+  SLOT_SUBSTITUTE_GROUPS,
 } from '@/data/course-sequences/programs'
 import type {
   ElgStreamId,
@@ -64,6 +65,33 @@ let cachedMergedPersisted = ''
 let cachedMergedVersion = -1
 let cachedMergedResult = EMPTY_STORAGE_SNAPSHOT
 
+const EXCLUSIVE_SIBLINGS_BY_KEY = new Map<string, string[]>()
+for (const group of SLOT_SUBSTITUTE_GROUPS) {
+  for (const id of group) {
+    const existing = EXCLUSIVE_SIBLINGS_BY_KEY.get(id) ?? []
+    for (const other of group) {
+      if (other !== id && !existing.includes(other)) existing.push(other)
+    }
+    EXCLUSIVE_SIBLINGS_BY_KEY.set(id, existing)
+  }
+}
+
+/** Ensures no mutually exclusive substitute pair (e.g. PHY1124 & PHY1331) coexists in a completion list. */
+function normalizeExclusiveList(list: readonly string[]): string[] {
+  const result: string[] = []
+  for (const key of list) {
+    const siblings = EXCLUSIVE_SIBLINGS_BY_KEY.get(key)
+    if (siblings) {
+      for (const sib of siblings) {
+        const idx = result.indexOf(sib)
+        if (idx !== -1) result.splice(idx, 1)
+      }
+    }
+    if (!result.includes(key)) result.push(key)
+  }
+  return result
+}
+
 function readPersistedStorageRaw(): string | null {
   try {
     return window.localStorage.getItem(STORAGE_KEY) ?? EMPTY_STORAGE_SNAPSHOT
@@ -78,8 +106,14 @@ function applyDeltaToList(
 ): string[] {
   const next = delta.reset ? new Set<string>() : new Set<string>(baseList ?? [])
   for (const key of delta.removed) next.delete(key)
-  for (const key of delta.added) next.add(key)
-  return Array.from(next)
+  for (const key of delta.added) {
+    const siblings = EXCLUSIVE_SIBLINGS_BY_KEY.get(key)
+    if (siblings) {
+      for (const sib of siblings) next.delete(sib)
+    }
+    next.add(key)
+  }
+  return normalizeExclusiveList(Array.from(next))
 }
 
 function accumulateDelta(
@@ -105,6 +139,13 @@ function accumulateDelta(
   }
   for (const key of mutation.add ?? []) {
     next.removed.delete(key)
+    const siblings = EXCLUSIVE_SIBLINGS_BY_KEY.get(key)
+    if (siblings) {
+      for (const sib of siblings) {
+        next.added.delete(sib)
+        if (!next.reset) next.removed.add(sib)
+      }
+    }
     next.added.add(key)
   }
   return next
@@ -159,6 +200,14 @@ function getServerCompletedSnapshot(): string {
   return EMPTY_STORAGE_SNAPSHOT
 }
 
+function getStorageWriteFailedSnapshot(): boolean {
+  return storageWriteFailed
+}
+
+function getServerStorageWriteFailedSnapshot(): boolean {
+  return false
+}
+
 function parseProgressRecord(raw: string): PerProgramProgress {
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -168,7 +217,7 @@ function parseProgressRecord(raw: string): PerProgramProgress {
     for (const progId of PROGRAM_ORDER) {
       const val = entries.get(progId)
       if (Array.isArray(val)) {
-        out[progId] = val.filter((v): v is string => typeof v === 'string')
+        out[progId] = normalizeExclusiveList(val.filter((v): v is string => typeof v === 'string'))
       }
     }
     return out
@@ -282,6 +331,11 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
     getCompletedStorageSnapshot,
     getServerCompletedSnapshot,
   )
+  const isStorageWriteFailed = useSyncExternalStore(
+    subscribeCompletedStorage,
+    getStorageWriteFailedSnapshot,
+    getServerStorageWriteFailedSnapshot,
+  )
 
   const completed = useMemo(() => {
     const record = parseProgressRecord(progressRaw)
@@ -291,6 +345,7 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
   const graphRef = useRef<HTMLDivElement | null>(null)
   const graphContentRef = useRef<HTMLDivElement | null>(null)
   const backgroundWrapperRef = useRef<HTMLDivElement | null>(null)
+  const desktopInspectorRef = useRef<HTMLDivElement | null>(null)
   const mobileDialogRef = useRef<HTMLDialogElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const desktopSlotRefs = useRef<
@@ -571,6 +626,9 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             toRemove.push(...slot.elective.choiceCourseIds)
           }
         } else if (!isSlotCompleted(slot)) {
+          if (slot.kind === 'course' && slot.substitutes) {
+            toRemove.push(...slot.substitutes)
+          }
           toAdd.push(slot.key)
         }
       }
@@ -675,20 +733,31 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 ch.fr.replace(/\s+/g, ''),
               ])
             : []
-          const noteTokens = slot.elective.note
-            ? [
-                slot.elective.note.en,
-                slot.elective.note.fr,
-                slot.elective.note.en.replace(/\s+/g, ''),
-                slot.elective.note.fr.replace(/\s+/g, ''),
-              ]
+          const eligibleTokens = slot.elective.eligibleCodes
+            ? slot.elective.eligibleCodes.flatMap((code) => [
+                code.en,
+                code.fr,
+                code.en.replace(/\s+/g, ''),
+                code.fr.replace(/\s+/g, ''),
+              ])
             : []
+          // When structured eligibleCodes are defined, index them directly rather than exclusion prose in notes
+          const noteTokens =
+            !slot.elective.eligibleCodes && slot.elective.note
+              ? [
+                  slot.elective.note.en,
+                  slot.elective.note.fr,
+                  slot.elective.note.en.replace(/\s+/g, ''),
+                  slot.elective.note.fr.replace(/\s+/g, ''),
+                ]
+              : []
           const haystack = [
             slot.elective.label.en,
             slot.elective.label.fr,
             slot.elective.label.en.replace(/\s+/g, ''),
             slot.elective.label.fr.replace(/\s+/g, ''),
             ...choices,
+            ...eligibleTokens,
             ...noteTokens,
           ]
             .join(' ')
@@ -1184,10 +1253,39 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>
+
+          {isStorageWriteFailed && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-2.5 rounded-lg border border-foreground/30 bg-muted/60 px-3 py-1.5 font-mono text-[11px] text-foreground"
+            >
+              {t('storageSaveFailed')}
+            </p>
+          )}
         </header>
 
         {/* ─── Desktop Top-to-Bottom SVG Dependency Graph (>= 1024px, Isolated z-0 Below Inspector) ─ */}
         <div
+          onFocusCapture={(e) => {
+            if (isNarrowViewport || !isInspectorOpen) return
+            const target = e.target
+            const inspectorEl = desktopInspectorRef.current
+            if (!(target instanceof HTMLElement) || !inspectorEl) return
+            const targetRect = target.getBoundingClientRect()
+            const inspectorRect = inspectorEl.getBoundingClientRect()
+            if (targetRect.bottom > inspectorRect.top - 16) {
+              window.scrollBy?.({
+                top: targetRect.bottom - (inspectorRect.top - 24),
+                behavior: 'instant',
+              })
+            } else if (targetRect.top < 92) {
+              window.scrollBy?.({
+                top: targetRect.top - 96,
+                behavior: 'instant',
+              })
+            }
+          }}
           onClick={(e) => {
             if (e.target instanceof Element && !e.target.closest('button, [data-course-card]')) {
               if (isInspectorOpen) closeInspector()
@@ -1650,7 +1748,10 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
 
       {/* ─── Desktop Non-Occluding Bottom Inspector (z-20, Above z-0 Graph & Below Header z-40) ─ */}
       {!isNarrowViewport && ((selectedCourse && selectedFocus) || selectedElectiveSlot) && (
-        <div className="fixed inset-x-6 bottom-4 z-20 mx-auto max-h-[250px] max-w-5xl">
+        <div
+          ref={desktopInspectorRef}
+          className="fixed inset-x-6 bottom-4 z-20 mx-auto max-h-[250px] max-w-5xl"
+        >
           <div className="flex max-h-[250px] flex-col overflow-hidden rounded-lg border border-border bg-background shadow-2xl">
             {selectedCourse && selectedFocus ? (
               <CourseInspector
@@ -2018,8 +2119,11 @@ const SequenceSlotCard: React.FC<SequenceSlotCardProps> = ({
               : t('markCourse', { code: localizedCode })
           }
           onClick={() => {
-            if (activeSubstituteId && slot.substitutes) {
-              onToggleSlotVariant(courseId, activeSubstituteId, [courseId, ...slot.substitutes])
+            if (slot.substitutes?.length) {
+              onToggleSlotVariant(courseId, activeSubstituteId ?? courseId, [
+                courseId,
+                ...slot.substitutes,
+              ])
             } else {
               onToggleComplete(courseId)
             }
