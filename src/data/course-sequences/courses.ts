@@ -170,7 +170,13 @@ const RAW_COURSES = {
     subject: 'MAT',
     credits: 3,
     offered: ['F', 'W', 'S'],
-    prereqs: [{ oneOf: ['MAT1322', 'MAT1325', 'MAT1332'] }, 'MAT1341'],
+    prereqs: [
+      { oneOf: ['MAT1322', 'MAT1325', 'MAT1332'] },
+      {
+        oneOf: ['MAT1341'],
+        orUnverified: { en: 'CEGEP linear algebra', fr: 'Algèbre linéaire du cégep' },
+      },
+    ],
     title: { en: 'Calculus III for Engineers', fr: 'Calcul III pour ingénieurs' },
     description: {
       en: 'Multivariable calculus: partial derivatives, gradients, multiple integrals, and vector theorems.',
