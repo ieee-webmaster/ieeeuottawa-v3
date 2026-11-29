@@ -205,8 +205,8 @@ const RAW_COURSES = {
     },
     title: { en: 'Principles of Chemistry', fr: 'Principes de chimie' },
     description: {
-      en: 'Stoichiometry, chemical bonding, thermodynamics, kinetics, equilibrium, and electrochemistry.',
-      fr: 'Stœchiométrie, liaisons chimiques, thermodynamique, cinétique, équilibre et électrochimie.',
+      en: 'Atoms, chemical bonding, stoichiometry, solutions and redox reactions, gas laws, thermochemistry, kinetics, and acid-base equilibria.',
+      fr: 'Atomes, liaisons chimiques, stœchiométrie, solutions et réactions redox, lois des gaz, thermochimie, cinétique et équilibres acide-base.',
     },
   },
   PHY1124: {
@@ -244,8 +244,8 @@ const RAW_COURSES = {
     },
     title: { en: 'Principles of Physics I', fr: 'Principes de physique I' },
     description: {
-      en: 'Kinematics, Newtonian dynamics, work and energy, momentum, rotation, and gravitation.',
-      fr: 'Cinématique, dynamique newtonienne, travail et énergie, quantité de mouvement et gravitation.',
+      en: 'Kinematics, particle dynamics, work and energy, momentum, rotational motion, heat and thermodynamics, and fluid mechanics.',
+      fr: 'Cinématique, dynamique des particules, travail et énergie, quantité de mouvement, rotation, chaleur, thermodynamique et mécanique des fluides.',
     },
   },
   PHY1331: {
@@ -276,8 +276,8 @@ const RAW_COURSES = {
     coreqs: [{ oneOf: ['MAT1320', 'MAT1321', 'MAT1327', 'MAT1330'] }],
     title: { en: 'Principles of Physics II', fr: 'Principes de physique II' },
     description: {
-      en: 'Oscillations, waves, electrostatics, electric circuits, magnetism, and physical optics.',
-      fr: 'Oscillations, ondes, électrostatique, circuits électriques, magnétisme et optique physique.',
+      en: 'Electric field and potential, capacitance, DC circuits, harmonic motion and waves, optics, and introductory modern physics.',
+      fr: 'Champ et potentiel électriques, capacité, circuits à courant continu, mouvement harmonique, ondes, optique et introduction à la physique moderne.',
     },
   },
   PHY2323: {

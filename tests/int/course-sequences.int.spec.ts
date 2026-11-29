@@ -656,8 +656,13 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
       fireEvent.change(enSearch, { target: { value: 'EVS1101' } })
       expect(screen.getByText(/1 match/i)).toBeTruthy()
 
+      // Activating Clear search clears the query and returns focus to the search input
+      const clearSearchBtn = screen.getByRole('button', { name: /Clear search/i })
+      clearSearchBtn.focus()
+      fireEvent.click(clearSearchBtn)
+      expect(document.activeElement).toBe(enSearch)
+
       // Clicking MAT 1320 in SEG shows reverse corequisite PHY 1321 under "Required as corequisite by"
-      fireEvent.change(enSearch, { target: { value: '' } })
       const matBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('MAT 1320'))
       expect(matBtn).toBeDefined()
       if (!matBtn) return

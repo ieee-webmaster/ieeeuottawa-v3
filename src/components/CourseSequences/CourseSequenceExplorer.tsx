@@ -1174,7 +1174,10 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      setSearchQuery('')
+                      searchInputRef.current?.focus()
+                    }}
                     aria-label={t('clearSearch')}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
@@ -1203,7 +1206,10 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 {hasAnyProgress && (
                   <button
                     type="button"
-                    onClick={resetCurrentProgramProgress}
+                    onClick={() => {
+                      resetCurrentProgramProgress()
+                      searchInputRef.current?.focus()
+                    }}
                     title={t('resetProgress')}
                     aria-label={t('resetAriaLabel', { program: program.base.shortCode })}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
