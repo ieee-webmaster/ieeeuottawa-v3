@@ -314,6 +314,10 @@ const HIS_PHI_CHOICES: readonly LocalizedText[] = [
   { en: 'HIS 2129', fr: 'HIS 2529' },
   { en: 'PHI 2394', fr: 'PHI 2794' },
 ]
+const HIS_PHI_NOTE: LocalizedText = {
+  en: 'Choose one of HIS 2129 or PHI 2394 and take it in Fall or Winter depending on course availability.',
+  fr: 'Choisir un cours parmi HIS 2529 ou PHI 2794 et le suivre à l’automne ou à l’hiver selon la disponibilité du cours.',
+}
 const PHY_EVS_LABEL: LocalizedText = { en: 'PHY 2390 or EVS 1101', fr: 'PHY 2790 ou EVS 1501' }
 const PHY_EVS_CHOICES: readonly LocalizedText[] = [
   { en: 'PHY 2390', fr: 'PHY 2790' },
@@ -813,7 +817,7 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
           c('CEG3155'),
           c('CEG3136'),
           c('GNG2101'),
-          el('ceg-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES),
+          el('ceg-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES, HIS_PHI_NOTE),
         ],
       },
       {
@@ -890,7 +894,7 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
           c('ELG2138'),
           c('CEG2136'),
           c('GNG2101'),
-          el('elg-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES),
+          el('elg-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES, HIS_PHI_NOTE),
         ],
       },
       {
@@ -1224,10 +1228,7 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
         slots: [
           c('CHG3337'),
           c('CHG4116'),
-          el('chg-ct-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES, {
-            en: 'Fall or Winter',
-            fr: 'Automne ou Hiver',
-          }),
+          el('chg-ct-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES, HIS_PHI_NOTE),
           el('chg-ct-tech-1', 'TECHNICAL', TECH),
           c('CSI2110'),
         ],
@@ -1325,7 +1326,7 @@ export const PROGRAM_BASES: Record<ProgramBaseId, ProgramBase<CourseId>> = {
           c('CVG3140'),
           c('CVG3109'),
           c('CVG3116'),
-          el('cvg-ct-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES),
+          el('cvg-ct-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES, HIS_PHI_NOTE),
         ],
       },
       {
@@ -1730,7 +1731,7 @@ function buildElgCompTechTerms(
         ctCourse(c('CSI2372')),
         ctCourse(c('CSI3120')),
         ctCourse(el('elg-ct-csi-3000', 'COMPUTING', CSI_3000)),
-        baseCourse(el('elg-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES)),
+        baseCourse(el('elg-his-phi', 'CHOICE', HIS_PHI_LABEL, 3, HIS_PHI_CHOICES, HIS_PHI_NOTE)),
         ...(withManagement
           ? [mgmtCourse(c('ADM1340'))]
           : [ctCourse(el('elg-ct-comp-1', 'COMPLEMENTARY', COMP))]),
