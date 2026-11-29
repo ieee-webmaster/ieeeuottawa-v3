@@ -79,29 +79,29 @@ const DEFAULT_ELECTIVE_NOTES: Partial<Record<ElectiveKind, LocalizedText>> = {
 const ELG_TECH_LIST_1_COURSES: ReadonlyArray<{ id: string; en: string; fr: string }> = [
   { id: 'CEG3185', en: 'CEG 3185', fr: 'CEG 3585' },
   { id: 'CEG4158', en: 'CEG 4158', fr: 'CEG 4558' },
-  { id: 'CEG4188', en: 'CEG 4188', fr: 'CEG 4588' },
-  { id: 'CEG4316', en: 'CEG 4316', fr: 'CEG 4716' },
+  { id: 'CEG4188', en: 'CEG 4188', fr: 'CEG 4188' },
+  { id: 'CEG4316', en: 'CEG 4316', fr: 'CEG 4316' },
   { id: 'ELG4117', en: 'ELG 4117', fr: 'ELG 4517' },
-  { id: 'ELG4121', en: 'ELG 4121', fr: 'ELG 4521' },
+  { id: 'ELG4121', en: 'ELG 4121', fr: 'ELG 4121' },
   { id: 'ELG4125', en: 'ELG 4125', fr: 'ELG 4525' },
   { id: 'ELG4139', en: 'ELG 4139', fr: 'ELG 4539' },
-  { id: 'ELG4156', en: 'ELG 4156', fr: 'ELG 4556' },
+  { id: 'ELG4156', en: 'ELG 4156', fr: 'ELG 4156' },
   { id: 'ELG4176', en: 'ELG 4176', fr: 'ELG 4576' },
   { id: 'ELG4179', en: 'ELG 4179', fr: 'ELG 4579' },
 ]
 
 const ELG_TECH_LIST_2_COURSES: ReadonlyArray<{ id: string; en: string; fr: string }> = [
   { id: 'CEG3185', en: 'CEG 3185', fr: 'CEG 3585' },
-  { id: 'CEG4186', en: 'CEG 4186', fr: 'CEG 4586' },
-  { id: 'CEG4187', en: 'CEG 4187', fr: 'CEG 4587' },
-  { id: 'CEG4190', en: 'CEG 4190', fr: 'CEG 4590' },
-  { id: 'CEG4396', en: 'CEG 4396', fr: 'CEG 4796' },
+  { id: 'CEG4186', en: 'CEG 4186', fr: 'CEG 4186' },
+  { id: 'CEG4187', en: 'CEG 4187', fr: 'CEG 4187' },
+  { id: 'CEG4190', en: 'CEG 4190', fr: 'CEG 4190' },
+  { id: 'CEG4396', en: 'CEG 4396', fr: 'CEG 4396' },
   { id: 'ELG4115', en: 'ELG 4115', fr: 'ELG 4515' },
   { id: 'ELG4118', en: 'ELG 4118', fr: 'ELG 4518' },
-  { id: 'ELG4122', en: 'ELG 4122', fr: 'ELG 4522' },
+  { id: 'ELG4122', en: 'ELG 4122', fr: 'ELG 4122' },
   { id: 'ELG4126', en: 'ELG 4126', fr: 'ELG 4526' },
   { id: 'ELG4137', en: 'ELG 4137', fr: 'ELG 4537' },
-  { id: 'ELG4157', en: 'ELG 4157', fr: 'ELG 4557' },
+  { id: 'ELG4157', en: 'ELG 4157', fr: 'ELG 4157' },
   { id: 'ELG4159', en: 'ELG 4159', fr: 'ELG 4559' },
   { id: 'ELG4177', en: 'ELG 4177', fr: 'ELG 4577' },
   { id: 'ELG4178', en: 'ELG 4178', fr: 'ELG 4578' },
@@ -146,22 +146,22 @@ const elgTech = (
   const notesFr: string[] = []
   if (listNum === 2 && hasElg4179) {
     notesEn.push('CEG 4186 is excluded because ELG 4179 is compulsory in this stream.')
-    notesFr.push('CEG 4586 est exclu puisque ELG 4579 est obligatoire dans ce volet.')
+    notesFr.push('CEG 4186 est exclu puisque ELG 4579 est obligatoire dans ce volet.')
   } else if (listNum === 2) {
     notesEn.push('CEG 4186 cannot be combined with ELG 4179.')
-    notesFr.push('CEG 4586 ne peut être combiné avec ELG 4579.')
+    notesFr.push('CEG 4186 ne peut être combiné avec ELG 4579.')
   }
   if (listNum === 1) {
     notesEn.push('CEG 4316 and ELG 4121 availability varies by term; check the timetable.')
     notesFr.push(
-      'La disponibilité de CEG 4716 et ELG 4521 varie selon le trimestre ; vérifier l’horaire.',
+      'La disponibilité de CEG 4316 et ELG 4121 varie selon le trimestre ; vérifier l’horaire.',
     )
   } else {
     notesEn.push(
-      'CEG 4187 has never been offered; CEG 4396 was last offered in Fall 2020. ELG 4122 availability varies by term.',
+      'CEG 4187 has never been offered; CEG 4396 has not been offered since 2020 (official sequences list Fall 2020 in English and Winter 2020 in French). ELG 4122 availability varies by term.',
     )
     notesFr.push(
-      'CEG 4587 n’a jamais été offert ; CEG 4796 a été offert pour la dernière fois à l’automne 2020. La disponibilité de ELG 4522 varie selon le trimestre.',
+      'CEG 4187 n’a jamais été offert ; CEG 4396 n’a plus été offert depuis 2020 (les séquences officielles indiquent automne 2020 en anglais et hiver 2020 en français). La disponibilité de ELG 4122 varie selon le trimestre.',
     )
   }
 

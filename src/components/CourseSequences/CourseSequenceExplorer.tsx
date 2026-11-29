@@ -172,10 +172,15 @@ function subscribeCompletedStorage(callback: () => void) {
     if (e.key !== null && e.key !== STORAGE_KEY) return
     callback()
   }
+  const onFocus = () => {
+    if (storageWriteFailed) retryStoredProgressSave()
+  }
   window.addEventListener('storage', onStorage)
+  window.addEventListener('focus', onFocus)
   return () => {
     storageListeners.delete(callback)
     window.removeEventListener('storage', onStorage)
+    window.removeEventListener('focus', onFocus)
   }
 }
 
@@ -258,6 +263,25 @@ function mutateProgramCompleted(progId: ProgramBaseId, mutation: ProgramProgress
     memoryStorageFallback = serialized
   }
   for (const listener of storageListeners) listener()
+}
+
+function retryStoredProgressSave() {
+  if (!storageWriteFailed) return
+  const persistedRaw = readPersistedStorageRaw()
+  const serialized =
+    persistedRaw !== null
+      ? mergeRecordWithDeltas(persistedRaw, pendingDeltas)
+      : memoryStorageFallback
+  try {
+    window.localStorage.setItem(STORAGE_KEY, serialized)
+    storageWriteFailed = false
+    pendingDeltas.clear()
+    pendingVersion++
+    memoryStorageFallback = serialized
+    for (const listener of storageListeners) listener()
+  } catch {
+    // Storage is still unavailable; keep pending deltas and warning active
+  }
 }
 
 function getDisciplineTopRail(subject: SubjectCode): string {
@@ -1254,14 +1278,20 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
             </a>
           </div>
 
-          {isStorageWriteFailed && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="mt-2.5 rounded-lg border border-foreground/30 bg-muted/60 px-3 py-1.5 font-mono text-[11px] text-foreground"
+          {isStorageWriteFailed && !isInspectorOpen && (
+            <div
+              role="alert"
+              className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-foreground/30 bg-muted/60 px-3 py-1.5 font-mono text-[11px] text-foreground"
             >
-              {t('storageSaveFailed')}
-            </p>
+              <span>{t('storageSaveFailed')}</span>
+              <button
+                type="button"
+                onClick={retryStoredProgressSave}
+                className="shrink-0 rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t('retrySave')}
+              </button>
+            </div>
           )}
         </header>
 
@@ -1764,6 +1794,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 completed={completed}
                 completedUnits={completedCreditsInProgram}
                 isModal={false}
+                storageWriteFailed={isStorageWriteFailed}
+                onRetrySave={retryStoredProgressSave}
                 onToggleComplete={toggleComplete}
                 onToggleSlotVariant={toggleSlotVariant}
                 onSelectCourse={jumpToCourse}
@@ -1777,6 +1809,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 sourceUrl={program.base.sourceUrl[locale]}
                 completed={completed}
                 isModal={false}
+                storageWriteFailed={isStorageWriteFailed}
+                onRetrySave={retryStoredProgressSave}
                 onToggleElectiveComplete={toggleElectiveComplete}
                 onSelectChoiceCourse={selectChoiceCourse}
                 onClose={closeInspector}
@@ -1812,6 +1846,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 completed={completed}
                 completedUnits={completedCreditsInProgram}
                 isModal
+                storageWriteFailed={isStorageWriteFailed}
+                onRetrySave={retryStoredProgressSave}
                 onToggleComplete={toggleComplete}
                 onToggleSlotVariant={toggleSlotVariant}
                 onSelectCourse={jumpToCourse}
@@ -1825,6 +1861,8 @@ export const CourseSequenceExplorer: React.FC<CourseSequenceExplorerProps> = ({ 
                 sourceUrl={program.base.sourceUrl[locale]}
                 completed={completed}
                 isModal
+                storageWriteFailed={isStorageWriteFailed}
+                onRetrySave={retryStoredProgressSave}
                 onToggleElectiveComplete={toggleElectiveComplete}
                 onSelectChoiceCourse={selectChoiceCourse}
                 onClose={closeInspector}

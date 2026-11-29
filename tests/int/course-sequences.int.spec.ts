@@ -340,7 +340,7 @@ describe('course catalog & official 2025-2026 uOttawa sequences', () => {
       /CEG 4187 has never been offered/i,
     )
     expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).toMatch(
-      /CEG 4396 was last offered in Fall 2020/i,
+      /CEG 4396 has not been offered since 2020/i,
     )
     expect(elgTWinterTech?.kind === 'elective' && elgTWinterTech.elective.note?.en).not.toMatch(
       /CEG 4158/,
@@ -626,6 +626,10 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     expect(gngCheck.getAttribute('aria-checked')).toBe('true')
     failSet.mockRestore()
     failGet.mockRestore()
+    // Clicking Retry save recovers pending progress and clears the alert immediately without another edit
+    fireEvent.click(screen.getByRole('button', { name: /Retry save/i }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(readStoredProgress().ceg).toContain('GNG1105')
     fireEvent.click(screen.getByRole('button', { name: /Reset completed courses/i }))
     expect(screen.queryByText(/Progress could not be saved/i)).toBeNull()
   })
@@ -703,6 +707,9 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     const phy1124Inspector = screen.getByRole('complementary', { name: /Course details/i })
     fireEvent.click(within(phy1124Inspector).getByRole('button', { name: /Record MAT 1321/i }))
     expect(within(phy1124Inspector).getByRole('status').textContent).toMatch(/Requirement met:/i)
+    // Switching to another course clears the previous course's stale status from the live region
+    fireEvent.click(within(phy1124Inspector).getByRole('button', { name: 'MAT 1320' }))
+    expect(within(phy1124Inspector).getByRole('status').textContent).toBe('')
 
     // Compact search matches eligible courses in elective notes (CEG4158) but NOT excluded courses (CEG4186 in Telecoms)
     fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
@@ -750,5 +757,19 @@ describe('CourseSequenceExplorer UI, storage isolation & accessibility', () => {
     fireEvent.click(fraBtn)
     const frInspector = screen.getByRole('complementary', { name: /Détails du cours/i })
     expect(within(frInspector).getByText('A/H/É')).toBeTruthy()
+
+    // French ELG technical elective (2) uses official French sequence codes (ELG 4157, CEG 4396; no non-existent ELG 4557 / CEG 4796)
+    fireEvent.click(screen.getByRole('button', { name: 'ELG' }))
+    const frTech2Btn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('Cours technique (2)'))
+    expect(frTech2Btn).toBeDefined()
+    if (!frTech2Btn) return
+    fireEvent.click(frTech2Btn)
+    const frElInspector = screen.getByRole('complementary', { name: /Détails du cours au choix/i })
+    expect(frElInspector.textContent).toContain('ELG 4157')
+    expect(frElInspector.textContent).toContain('CEG 4396')
+    expect(frElInspector.textContent).not.toContain('ELG 4557')
+    expect(frElInspector.textContent).not.toContain('CEG 4796')
   })
 })

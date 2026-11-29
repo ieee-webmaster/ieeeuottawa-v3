@@ -43,8 +43,8 @@ const RAW_COURSES = {
     credits: 3,
     offered: ['F'],
     title: {
-      en: 'Foundations of Calculus for Life Sciences I',
-      fr: 'Fondements du calcul pour les sciences de la vie I',
+      en: 'Foundations of Calculus for the Life Sciences I',
+      fr: 'Fondements de calcul différentiel et intégral pour les sciences de la vie I',
     },
     description: {
       en: 'Intensive calculus for life sciences covering functions, derivatives, dynamical models, and integration.',

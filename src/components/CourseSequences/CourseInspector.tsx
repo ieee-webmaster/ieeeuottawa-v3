@@ -31,6 +31,8 @@ interface CourseInspectorProps {
   completed: ReadonlySet<string>
   completedUnits: number
   isModal: boolean
+  storageWriteFailed?: boolean
+  onRetrySave?: () => void
   onToggleComplete: (courseId: CourseId) => void
   onToggleSlotVariant?: (
     primaryId: CourseId,
@@ -85,6 +87,8 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
   completed,
   completedUnits,
   isModal,
+  storageWriteFailed = false,
+  onRetrySave,
   onToggleComplete,
   onToggleSlotVariant,
   onSelectCourse,
@@ -93,6 +97,9 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
 }) => {
   const t = useTranslations('sequences')
   const containerRef = useRef<HTMLElement | null>(null)
+  const setContainerRef = (el: HTMLElement | null) => {
+    containerRef.current = el
+  }
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
 
   const activeSubstituteId = slotSubstitutes?.find((id) => completed.has(id))
@@ -211,7 +218,9 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
   // Announce requirement / readiness status updates politely when the user toggles a prerequisite inside this inspector
   useEffect(() => {
     const prev = prevAnnouncementStateRef.current
-    if (prev && prev.courseId === course.id && prev.digest !== statusDigest) {
+    if (prev && prev.courseId !== course.id) {
+      setLiveStatusAnnouncement('')
+    } else if (prev && prev.courseId === course.id && prev.digest !== statusDigest) {
       const allReqs = [...(displayedCourse.prereqs ?? []), ...declaredCoreqs]
       const metCount = allReqs.filter((item) => isPrereqItemMet(item, completed)).length
       const reqSummary =
@@ -366,14 +375,8 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
     )
   }
 
-  return (
-    <aside
-      ref={containerRef}
-      role={isModal ? undefined : 'complementary'}
-      aria-label={t('inspectorLabel')}
-      onKeyDown={handleKeyDown}
-      className="flex h-full min-h-0 flex-col bg-background text-foreground"
-    >
+  const content = (
+    <>
       {/* Top Bar */}
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
         <div className="min-w-0">
@@ -381,7 +384,9 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
             <span className="font-semibold text-foreground">{localizedCode}</span>
             <span>{t('unitsLabel', { count: displayedCourse.credits })}</span>
             {displayedCourse.offered && (
-              <span>{displayedCourse.offered.map(formatSeasonShort).join('/')}</span>
+              <span title={t('offeredHint')}>
+                {displayedCourse.offered.map(formatSeasonShort).join('/')}
+              </span>
             )}
             {slotNote && !activeSubstituteId && <span>{slotNote}</span>}
           </div>
@@ -425,6 +430,24 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           </button>
         </div>
       </div>
+
+      {storageWriteFailed && (
+        <div
+          role="alert"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-foreground/25 bg-muted/70 px-4 py-1.5 font-mono text-[11px] text-foreground sm:px-5"
+        >
+          <span>{t('storageSaveFailed')}</span>
+          {onRetrySave && (
+            <button
+              type="button"
+              onClick={onRetrySave}
+              className="shrink-0 rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('retrySave')}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Persistent polite live region announcing requirement & readiness changes */}
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
@@ -561,6 +584,29 @@ export const CourseInspector: React.FC<CourseInspectorProps> = ({
           )}
         </section>
       </div>
+    </>
+  )
+
+  if (isModal) {
+    return (
+      <div
+        ref={setContainerRef}
+        onKeyDown={handleKeyDown}
+        className="flex h-full min-h-0 flex-col bg-background text-foreground"
+      >
+        {content}
+      </div>
+    )
+  }
+
+  return (
+    <aside
+      ref={setContainerRef}
+      aria-label={t('inspectorLabel')}
+      onKeyDown={handleKeyDown}
+      className="flex h-full min-h-0 flex-col bg-background text-foreground"
+    >
+      {content}
     </aside>
   )
 }
@@ -571,6 +617,8 @@ interface ElectiveInspectorProps {
   sourceUrl: string
   completed: ReadonlySet<string>
   isModal: boolean
+  storageWriteFailed?: boolean
+  onRetrySave?: () => void
   onToggleElectiveComplete: (slot: ResolvedElectiveSlot<CourseId>) => void
   onSelectChoiceCourse: (slotKey: string, chosenId: CourseId, allIds: readonly CourseId[]) => void
   onClose: () => void
@@ -582,12 +630,17 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
   sourceUrl,
   completed,
   isModal,
+  storageWriteFailed = false,
+  onRetrySave,
   onToggleElectiveComplete,
   onSelectChoiceCourse,
   onClose,
 }) => {
   const t = useTranslations('sequences')
   const containerRef = useRef<HTMLElement | null>(null)
+  const setContainerRef = (el: HTMLElement | null) => {
+    containerRef.current = el
+  }
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
 
   const { elective } = slot
@@ -603,14 +656,8 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
     trapModalTab(e, isModal, containerRef.current)
   }
 
-  return (
-    <aside
-      ref={containerRef}
-      role={isModal ? undefined : 'complementary'}
-      aria-label={t('electiveDetailsLabel')}
-      onKeyDown={handleKeyDown}
-      className="flex h-full min-h-0 flex-col bg-background text-foreground"
-    >
+  const content = (
+    <>
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-muted-foreground">
@@ -656,6 +703,24 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
           </button>
         </div>
       </div>
+
+      {storageWriteFailed && (
+        <div
+          role="alert"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-foreground/25 bg-muted/70 px-4 py-1.5 font-mono text-[11px] text-foreground sm:px-5"
+        >
+          <span>{t('storageSaveFailed')}</span>
+          {onRetrySave && (
+            <button
+              type="button"
+              onClick={onRetrySave}
+              className="shrink-0 rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('retrySave')}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5 sm:px-5">
         {elective.note && (
@@ -724,6 +789,29 @@ export const ElectiveInspector: React.FC<ElectiveInspectorProps> = ({
           </a>
         </div>
       </div>
+    </>
+  )
+
+  if (isModal) {
+    return (
+      <div
+        ref={setContainerRef}
+        onKeyDown={handleKeyDown}
+        className="flex h-full min-h-0 flex-col bg-background text-foreground"
+      >
+        {content}
+      </div>
+    )
+  }
+
+  return (
+    <aside
+      ref={setContainerRef}
+      aria-label={t('electiveDetailsLabel')}
+      onKeyDown={handleKeyDown}
+      className="flex h-full min-h-0 flex-col bg-background text-foreground"
+    >
+      {content}
     </aside>
   )
 }

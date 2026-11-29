@@ -145,6 +145,8 @@
     "requirementMet": "Requirement met:",
     "requirementNotMet": "Requirement not met:",
     "storageSaveFailed": "Progress could not be saved to browser storage and is temporary until saving succeeds.",
+    "retrySave": "Retry save",
+    "offeredHint": "Typical offering terms (availability varies by year and CO-OP stream; confirm in uoZone)",
     "electiveDetailsLabel": "Elective details",
     "electiveOptionsLabel": "Eligible options",
     "scrollRowHint": "Scroll horizontally to view all 7 courses in this term",

@@ -145,6 +145,8 @@
     "requirementMet": "Exigence remplie :",
     "requirementNotMet": "Exigence non remplie :",
     "storageSaveFailed": "La progression n’a pas pu être enregistrée dans le navigateur et reste temporaire jusqu’à la reprise de la sauvegarde.",
+    "retrySave": "Réessayer",
+    "offeredHint": "Trimestres d’offre habituels (la disponibilité varie selon l’année et le cheminement CO-OP ; vérifier dans uoZone)",
     "electiveDetailsLabel": "Détails du cours au choix",
     "electiveOptionsLabel": "Options admissibles",
     "scrollRowHint": "Faites défiler horizontalement pour voir les 7 cours de ce trimestre",
