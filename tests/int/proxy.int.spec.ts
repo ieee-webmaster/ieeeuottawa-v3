@@ -43,8 +43,6 @@ describe('locale proxy', () => {
     '/_next/image',
     '/_vercel/insights/script.js',
     '/_vercel/insights/view',
-    '/_vercel/insights/event',
-    '/_vercel/insights/session',
     '/next/preview',
     '/pages-sitemap.xml',
     '/favicon.ico',

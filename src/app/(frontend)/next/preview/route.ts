@@ -1,10 +1,10 @@
 import { getPayload } from 'payload'
 
-import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { NextRequest } from 'next/server'
 
 import configPromise from '@payload-config'
+import { setDraftMode } from '../setDraftMode'
 
 export async function GET(req: NextRequest): Promise<Response> {
   const payload = await getPayload({ config: configPromise })
@@ -39,14 +39,12 @@ export async function GET(req: NextRequest): Promise<Response> {
     return new Response('You are not allowed to preview this page', { status: 403 })
   }
 
-  const draft = await draftMode()
-
   if (!user) {
-    draft.disable()
+    await setDraftMode(false)
     return new Response('You are not allowed to preview this page', { status: 403 })
   }
 
-  draft.enable()
+  await setDraftMode(true)
 
   redirect(path)
 }

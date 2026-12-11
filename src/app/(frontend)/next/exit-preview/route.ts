@@ -1,7 +1,6 @@
-import { draftMode } from 'next/headers'
+import { setDraftMode } from '../setDraftMode'
 
 export async function GET(): Promise<Response> {
-  const draft = await draftMode()
-  draft.disable()
+  await setDraftMode(false)
   return new Response('Draft mode is disabled')
 }
