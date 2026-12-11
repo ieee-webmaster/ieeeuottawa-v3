@@ -11,6 +11,7 @@ import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { AdminBar } from '@/components/AdminBar'
 import { HtmlLang } from '@/components/HtmlLang'
+import { WebAnalytics } from '@/components/WebAnalytics'
 import { routing } from '@/i18n/routing'
 import { Providers } from '@/providers'
 import { InitTheme } from '@/providers/Theme/InitTheme'
@@ -74,6 +75,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Footer />
           </Providers>
         </NextIntlClientProvider>
+        {!isEnabled && process.env.WEB_ANALYTICS_ENABLED === 'true' && <WebAnalytics />}
       </body>
     </html>
   )
@@ -81,6 +83,8 @@ export default async function LocaleLayout({ children, params }: Props) {
 
 export const metadata: Metadata = {
   applicationName: SITE_NAME,
+  // Keep query strings out of same-origin analytics request headers too.
+  referrer: 'strict-origin',
   description: SITE_DESCRIPTION,
   metadataBase: new URL(getServerSideURL()),
   openGraph: mergeOpenGraph(),
