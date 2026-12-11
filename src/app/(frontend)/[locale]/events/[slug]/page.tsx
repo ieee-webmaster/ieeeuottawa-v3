@@ -5,6 +5,7 @@ import { LinkButton } from '../_components/LinkButton'
 
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import { SectionShell } from '@/blocks/_shared'
+import { connection } from 'next/server'
 import { draftMode } from 'next/headers'
 import { cache } from 'react'
 import { getTranslations } from 'next-intl/server'
@@ -32,6 +33,8 @@ type Args = {
 }
 
 export default async function EventPage({ params: paramsPromise }: Args) {
+  // Signup and media links depend on the event time, even without a CMS edit.
+  await connection()
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = '' } = await paramsPromise
   const url = `/events/${encodeURIComponent(slug)}`
