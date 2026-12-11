@@ -1,5 +1,6 @@
-import type { ArrayField } from 'payload'
+import type { ArrayField, TextFieldSingleValidation } from 'payload'
 
+import { collectScannableFields } from './endpoints'
 import { link } from '@/fields/link'
 
 const COMPONENT_PATH = '@/plugins/payload-navigation/components'
@@ -17,6 +18,25 @@ const isManualDropdown = (sib: { kind?: unknown; dropdownMode?: unknown }) =>
   sib?.kind === 'dropdown' && sib?.dropdownMode !== 'automatic'
 const isAutoDropdown = (sib: { kind?: unknown; dropdownMode?: unknown }) =>
   sib?.kind === 'dropdown' && sib?.dropdownMode === 'automatic'
+
+const validateNavigationField: TextFieldSingleValidation = (value, { req, siblingData }) => {
+  if (
+    !value ||
+    !('collection' in siblingData) ||
+    typeof siblingData.collection !== 'string' ||
+    !('kind' in siblingData) ||
+    !('dropdownMode' in siblingData) ||
+    !isAutoDropdown(siblingData)
+  )
+    return true
+  const collection = req.payload.config.collections.find(
+    ({ slug }) => slug === siblingData.collection,
+  )
+  return (
+    collectScannableFields(collection?.fields).some((field) => field.name === value) ||
+    'Choose a field from the selected collection.'
+  )
+}
 
 export const buildNavItemsField = ({ allowedCollections }: BuildArgs): ArrayField => {
   const collectionOptions = allowedCollections.map((slug) => ({
@@ -97,6 +117,7 @@ export const buildNavItemsField = ({ allowedCollections }: BuildArgs): ArrayFiel
       {
         name: 'field',
         type: 'text',
+        validate: validateNavigationField,
         admin: {
           description: 'Field whose distinct values become the dropdown entries.',
           condition: (_, sib) => isAutoDropdown(sib) && Boolean(sib?.collection),

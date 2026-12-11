@@ -91,6 +91,28 @@ const eslintConfig = [
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    // Reviewed external integrations: document events, theme, requests and timers.
+    ignores: [
+      'src/Header/Component.client.tsx',
+      'src/Header/Nav/DropdownItem.tsx',
+      'src/providers/Theme/index.tsx',
+      'src/blocks/Form/Component.tsx',
+      'src/hooks/useAdminData.ts',
+      'src/hooks/useTimeout.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Identifier[name=/^use(Effect|LayoutEffect|InsertionEffect)$/]',
+          message:
+            'Derive values during render or handle the interaction directly. Review new external subscriptions and their cleanup before adding an exception.',
+        },
+      ],
+    },
+  },
+  {
     files: ['src/components/SocialIcons.tsx'],
     rules: { '@next/next/no-img-element': 'off' },
   },

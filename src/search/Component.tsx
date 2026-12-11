@@ -2,7 +2,8 @@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SearchIcon, XIcon } from 'lucide-react'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
+import { useTimeout } from '@/hooks/useTimeout'
 import { useRouter } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
 
@@ -25,12 +26,10 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
   const router = useRouter()
   const t = useTranslations('search')
 
-  const timer = useRef<number | undefined>(undefined)
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const { schedule, cancel } = useTimeout()
 
   function updateRoute(nextValue: string) {
-    window.clearTimeout(timer.current)
+    cancel()
     const query = nextValue.trim()
     const current = new URLSearchParams(window.location.search).get('q')?.trim() ?? ''
     if (query === current && draft.requested === query) return
@@ -65,8 +64,7 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
             const input = event.currentTarget
             const text = input.value
             setDraft({ ...draft, text })
-            window.clearTimeout(timer.current)
-            timer.current = window.setTimeout(() => {
+            schedule(() => {
               if (input.isConnected && input.value === text) updateRoute(text)
             }, 200)
           }}
