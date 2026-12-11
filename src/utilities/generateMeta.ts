@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import type { Metadata } from 'next'
 import type { Locale } from '@/i18n/routing'
 
@@ -25,16 +26,16 @@ type MetaDoc = {
 } | null
 
 const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
-  if (image && typeof image === 'object' && 'url' in image) {
+  if (isPopulated(image) && 'url' in image) {
     const ogUrl = image.sizes?.og?.url
     const url = ogUrl || image.url
 
     if (url) {
       return {
         alt: image.alt || DEFAULT_OPEN_GRAPH_IMAGE.alt,
-        height: image.sizes?.og?.height || image.height || DEFAULT_OPEN_GRAPH_IMAGE.height,
+        height: image.sizes?.og?.height ?? image.height ?? DEFAULT_OPEN_GRAPH_IMAGE.height,
         url: getAbsoluteUrl(url),
-        width: image.sizes?.og?.width || image.width || DEFAULT_OPEN_GRAPH_IMAGE.width,
+        width: image.sizes?.og?.width ?? image.width ?? DEFAULT_OPEN_GRAPH_IMAGE.width,
       }
     }
   }

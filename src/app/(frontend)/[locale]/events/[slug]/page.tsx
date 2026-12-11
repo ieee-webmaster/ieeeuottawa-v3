@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import { formatEventLocation } from '@/utilities/formatEventLocation'
 import type { Metadata } from 'next'
 import { Link } from '@/i18n/navigation'
@@ -113,7 +114,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
               </div>
             )}
           </div>
-          {event.heroImage && typeof event.heroImage !== 'number' && (
+          {isPopulated(event.heroImage) && (
             <PayloadMedia
               priority
               resource={event.heroImage}

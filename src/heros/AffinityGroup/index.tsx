@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 
 import type { Page } from '@/payload-types'
@@ -12,7 +13,7 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({ links, media, richTe
     <SectionShell theme="muted">
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <div className="flex flex-col items-start gap-4 md:gap-6">
-          {logo && typeof logo === 'object' && (
+          {isPopulated(logo) && (
             <div className="mb-2">
               <Media
                 resource={logo}
@@ -41,7 +42,7 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({ links, media, richTe
           )}
         </div>
 
-        {media && typeof media === 'object' && (
+        {isPopulated(media) && (
           <div className="relative flex justify-center md:justify-end">
             <Media
               priority

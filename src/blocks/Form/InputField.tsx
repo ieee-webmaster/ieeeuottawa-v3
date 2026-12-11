@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { useFormContext } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -14,7 +15,7 @@ export function InputField({ blockType, name, label, required, width }: Props) {
     required: Boolean(required),
     pattern:
       blockType === 'email'
-        ? { value: /^\S[^\s@]*@\S+$/, message: 'Enter a valid email address' }
+        ? { value: z.regexes.html5Email, message: 'Enter a valid email address' }
         : undefined,
   })
 

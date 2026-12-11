@@ -1,5 +1,3 @@
-import canUseDOM from './canUseDOM'
-
 const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, '')
 
 export const getServerSideURL = () => {
@@ -12,7 +10,7 @@ export const getServerSideURL = () => {
 }
 
 export const getClientSideURL = () => {
-  if (canUseDOM) {
+  if (typeof window !== 'undefined') {
     return window.location.origin
   }
 

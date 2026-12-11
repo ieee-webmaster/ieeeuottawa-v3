@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import type { Locale } from '@/i18n/routing'
 import { formatDateTime } from '@/utilities/formatDateTime'
 import React from 'react'
@@ -57,7 +58,7 @@ export const PostHero: React.FC<{
         ) : null}
       </div>
 
-      {heroImage && typeof heroImage !== 'number' ? (
+      {isPopulated(heroImage) ? (
         <div className="mt-8">
           <Media
             priority

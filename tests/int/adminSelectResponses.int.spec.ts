@@ -218,6 +218,7 @@ describe.each(selects)('$name dependent options', (select) => {
       view.rerender(select.render())
     })
     expect(screen.getByRole('option').textContent).toBe(select.nextLabel)
+    expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
     await act(async () => {
       completeFirst(Response.json(select.firstBody))
     })

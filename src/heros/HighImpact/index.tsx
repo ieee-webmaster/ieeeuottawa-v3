@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React, { type CSSProperties } from 'react'
 import { ArrowRight } from 'lucide-react'
 
@@ -25,7 +26,7 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
   showCircuits,
   imageLayout = 'offset',
 }) => {
-  const image = media && typeof media === 'object' ? media : null
+  const image = isPopulated(media) ? media : null
   const framing: ImageFramingStyle = {
     '--hero-desktop-x': `${imagePosition?.desktop?.x ?? 50}%`,
     '--hero-desktop-y': `${imagePosition?.desktop?.y ?? 50}%`,

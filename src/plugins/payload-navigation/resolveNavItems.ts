@@ -101,6 +101,7 @@ const resolveAutomaticDropdown = async (
   const newTab = row.link?.newTab ?? undefined
 
   const items: ResolvedLeafLink[] = values.map((value) => ({
+    id: `value:${value}`,
     label: value,
     href: fillSpecificUrl(specificUrl, value),
     newTab,
@@ -108,6 +109,7 @@ const resolveAutomaticDropdown = async (
 
   if (row.includeAll) {
     items.unshift({
+      id: 'all',
       label: row.allLabel ?? 'All',
       href: baseUrl,
       newTab,
@@ -121,12 +123,12 @@ const resolveManualDropdown = (row: RawNavItem): ResolvedLeafLink[] => {
   const items: ResolvedLeafLink[] = []
   for (const entry of row.manualItems ?? []) {
     const link = entry?.link
-    if (!link) continue
+    if (link == null) continue
     const href = resolveLinkHref(link)
     if (!href) continue
     const label = link.label
     if (!label) continue
-    items.push({ label, href, newTab: link.newTab ?? undefined })
+    items.push({ id: entry.id, label, href, newTab: link.newTab ?? undefined })
   }
   return items
 }
@@ -156,7 +158,7 @@ export const resolveNavItems = async (
     }
 
     const link = row.link
-    if (!link) continue
+    if (link == null) continue
     const href = resolveLinkHref(link)
     const label = link.label
     if (!href || !label) continue

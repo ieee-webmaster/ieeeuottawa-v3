@@ -1,6 +1,4 @@
-import type { FormField, FormValues } from '../types'
-import { countryOptions } from '../Country/options'
-import { stateOptions } from '../State/options'
+import { getFieldValue, getOptions, type SelectField, type FormValues } from '../types'
 
 import { FieldLabel } from '../FieldLabel'
 import {
@@ -16,40 +14,32 @@ import { Controller } from 'react-hook-form'
 import { FieldError } from '../FieldError'
 import { Width } from '../Width'
 
-export const Select: React.FC<Extract<FormField, { blockType: 'select' | 'country' | 'state' }>> = (
-  props,
-) => {
+export const Select: React.FC<SelectField> = (props) => {
   const { name, label, required, width } = props
-  const options =
-    props.blockType === 'country'
-      ? countryOptions
-      : props.blockType === 'state'
-        ? stateOptions
-        : (props.options ?? [])
+  const options = getOptions(props)
   return (
     <Width width={width}>
       <FieldLabel name={name} label={label} required={required} />
       <Controller<FormValues>
         name={name}
-        render={({ field: { onChange, value } }) => {
-          const controlledValue = options.find((option) => option.value === value)
-
-          return (
-            <SelectComponent onValueChange={onChange} value={controlledValue?.value ?? ''}>
-              <SelectTrigger className="w-full" id={name}>
-                <SelectValue placeholder={label} />
-              </SelectTrigger>
-              <SelectContent>
-                {options.map(({ label, value }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </SelectComponent>
-          )
+        render={({ field: { onChange, value } }) => (
+          <SelectComponent onValueChange={onChange} value={getFieldValue(props, value)}>
+            <SelectTrigger className="w-full" id={name}>
+              <SelectValue placeholder={label} />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map(({ label, value }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </SelectComponent>
+        )}
+        rules={{
+          validate: (value) =>
+            !required || getFieldValue(props, value) !== '' || 'This field is required',
         }}
-        rules={{ required: Boolean(required) }}
       />
       <FieldError name={name} />
     </Width>

@@ -82,7 +82,7 @@ export const ensureFirstUserIsSuperAdmin: CollectionBeforeChangeHook<User> = asy
   }
 
   const transactionID = await req.transactionID
-  const session = transactionID ? req.payload.db.sessions[transactionID] : undefined
+  const session = transactionID != null ? req.payload.db.sessions[transactionID] : undefined
   if (!session) throw new Error('User creation requires a database transaction')
 
   // Hold the bootstrap lock until Payload commits or rolls back the user creation.

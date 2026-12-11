@@ -16,14 +16,14 @@ const revalidateLinkedGlobals = () => {
 }
 
 const revalidateSocialLink: CollectionAfterChangeHook = ({ req: { payload, context } }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     payload.logger.info('Revalidating header and footer after social link change')
     revalidateLinkedGlobals()
   }
 }
 
 const revalidateDeletedSocialLink: CollectionAfterDeleteHook = ({ req: { payload, context } }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     payload.logger.info('Revalidating header and footer after social link delete')
     revalidateLinkedGlobals()
   }

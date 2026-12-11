@@ -39,7 +39,7 @@ it('distinguishes missing and invalid email before submitting literal CMS field 
   const email = screen.getByLabelText(/Email/)
   fireEvent.click(send)
   await screen.findByText('This field is required')
-  fireEvent.change(email, { target: { value: 'invalid' } })
+  fireEvent.change(email, { target: { value: 'alex@example@org' } })
   await screen.findByText('Enter a valid email address')
   expect(post).not.toHaveBeenCalled()
 
@@ -87,5 +87,72 @@ it.each(['validation', 'request'])(
     expect(push).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('Send'))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/thanks'))
+  },
+)
+
+it('keeps answers with their CMS fields across a reorder', async () => {
+  const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
+  vi.stubGlobal('fetch', post)
+  const form = (names: string[]) =>
+    createElement(FormBlock, {
+      blockType: 'formBlock',
+      form: {
+        ...baseForm,
+        id: 1,
+        fields: names.map((name) => ({ id: name, blockType: 'text' as const, name, label: name })),
+      },
+    })
+  const { rerender } = render(form(['Name', 'City']))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alex' } })
+  fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Ottawa' } })
+  rerender(form(['City', 'Name']))
+  expect(screen.getByDisplayValue('Alex')).toBe(screen.getByLabelText('Name'))
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() => expect(post).toHaveBeenCalledOnce())
+  expect(post.mock.calls[0]?.[1]?.body).toBe(
+    JSON.stringify({
+      form: 1,
+      submissionData: [
+        { field: 'City', value: 'Ottawa' },
+        { field: 'Name', value: 'Alex' },
+      ],
+    }),
+  )
+})
+
+it.each([true, false])(
+  'treats a removed select default as empty (required=%s)',
+  async (required) => {
+    const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
+    vi.stubGlobal('fetch', post)
+    render(
+      createElement(FormBlock, {
+        blockType: 'formBlock',
+        form: {
+          ...baseForm,
+          id: 1,
+          fields: [
+            {
+              blockType: 'select',
+              name: 'track',
+              required,
+              defaultValue: 'removed',
+              options: [],
+            },
+          ],
+        },
+      }),
+    )
+    await act(async () => {
+      fireEvent.click(screen.getByText('Send'))
+    })
+    if (required) {
+      expect(post).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert').textContent).toBe('This field is required')
+    } else {
+      expect(post.mock.calls[0]?.[1]?.body).toBe(
+        JSON.stringify({ form: 1, submissionData: [{ field: 'track', value: '' }] }),
+      )
+    }
   },
 )

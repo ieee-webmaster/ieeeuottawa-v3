@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import { cn } from '@/utilities/ui'
 import { Link } from '@/i18n/navigation'
 import React from 'react'
@@ -31,7 +32,7 @@ export const Card: React.FC<{
   return (
     <article className={cn('group flex h-full flex-col hover:cursor-pointer', className)}>
       <Link href={href} className="flex h-full flex-col gap-5">
-        {metaImage && typeof metaImage !== 'number' && (
+        {isPopulated(metaImage) && (
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
             <Media
               fill
@@ -44,7 +45,7 @@ export const Card: React.FC<{
         )}
 
         <div className="flex flex-1 flex-col gap-3">
-          {showCategories && !!categoryTitles?.length && (
+          {showCategories && categoryTitles && categoryTitles.length > 0 && (
             <div className="font-mono text-xs text-primary">
               <div>{categoryTitles.join(', \u00a0')}</div>
             </div>

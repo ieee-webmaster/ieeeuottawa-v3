@@ -12,14 +12,14 @@ export async function Header() {
   const locale = resolveLocale(await getLocale())
   const headerData: Header = await getCachedGlobal('header', 2, locale)()
 
-  const navItems = await resolveNavItems(headerData?.navItems, {
+  const navItems = await resolveNavItems(headerData.navItems, {
     locale,
   })
 
   return (
     <HeaderClient
-      socialLinks={resolveSocialLinks(headerData?.socialLinks)}
-      showSocialLabels={headerData?.showSocialLinkLabels === true}
+      socialLinks={resolveSocialLinks(headerData.socialLinks)}
+      showSocialLabels={headerData.showSocialLinkLabels === true}
       navItems={navItems}
     />
   )

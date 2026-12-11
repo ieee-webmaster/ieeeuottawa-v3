@@ -1,13 +1,13 @@
 export type AutoOrder = 'asc' | 'desc'
 
 export type ResolvedLeafLink = {
+  id?: string | null
   href: string
   label: string
   newTab?: boolean
 }
 
 export type ResolvedLinkRow = ResolvedLeafLink & {
-  id?: string | null
   kind: 'link'
 }
 

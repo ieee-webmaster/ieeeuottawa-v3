@@ -21,7 +21,7 @@ export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, links, ri
   return (
     <SectionShell theme="default">
       <div className="page-copy space-y-4 [&_h1]:mb-4">
-        {children ||
+        {children ??
           (richText && <RichText className="mx-0" data={richText} enableGutter={false} />)}
       </div>
       {Array.isArray(links) && links.length > 0 && (

@@ -22,7 +22,7 @@ export default async function DocumentsPage({ params: paramsPromise }: Args) {
   const docs = await getCachedDocsList(locale)
 
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'docs',
   })
 
@@ -62,7 +62,7 @@ export default async function DocumentsPage({ params: paramsPromise }: Args) {
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale } = await paramsPromise
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'docs',
   })
 

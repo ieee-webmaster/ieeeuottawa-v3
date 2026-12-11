@@ -8,7 +8,6 @@ import { MediumImpactHero } from '@/heros/MediumImpact'
 import { AffinityGroupHero } from '@/heros/AffinityGroup'
 
 const heroes = {
-  highImpact: HighImpactHero,
   lowImpact: LowImpactHero,
   mediumImpact: MediumImpactHero,
   affinityGroup: AffinityGroupHero,
@@ -28,7 +27,7 @@ export const RenderHero: React.FC<Page['hero'] & { isHomePage?: boolean }> = ({
 
   const HeroToRender = heroes[type]
 
-  if (!HeroToRender) return null
+  if (HeroToRender == null) return null
 
   return <HeroToRender {...props} />
 }

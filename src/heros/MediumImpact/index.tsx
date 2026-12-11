@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 
 import type { Page } from '@/payload-types'
@@ -26,7 +27,7 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
           ))}
         </ul>
       )}
-      {media && typeof media === 'object' && (
+      {isPopulated(media) && (
         <figure className="mt-8">
           <Media
             resource={media}

@@ -10,7 +10,7 @@ export default function GoogleLogin({ initPageResult, searchParams }: AdminViewS
     <div>
       <h1>IEEE uOttawa</h1>
       <p>Sign in with your @ieeeuottawa.ca Google account to access the dashboard.</p>
-      {searchParams?.googleError && (
+      {typeof searchParams?.googleError === 'string' && (
         <p role="alert">Sign-in failed. Use your IEEE Google account and try again.</p>
       )}
       {googleOAuthEnabled() ? (

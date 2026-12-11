@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import type { Metadata } from 'next'
 
 import { notFound } from 'next/navigation'
@@ -38,7 +39,7 @@ export default async function CommitteePage({ params }: Args) {
   const { year, locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'committee',
   })
 
@@ -50,9 +51,7 @@ export default async function CommitteePage({ params }: Args) {
   const isCurrentCommittee = !committeeYears.some(({ year }) => year > committee.Year)
 
   const coverImage =
-    committee.coverImage &&
-    typeof committee.coverImage !== 'number' &&
-    hasRenderableMediaSource(committee.coverImage)
+    isPopulated(committee.coverImage) && hasRenderableMediaSource(committee.coverImage)
       ? committee.coverImage
       : null
   const sections = (
@@ -172,7 +171,7 @@ export default async function CommitteePage({ params }: Args) {
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { year, locale } = await params
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'committee',
   })
 

@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -17,7 +18,7 @@ const gridColumnClasses: Record<NonNullable<CardGridBlockProps['columns']>, stri
 type CardData = NonNullable<CardGridBlockProps['cards']>[number]
 
 const isSvgMedia = (media: CardData['media']) => {
-  if (!media || typeof media !== 'object') return false
+  if (!isPopulated(media)) return false
   return media.mimeType === 'image/svg+xml' || (media.filename ?? '').toLowerCase().endsWith('.svg')
 }
 
@@ -31,7 +32,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
 }) => {
   const t = theme ?? 'default'
   // Keep icons compact; reserve the larger image area for photos.
-  const hasAnyMedia = (cards ?? []).some((c) => c.media && typeof c.media === 'object')
+  const hasAnyMedia = (cards ?? []).some((c) => isPopulated(c.media))
   const allSvgMedia = hasAnyMedia && (cards ?? []).every((c) => isSvgMedia(c.media))
   const variant: 'photo' | 'icon' | 'text' = !hasAnyMedia ? 'text' : allSvgMedia ? 'icon' : 'photo'
 
@@ -51,7 +52,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
 
       {variant !== 'text' && <div className={cn('h-px w-full', themeRule[t])} />}
 
-      {cards && cards.length > 0 ? (
+      {cards?.length > 0 ? (
         <div
           className={cn(
             'grid gap-x-8 gap-y-10',
@@ -72,7 +73,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
                   : 'gap-3',
               )}
             >
-              {variant === 'photo' && card.media && typeof card.media === 'object' ? (
+              {variant === 'photo' && isPopulated(card.media) ? (
                 <div className="relative overflow-hidden">
                   <Media
                     fill
@@ -88,7 +89,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
                 </div>
               ) : null}
 
-              {variant === 'icon' && card.media && typeof card.media === 'object' ? (
+              {variant === 'icon' && isPopulated(card.media) ? (
                 <div className="flex h-12 w-12 items-center">
                   <Media
                     className="h-10 w-10"

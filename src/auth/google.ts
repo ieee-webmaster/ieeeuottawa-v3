@@ -120,7 +120,7 @@ export const googleOAuthPlugin =
     updated.collections = config.collections?.map((collection) =>
       collection.slug === 'users' && users ? users : collection,
     )
-    if (users?.endpoints) {
+    if (Array.isArray(users?.endpoints)) {
       users.endpoints = users.endpoints.map((endpoint) => {
         if (endpoint.path !== authorizePath && endpoint.path !== callbackPath) return endpoint
         return {

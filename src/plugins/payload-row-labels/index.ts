@@ -28,7 +28,7 @@ const toLabelString = (label: ArrayField['label'] | OptionObject['label']): stri
     return label
   }
 
-  if (label && typeof label === 'object') {
+  if (label !== null && typeof label === 'object') {
     const first = Object.values(label).find((value) => typeof value === 'string')
     return typeof first === 'string' ? first : null
   }
@@ -213,12 +213,12 @@ const transformFields = (
     if (
       nextField.type !== 'array' ||
       excludePaths.includes(fieldPath) ||
-      nextField.admin?.components?.RowLabel
+      nextField.admin?.components?.RowLabel != null
     ) {
       return nextField
     }
     const candidates = buildCandidates(nextField.fields, collections, defaultPreferredFields)
-    return candidates.length ? withRowLabel(nextField, candidates) : nextField
+    return candidates.length > 0 ? withRowLabel(nextField, candidates) : nextField
   })
 
 export const autoArrayRowLabelsPlugin =

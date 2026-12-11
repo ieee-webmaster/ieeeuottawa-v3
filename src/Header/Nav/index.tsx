@@ -26,8 +26,8 @@ export const HeaderNav: React.FC<Props> = ({ items, orientation = 'horizontal', 
       )}
       aria-label={t('primary')}
     >
-      {items.map((item, index) => {
-        const key = item.id ?? `${item.kind}-${index}`
+      {items.map((item) => {
+        const key = item.id ?? (item.kind === 'link' ? item.href : item.label)
         if (item.kind === 'dropdown') {
           return (
             <DropdownItem key={key} item={item} orientation={orientation} onNavigate={onNavigate} />

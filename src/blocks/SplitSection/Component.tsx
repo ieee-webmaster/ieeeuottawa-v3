@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 
 import type { SplitSectionBlock as SplitSectionBlockProps } from '@/payload-types'
@@ -27,7 +28,7 @@ export const SplitSectionBlock: React.FC<SplitSectionBlockProps> = ({
 }) => {
   const t = theme ?? 'default'
   const mediaLeft = mediaPosition === 'left'
-  const hasMedia = media && typeof media === 'object'
+  const hasMedia = isPopulated(media)
   const caption = hasMedia ? media.caption : null
 
   // Keep text-only sections within one readable column.

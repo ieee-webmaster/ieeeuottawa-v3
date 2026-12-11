@@ -28,7 +28,7 @@ export const beforeSyncWithSearch = (async ({ req, originalDoc, searchDoc }) => 
   const populatedCategories: z.infer<typeof categorySchema>[] = []
 
   for (const category of categories ?? []) {
-    if (!category) continue
+    if (category == null) continue
 
     if (typeof category === 'object') {
       populatedCategories.push(category)

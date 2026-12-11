@@ -24,7 +24,7 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
   previousDoc,
   req: { payload, context },
 }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     if (doc._status === 'published') {
       payload.logger.info(`Revalidating page at slug: ${doc.slug}`)
       revalidatePagePaths(doc.slug)
@@ -44,7 +44,7 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
 }
 
 export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({ doc, req: { context } }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     revalidatePagePaths(doc?.slug)
     revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.pages])
     revalidateTag('pages-sitemap', { expire: 0 })

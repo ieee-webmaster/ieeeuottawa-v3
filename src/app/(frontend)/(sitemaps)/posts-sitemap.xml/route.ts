@@ -39,15 +39,13 @@ const getPostsSitemap = unstable_cache(
     const dateFallback = new Date().toISOString()
 
     const sitemap = results.docs
-      ? results.docs
-          .filter((post) => Boolean(post?.slug))
-          .flatMap((post) =>
-            routing.locales.map((locale) => ({
-              loc: getAbsoluteUrl(prefixLocale(`/posts/${encodeURIComponent(post.slug)}`, locale)),
-              lastmod: post.updatedAt || dateFallback,
-            })),
-          )
-      : []
+      .filter((post) => Boolean(post?.slug))
+      .flatMap((post) =>
+        routing.locales.map((locale) => ({
+          loc: getAbsoluteUrl(prefixLocale(`/posts/${encodeURIComponent(post.slug)}`, locale)),
+          lastmod: post.updatedAt || dateFallback,
+        })),
+      )
 
     return sitemap
   },

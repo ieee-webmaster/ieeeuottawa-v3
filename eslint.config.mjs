@@ -27,6 +27,7 @@ const eslintConfig = [
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.mts'],
     ignores: ['src/payload-types.ts', 'src/migrations/**'],
+    linterOptions: { noInlineConfig: true },
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -41,7 +42,15 @@ const eslintConfig = [
       '@typescript-eslint/no-unsafe-argument': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
-      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false }],
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/no-misused-spread': 'error',
+      '@typescript-eslint/no-base-to-string': 'error',
+      '@typescript-eslint/only-throw-error': 'error',
+      '@typescript-eslint/no-array-delete': 'error',
+      '@typescript-eslint/no-for-in-array': 'error',
+      'array-callback-return': 'error',
+      'no-promise-executor-return': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
     },
   },
@@ -50,6 +59,15 @@ const eslintConfig = [
     ignores: ['src/migrations/**', 'src/payload-types.ts'],
     rules: {
       'react-hooks/exhaustive-deps': 'error',
+      'react-hooks/set-state-in-effect': 'error',
+      '@typescript-eslint/strict-boolean-expressions': [
+        'error',
+        { allowNumber: false, allowNullableString: true, allowNullableBoolean: true },
+      ],
+      '@typescript-eslint/restrict-template-expressions': [
+        'error',
+        { allowNumber: true, allowNever: true, allowAny: false, allowNullish: false },
+      ],
       'react/no-unstable-nested-components': 'error',
       'react/jsx-key': ['error', { checkFragmentShorthand: true, checkKeyMustBeforeSpread: true }],
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
@@ -73,7 +91,15 @@ const eslintConfig = [
     },
   },
   {
-    files: ['src/{blocks,heros}/**/*.tsx'],
+    files: ['src/components/SocialIcons.tsx'],
+    rules: { '@next/next/no-img-element': 'off' },
+  },
+  {
+    files: ['src/providers/Theme/InitTheme/index.tsx'],
+    rules: { '@next/next/no-before-interactive-script-outside-document': 'off' },
+  },
+  {
+    files: ['src/{blocks,heros,Header,Footer,components/CollectionArchive}/**/*.tsx'],
     ignores: ['src/blocks/Code/Component.tsx'],
     rules: { 'react/no-array-index-key': 'error' },
   },

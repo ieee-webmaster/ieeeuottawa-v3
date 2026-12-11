@@ -30,7 +30,7 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
           </div>
         </header>
 
-        {items && items.length > 0 ? (
+        {items?.length > 0 ? (
           <div className="lg:col-span-7">
             <div className={cn('h-px w-full', themeRule[t])} />
             <ul role="list">

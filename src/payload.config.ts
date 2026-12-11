@@ -183,7 +183,7 @@ export default buildConfig({
         // Authorization header:
         const authHeader = req.headers.get('authorization')
         const cronSecret = process.env.CRON_SECRET
-        return Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`
+        return !!cronSecret && authHeader === `Bearer ${cronSecret}`
       },
     },
     tasks: [],

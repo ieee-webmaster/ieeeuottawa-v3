@@ -50,20 +50,15 @@ const getPagesSitemap = unstable_cache(
     ])
 
     const sitemap = results.docs
-      ? results.docs
-          .filter((page) => Boolean(page?.slug))
-          .flatMap((page) =>
-            routing.locales.map((locale) => ({
-              loc: getAbsoluteUrl(
-                prefixLocale(
-                  page.slug === 'home' ? '/' : `/${encodeURIComponent(page.slug)}`,
-                  locale,
-                ),
-              ),
-              lastmod: page.updatedAt || dateFallback,
-            })),
-          )
-      : []
+      .filter((page) => Boolean(page?.slug))
+      .flatMap((page) =>
+        routing.locales.map((locale) => ({
+          loc: getAbsoluteUrl(
+            prefixLocale(page.slug === 'home' ? '/' : `/${encodeURIComponent(page.slug)}`, locale),
+          ),
+          lastmod: page.updatedAt || dateFallback,
+        })),
+      )
 
     return [...defaultSitemap, ...sitemap]
   },

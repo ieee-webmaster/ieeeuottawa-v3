@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -48,10 +49,10 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
           )}
         >
           {items?.map((item, index) => {
-            const hasLogo = item.logo && typeof item.logo === 'object'
+            const hasLogo = isPopulated(item.logo)
             const linkLabel = item.link?.label?.trim()
             const distinctLinkLabel =
-              linkLabel && linkLabel.toLocaleLowerCase() !== item.name.trim().toLocaleLowerCase()
+              !!linkLabel && linkLabel.toLocaleLowerCase() !== item.name.trim().toLocaleLowerCase()
             const content = (
               <>
                 {hasLogo ? (
