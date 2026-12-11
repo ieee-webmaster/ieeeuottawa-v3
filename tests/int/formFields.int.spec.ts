@@ -7,6 +7,8 @@ vi.mock('@/components/RichText', () => ({ default: () => null }))
 const push = vi.hoisted(() => vi.fn())
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }))
 
+const baseForm = { title: 'Registration', createdAt: '', updatedAt: '', submitButtonLabel: 'Send' }
+
 afterEach(() => {
   cleanup()
   push.mockClear()
@@ -21,10 +23,7 @@ it('distinguishes missing and invalid email before submitting literal CMS field 
       blockType: 'formBlock',
       form: {
         id: 1,
-        title: 'Registration',
-        createdAt: '',
-        updatedAt: '',
-        submitButtonLabel: 'Send',
+        ...baseForm,
         fields: [
           { blockType: 'email', label: 'Email', name: 'contact.email', required: true },
           { blockType: 'message' },
@@ -74,10 +73,7 @@ it.each(['validation', 'request'])(
         blockType: 'formBlock',
         form: {
           id,
-          title: 'Form',
-          createdAt: '',
-          updatedAt: '',
-          submitButtonLabel: 'Send',
+          ...baseForm,
           confirmationType: 'redirect',
           redirect: { url: '/thanks' },
         },

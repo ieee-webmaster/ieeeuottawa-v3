@@ -30,15 +30,13 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({ links, media, richTe
             />
           )}
 
-          {Array.isArray(links) && links.length > 0 && (
+          {links && links.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-4">
-              {links.map(({ link }, i) => {
-                return (
-                  <li key={i}>
-                    <CMSLink {...link} />
-                  </li>
-                )
-              })}
+              {links.map(({ id, link }, index) => (
+                <li key={id ?? index}>
+                  <CMSLink {...link} />
+                </li>
+              ))}
             </ul>
           )}
         </div>

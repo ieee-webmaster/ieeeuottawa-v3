@@ -6,8 +6,8 @@ const eslintConfig = [
   ...nextTypescript,
   {
     rules: {
-      '@typescript-eslint/ban-ts-comment': 'error',
-      '@typescript-eslint/no-empty-object-type': 'warn',
+      '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': true }],
+      '@typescript-eslint/no-empty-object-type': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -42,12 +42,17 @@ const eslintConfig = [
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
     },
   },
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/migrations/**', 'src/payload-types.ts'],
     rules: {
+      'react-hooks/exhaustive-deps': 'error',
+      'react/no-unstable-nested-components': 'error',
+      'react/jsx-key': ['error', { checkFragmentShorthand: true, checkKeyMustBeforeSpread: true }],
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       'no-restricted-imports': [
         'error',
         {
@@ -66,6 +71,11 @@ const eslintConfig = [
         },
       ],
     },
+  },
+  {
+    files: ['src/{blocks,heros}/**/*.tsx'],
+    ignores: ['src/blocks/Code/Component.tsx'],
+    rules: { 'react/no-array-index-key': 'error' },
   },
   {
     files: ['src/migrations/**/*.ts'],
