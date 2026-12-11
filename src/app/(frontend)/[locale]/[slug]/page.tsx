@@ -28,10 +28,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = 'home' } = await paramsPromise
   const url = slug === 'home' ? '/' : `/${encodeURIComponent(slug)}`
-  const page = await queryPageBySlug({
-    slug,
-    locale,
-  })
+  const page = await queryPageBySlug(slug, locale)
 
   if (!page) {
     return <PayloadRedirects url={url} />
@@ -54,22 +51,17 @@ export default async function Page({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale, slug = 'home' } = await paramsPromise
-  const page = await queryPageBySlug({
-    slug,
-    locale,
-  })
+  const page = await queryPageBySlug(slug, locale)
 
   return generateMeta({ collection: 'pages', doc: page, locale })
 }
 
-const queryPageBySlug = cache(
-  async ({ slug, locale }: { slug: string; locale: Config['locale'] }) => {
-    const { isEnabled: draft } = await draftMode()
+const queryPageBySlug = cache(async (slug: string, locale: Config['locale']) => {
+  const { isEnabled: draft } = await draftMode()
 
-    if (draft) {
-      return getPageBySlug({ draft, locale, slug })
-    }
+  if (draft) {
+    return getPageBySlug({ draft, locale, slug })
+  }
 
-    return getCachedPageBySlug(slug, locale)
-  },
-)
+  return getCachedPageBySlug(slug, locale)
+})

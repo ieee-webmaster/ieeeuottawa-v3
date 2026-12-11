@@ -92,7 +92,6 @@ export const navigationPlugin = (options: NavigationPluginOptions): Plugin => {
 }
 
 export type { NavigationPluginOptions } from './types'
-export { resolveNavItems } from './resolveNavItems'
 export type {
   ResolvedDropdownRow,
   ResolvedLeafLink,

@@ -11,6 +11,9 @@ import {
   STATIC_CONTENT_REVALIDATE_SECONDS,
 } from '@/utilities/publicCache'
 
+// Cache the XML response too. The existing content tags invalidate it on publication.
+export const revalidate = 86400
+
 const getPostsSitemap = unstable_cache(
   async () => {
     const payload = await getPayload({ config })

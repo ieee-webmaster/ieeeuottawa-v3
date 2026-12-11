@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { MenuIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import type { Header } from '@/payload-types'
 import type { ResolvedNavItem } from '@/plugins/payload-navigation'
 
 import { Link, usePathname } from '@/i18n/navigation'
@@ -17,11 +16,16 @@ import { HeaderNav } from './Nav'
 import styles from './index.module.css'
 
 interface HeaderClientProps {
-  data: Header
+  socialLinks: React.ComponentProps<typeof SocialIcons>['links']
+  showSocialLabels: boolean
   navItems: ResolvedNavItem[]
 }
 
-export const HeaderClient: React.FC<HeaderClientProps> = ({ data, navItems }) => {
+export const HeaderClient: React.FC<HeaderClientProps> = ({
+  socialLinks,
+  showSocialLabels,
+  navItems,
+}) => {
   const t = useTranslations('nav')
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -53,9 +57,6 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, navItems }) =>
       window.removeEventListener('keydown', onKey)
     }
   }, [menuOpen])
-
-  const socialLinks = data?.socialLinks ?? []
-  const showSocialLabels = data?.showSocialLinkLabels === true
 
   return (
     <header
