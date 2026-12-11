@@ -1,4 +1,5 @@
-import type { Payload } from 'payload'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 
 import type { Header } from '@/payload-types'
@@ -32,11 +33,11 @@ const compareValues = (a: string, b: string): number => {
 }
 
 const fetchDistinctValues = async (
-  payload: Payload,
   collectionSlug: NavigationCollection,
   fieldName: string,
   locale: Locale,
 ): Promise<string[]> => {
+  const payload = await getPayload({ config })
   const result = await payload.find({
     collection: collectionSlug,
     limit: 0,
@@ -68,11 +69,10 @@ const cachedFetchDistinctValues = (
   fieldName: string,
   order: AutoOrder,
   locale: Locale,
-  payload: Payload,
 ) =>
   unstable_cache(
     async () => {
-      const values = await fetchDistinctValues(payload, collectionSlug, fieldName, locale)
+      const values = await fetchDistinctValues(collectionSlug, fieldName, locale)
       values.sort(compareValues)
       if (order === 'desc') values.reverse()
       return values
@@ -86,19 +86,12 @@ const cachedFetchDistinctValues = (
 
 const resolveAutomaticDropdown = async (
   row: RawNavItem,
-  payload: Payload,
   locale: Locale,
 ): Promise<ResolvedLeafLink[]> => {
   if (!row.collection || !row.field) return []
 
   const order: AutoOrder = row.order ?? 'asc'
-  const values = await cachedFetchDistinctValues(
-    row.collection,
-    row.field,
-    order,
-    locale,
-    payload,
-  )()
+  const values = await cachedFetchDistinctValues(row.collection, row.field, order, locale)()
 
   const { baseUrl, specificUrl } = inferUrls({
     collection: row.collection,
@@ -140,7 +133,6 @@ const resolveManualDropdown = (row: RawNavItem): ResolvedLeafLink[] => {
 
 export const resolveNavItems = async (
   rawItems: RawNavItem[] | null | undefined,
-  payload: Payload,
   { locale }: { locale: Locale },
 ): Promise<ResolvedNavItem[]> => {
   if (!rawItems || rawItems.length === 0) return []
@@ -151,7 +143,7 @@ export const resolveNavItems = async (
       const label = row.dropdownLabel ?? ''
       const items =
         row.dropdownMode === 'automatic'
-          ? await resolveAutomaticDropdown(row, payload, locale)
+          ? await resolveAutomaticDropdown(row, locale)
           : resolveManualDropdown(row)
 
       resolved.push({

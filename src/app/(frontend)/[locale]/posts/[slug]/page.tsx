@@ -32,7 +32,7 @@ export default async function Post({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = '' } = await paramsPromise
   const url = `/posts/${encodeURIComponent(slug)}`
-  const post = await queryPostBySlug({ slug, locale })
+  const post = await queryPostBySlug(slug, locale)
   const t = await getTranslations({ locale, namespace: 'posts' })
 
   if (!post) return <PayloadRedirects url={url} />
@@ -70,19 +70,17 @@ export default async function Post({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale, slug = '' } = await paramsPromise
-  const post = await queryPostBySlug({ slug, locale })
+  const post = await queryPostBySlug(slug, locale)
 
   return generateMeta({ collection: 'posts', doc: post, locale })
 }
 
-const queryPostBySlug = cache(
-  async ({ slug, locale }: { slug: string; locale: Config['locale'] }) => {
-    const { isEnabled: draft } = await draftMode()
+const queryPostBySlug = cache(async (slug: string, locale: Config['locale']) => {
+  const { isEnabled: draft } = await draftMode()
 
-    if (draft) {
-      return getPostBySlug({ draft, locale, slug })
-    }
+  if (draft) {
+    return getPostBySlug({ draft, locale, slug })
+  }
 
-    return getCachedPostBySlug(slug, locale)
-  },
-)
+  return getCachedPostBySlug(slug, locale)
+})

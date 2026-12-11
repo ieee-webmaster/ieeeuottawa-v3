@@ -1,11 +1,18 @@
+import type { ProxyConfig } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
 import { routing } from './i18n/routing'
 
 export default createMiddleware(routing)
 
-export const config = {
-  // Match all frontend page routes. Exclude Payload admin, Payload API, Next.js
-  // internals, the /next/* preview/seed handlers, sitemap XML files, and any
-  // path that looks like a static asset (contains a file extension).
-  matcher: ['/((?!api|admin|_next|next|[^/]+\\.[^/]+).*)'],
+export const config: ProxyConfig = {
+  matcher: [
+    // Unprefixed URLs still need locale negotiation, even during prefetch.
+    '/((?!(?:api|admin|_next|next|en|fr)(?:/|$)|[^/]+\\.[^/]+).*)',
+    // A localized prefetch already has its language and should not set a preference.
+    // Keep next-intl for actual visits, including cookie sync and alternate links.
+    {
+      source: '/((?:en|fr)(?:/.*|$))',
+      missing: [{ type: 'header', key: 'next-router-prefetch', value: '1' }],
+    },
+  ],
 }

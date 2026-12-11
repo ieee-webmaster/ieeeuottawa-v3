@@ -5,6 +5,7 @@ import { LinkButton } from '../_components/LinkButton'
 
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import { SectionShell } from '@/blocks/_shared'
+import { connection } from 'next/server'
 import { draftMode } from 'next/headers'
 import { cache } from 'react'
 import { getTranslations } from 'next-intl/server'
@@ -32,10 +33,12 @@ type Args = {
 }
 
 export default async function EventPage({ params: paramsPromise }: Args) {
+  // Signup and media links depend on the event time, even without a CMS edit.
+  await connection()
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = '' } = await paramsPromise
   const url = `/events/${encodeURIComponent(slug)}`
-  const event = await queryEventBySlug({ slug, locale })
+  const event = await queryEventBySlug(slug, locale)
   const t = await getTranslations({ locale, namespace: 'events' })
 
   if (!event) {
@@ -128,19 +131,17 @@ export default async function EventPage({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale, slug = '' } = await paramsPromise
-  const event = await queryEventBySlug({ slug, locale })
+  const event = await queryEventBySlug(slug, locale)
 
   return generateMeta({ collection: 'events', doc: event, locale })
 }
 
-const queryEventBySlug = cache(
-  async ({ slug, locale }: { slug: string; locale: Config['locale'] }) => {
-    const { isEnabled: draft } = await draftMode()
+const queryEventBySlug = cache(async (slug: string, locale: Config['locale']) => {
+  const { isEnabled: draft } = await draftMode()
 
-    if (draft) {
-      return getEventBySlug({ draft, locale, slug })
-    }
+  if (draft) {
+    return getEventBySlug({ draft, locale, slug })
+  }
 
-    return getCachedEventBySlug(slug, locale)
-  },
-)
+  return getCachedEventBySlug(slug, locale)
+})

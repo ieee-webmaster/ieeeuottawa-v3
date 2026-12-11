@@ -2,13 +2,11 @@ import { getCachedGlobal } from '@/utilities/getGlobals'
 import { resolveLocale } from '@/i18n/routing'
 import { Link } from '@/i18n/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { getPayload } from 'payload'
-import configPromise from '@payload-config'
 import type { Footer } from '@/payload-types'
 import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
 import { Logo } from '@/components/Logo/Logo'
-import { SocialIcons } from '@/components/SocialIcons'
-import { resolveNavItems } from '@/plugins/payload-navigation'
+import { resolveSocialLinks, SocialIcons } from '@/components/SocialIcons'
+import { resolveNavItems } from '@/plugins/payload-navigation/resolveNavItems'
 import { FooterNav } from './Nav'
 
 const currentYear = new Date().getFullYear()
@@ -17,13 +15,12 @@ export async function Footer() {
   const locale = resolveLocale(await getLocale())
   const t = await getTranslations({ locale, namespace: 'footer' })
   const footerData: Footer = await getCachedGlobal('footer', 2, locale)()
-  const payload = await getPayload({ config: configPromise })
 
-  const navItems = await resolveNavItems(footerData?.navItems, payload, {
+  const navItems = await resolveNavItems(footerData?.navItems, {
     locale,
   })
 
-  const socialLinks = footerData?.socialLinks || []
+  const socialLinks = resolveSocialLinks(footerData?.socialLinks)
   const contactPhone = footerData?.contactPhone
   const contactLocation = footerData?.contactLocation
 
