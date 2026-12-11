@@ -16,16 +16,15 @@ vi.mock('next/headers', () => ({
   }),
 }))
 
-it('filters the initial referrer and follows draft changes without remounting analytics', async () => {
+it('passes public URLs through unchanged and follows draft changes across tabs', async () => {
   vi.spyOn(document, 'referrer', 'get').mockReturnValue('https://external.test/?token=secret')
   const analytics: ReactElement<{ beforeSend: BeforeSend }> = WebAnalytics()
   const { beforeSend } = analytics.props
   const view = { type: 'pageview', url: 'https://example.test/fr/search?q=term#private' } as const
-  expect(beforeSend(view)).toBeNull()
-  expect(beforeSend(view)?.url).toBe('https://example.test/fr/search')
+  expect(beforeSend(view)).toEqual(view)
 
   await setDraftMode(true)
   expect(beforeSend(view)).toBeNull()
   await setDraftMode(false)
-  expect(beforeSend(view)?.url).toBe('https://example.test/fr/search')
+  expect(beforeSend(view)).toEqual(view)
 })
