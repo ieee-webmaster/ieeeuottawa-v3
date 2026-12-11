@@ -17,8 +17,10 @@ type Args = {
 export default async function EventsPage({ params: paramsPromise }: Args) {
   const { locale } = await paramsPromise
   setRequestLocale(locale)
-  const t = await getTranslations({ locale, namespace: 'events' })
-  const docs = await getCachedEventList(locale)
+  const [t, docs] = await Promise.all([
+    getTranslations({ locale, namespace: 'events' }),
+    getCachedEventList(locale),
+  ])
 
   const now = new Date()
 

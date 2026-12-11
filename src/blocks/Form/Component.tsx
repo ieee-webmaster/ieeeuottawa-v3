@@ -1,7 +1,7 @@
 'use client'
 
 import type { Form, FormBlock as FormBlockProps, FormSubmission } from '@/payload-types'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useRouter } from '@/i18n/navigation'
 import RichText from '@/components/RichText'
@@ -11,11 +11,15 @@ import { payloadErrorResponseSchema } from '@/utilities/payloadErrorResponse'
 import { RenderFormField } from './fields'
 import { getFormDefaultValues, getFormFieldName, type FormValues } from './types'
 
+type Submission =
+  | { kind: 'idle' | 'loading' | 'submitted' }
+  | { kind: 'error'; message: string; status: number }
+
 type Props = Omit<FormBlockProps, 'form'> & { form?: FormBlockProps['form'] | null }
 
 export const FormBlock = (props: Props) => {
   if (!props.form || typeof props.form === 'number') return null
-  return <PopulatedFormBlock {...props} form={props.form} />
+  return <PopulatedFormBlock key={props.form.id} {...props} form={props.form} />
 }
 
 const PopulatedFormBlock = ({
@@ -33,14 +37,21 @@ const PopulatedFormBlock = ({
     handleSubmit,
     formState: { isSubmitting },
   } = formMethods
-  const [isLoading, setIsLoading] = useState(false)
-  const [hasSubmitted, setHasSubmitted] = useState(false)
-  const [error, setError] = useState<{ message: string; status?: number }>()
+  const [submission, setSubmission] = useState<Submission>({ kind: 'idle' })
+  const hasSubmitted = submission.kind === 'submitted'
   const router = useRouter()
 
+  const formRef = useRef<HTMLFormElement>(null)
+  const activeRequest = useRef<AbortController | null>(null)
+  useEffect(() => () => activeRequest.current?.abort(), [])
+
   const onSubmit = async (values: FormValues) => {
-    setError(undefined)
-    const loadingTimer = setTimeout(() => setIsLoading(true), 1000)
+    if (!formRef.current || activeRequest.current) return
+    const request = new AbortController()
+    activeRequest.current = request
+    setSubmission({ kind: 'idle' })
+    const loadingTimer = setTimeout(() => setSubmission({ kind: 'loading' }), 1000)
+    request.signal.addEventListener('abort', () => clearTimeout(loadingTimer))
     try {
       const submissionData: FormSubmission['submissionData'] = (form.fields ?? []).flatMap(
         (field, index) =>
@@ -54,25 +65,29 @@ const PopulatedFormBlock = ({
               ],
       )
       const response = await fetch(`${getClientSideURL()}/api/form-submissions`, {
+        signal: request.signal,
         body: JSON.stringify({ form: form.id, submissionData }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
+      if (!formRef.current || request.signal.aborted) return
       if (!response.ok) {
         const result = payloadErrorResponseSchema.safeParse(await response.json().catch(() => null))
-        setError({
+        setSubmission({
+          kind: 'error',
           message: (result.success && result.data.errors[0]?.message) || 'Internal Server Error',
           status: response.status,
         })
         return
       }
-      setHasSubmitted(true)
+      setSubmission({ kind: 'submitted' })
       if (confirmationType === 'redirect' && redirect?.url) router.push(redirect.url)
     } catch {
-      setError({ message: 'Something went wrong.' })
+      if (request.signal.aborted) return
+      setSubmission({ kind: 'error', status: 500, message: 'Something went wrong.' })
     } finally {
       clearTimeout(loadingTimer)
-      setIsLoading(false)
+      activeRequest.current = null
     }
   }
 
@@ -83,13 +98,15 @@ const PopulatedFormBlock = ({
       )}
       <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
         <FormProvider {...formMethods}>
-          {!isLoading && hasSubmitted && confirmationType === 'message' && confirmationMessage && (
+          {hasSubmitted && confirmationType === 'message' && confirmationMessage && (
             <RichText data={confirmationMessage} />
           )}
-          {isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
-          {error && <div role="alert">{`${error.status || '500'}: ${error.message}`}</div>}
+          {submission.kind === 'loading' && <p>Loading, please wait...</p>}
+          {submission.kind === 'error' && (
+            <div role="alert">{`${submission.status}: ${submission.message}`}</div>
+          )}
           {!hasSubmitted && (
-            <form id={formID} onSubmit={handleSubmit(onSubmit)}>
+            <form ref={formRef} id={formID} onSubmit={(event) => handleSubmit(onSubmit)(event)}>
               <div className="mb-4 last:mb-0">
                 {form.fields?.map((field, index) => (
                   <div className="mb-6 last:mb-0" key={field.id ?? index}>
