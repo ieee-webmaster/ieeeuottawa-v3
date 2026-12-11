@@ -82,9 +82,6 @@ const PopulatedFormBlock = ({
       }
       setSubmission({ kind: 'submitted' })
       if (confirmationType === 'redirect' && redirect?.url) router.push(redirect.url)
-    } catch {
-      if (request.signal.aborted) return
-      setSubmission({ kind: 'error', status: 500, message: 'Something went wrong.' })
     } finally {
       clearTimeout(loadingTimer)
       activeRequest.current = null
@@ -106,22 +103,27 @@ const PopulatedFormBlock = ({
             <div role="alert">{`${submission.status}: ${submission.message}`}</div>
           )}
           {!hasSubmitted && (
-            <form ref={formRef} id={formID} onSubmit={(event) => handleSubmit(onSubmit)(event)}>
+            <form
+              ref={formRef}
+              id={formID}
+              onSubmit={(event) => {
+                handleSubmit(onSubmit)(event).catch(() => {
+                  if (formRef.current)
+                    setSubmission({ kind: 'error', status: 500, message: 'Something went wrong.' })
+                })
+              }}
+            >
               <div className="mb-4 last:mb-0">
-                {form.fields?.map((field, index) => (
-                  <div className="mb-6 last:mb-0" key={field.id ?? index}>
-                    <RenderFormField
-                      field={
-                        field.blockType === 'message'
-                          ? field
-                          : {
-                              ...field,
-                              name: getFormFieldName(formID, index),
-                            }
-                      }
-                    />
-                  </div>
-                ))}
+                {form.fields?.map((field, index) => {
+                  const name = getFormFieldName(formID, index)
+                  return (
+                    <div className="mb-6 last:mb-0" key={field.id ?? index}>
+                      <RenderFormField
+                        field={field.blockType === 'message' ? field : { ...field, name }}
+                      />
+                    </div>
+                  )
+                })}
               </div>
               <Button form={formID} type="submit" variant="default" disabled={isSubmitting}>
                 {submitButtonLabel}
