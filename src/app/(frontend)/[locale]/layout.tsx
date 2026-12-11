@@ -83,8 +83,6 @@ export default async function LocaleLayout({ children, params }: Props) {
 
 export const metadata: Metadata = {
   applicationName: SITE_NAME,
-  // Keep query strings out of same-origin analytics request headers too.
-  referrer: 'strict-origin',
   description: SITE_DESCRIPTION,
   metadataBase: new URL(getServerSideURL()),
   openGraph: mergeOpenGraph(),
