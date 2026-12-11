@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 
 type Args = {
@@ -8,7 +7,7 @@ type Args = {
 
 export const LinkButton = ({ href, innerText }: Args) => {
   return (
-    <Link
+    <a
       href={href}
       rel="noopener noreferrer"
       target="_blank"
@@ -16,6 +15,6 @@ export const LinkButton = ({ href, innerText }: Args) => {
     >
       {innerText}
       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-    </Link>
+    </a>
   )
 }

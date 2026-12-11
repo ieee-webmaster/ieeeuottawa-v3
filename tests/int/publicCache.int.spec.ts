@@ -42,8 +42,8 @@ describe('public cache tags', () => {
     ])
   })
 
-  it('tracks content types that can be embedded in cached pages', () => {
-    getCachedPageBySlug('about', 'en')
+  it('tracks content types that can be embedded in cached pages', async () => {
+    await getCachedPageBySlug('about', 'en')
 
     expect(cacheOptions).toEqual([
       {

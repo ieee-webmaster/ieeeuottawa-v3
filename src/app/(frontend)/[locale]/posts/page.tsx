@@ -1,12 +1,9 @@
 import type { Metadata } from 'next/types'
+import { PostList } from './PostList'
 
-import { CollectionArchive } from '@/components/CollectionArchive'
-import { Pagination } from '@/components/Pagination'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Config } from '@/payload-types'
 import { generateStaticMeta } from '@/utilities/generateMeta'
-import { SectionShell } from '@/blocks/_shared'
-import { getCachedPostList } from '@/utilities/publicCms'
 
 export const dynamic = 'force-static'
 export const revalidate = 86400
@@ -18,31 +15,7 @@ type Args = {
 export default async function Page({ params: paramsPromise }: Args) {
   const { locale } = await paramsPromise
   setRequestLocale(locale)
-  const t = await getTranslations({ locale, namespace: 'posts' })
-  const posts = await getCachedPostList(locale)
-
-  return (
-    <SectionShell theme="default">
-      <header className="mb-10 space-y-4">
-        <h1 className="page-title">{t('title')}</h1>
-        <p className="page-intro">{t('description')}</p>
-      </header>
-      {posts.totalDocs > 0 ? (
-        <>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 font-mono text-sm text-muted-foreground">
-            <span>{t('latest')}</span>
-            <span>{t('postCount', { count: posts.totalDocs })}</span>
-          </div>
-          <CollectionArchive bare posts={posts.docs} />
-        </>
-      ) : (
-        <p className="border-t border-border py-8 text-base text-muted-foreground">{t('empty')}</p>
-      )}
-      {posts.totalPages > 1 && posts.page ? (
-        <Pagination basePath="/posts" page={posts.page} totalPages={posts.totalPages} />
-      ) : null}
-    </SectionShell>
-  )
+  return <PostList locale={locale} />
 }
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {

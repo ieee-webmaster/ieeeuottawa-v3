@@ -1,8 +1,8 @@
 import type { FormField, FormValues } from '../types'
-import { Controller, useFormContext } from 'react-hook-form'
+import { Controller } from 'react-hook-form'
 import { Checkbox as CheckboxUi } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { Error } from '../Error'
+import { FieldError } from '../FieldError'
 import { Width } from '../Width'
 
 export const Checkbox: React.FC<Extract<FormField, { blockType: 'checkbox' }>> = ({
@@ -11,16 +11,11 @@ export const Checkbox: React.FC<Extract<FormField, { blockType: 'checkbox' }>> =
   required,
   width,
 }) => {
-  const {
-    control,
-    formState: { errors },
-  } = useFormContext<FormValues>()
   return (
     <Width width={width}>
       <div className="flex items-center gap-2">
-        <Controller
+        <Controller<FormValues>
           name={name}
-          control={control}
           rules={{ required: Boolean(required) }}
           render={({ field: { value, onChange, ...field } }) => (
             <CheckboxUi
@@ -40,7 +35,7 @@ export const Checkbox: React.FC<Extract<FormField, { blockType: 'checkbox' }>> =
           {label}
         </Label>
       </div>
-      {errors[name] && <Error name={name} />}
+      <FieldError name={name} />
     </Width>
   )
 }

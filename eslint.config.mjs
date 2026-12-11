@@ -41,6 +41,30 @@ const eslintConfig = [
       '@typescript-eslint/no-unsafe-argument': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/no-floating-promises': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/migrations/**', 'src/payload-types.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'next/link',
+              message:
+                'Use Link from @/i18n/navigation for localized routes or <a> for external URLs.',
+            },
+            {
+              name: 'next/navigation',
+              importNames: ['useRouter', 'usePathname'],
+              message: 'Import from @/i18n/navigation to preserve the active locale.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

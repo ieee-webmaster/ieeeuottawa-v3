@@ -62,11 +62,15 @@ export const AdminBar: React.FC<{
           collectionLabels={collectionLabels[collection]}
           logo={<Title />}
           onAuthChange={onAuthChange}
-          onPreviewExit={() => {
-            fetch('/next/exit-preview').then(() => {
+          onPreviewExit={async () => {
+            try {
+              const response = await fetch('/next/exit-preview')
+              if (!response.ok) throw new Error(response.statusText)
               router.replace(pathname)
               router.refresh()
-            })
+            } catch (error) {
+              console.error('Could not exit preview', error)
+            }
           }}
           style={{
             backgroundColor: 'transparent',

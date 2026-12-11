@@ -19,7 +19,25 @@ afterEach(() => {
 })
 
 describe('search interactions', () => {
-  it('clears a submitted query before its typing debounce has elapsed', () => {
+  it('only navigates after typing settles and cancels pending work on unmount', async () => {
+    vi.useFakeTimers()
+    window.history.replaceState(null, '', '/fr/search?q=existing')
+    const { unmount } = render(createElement(Search))
+    const input = screen.getByRole('searchbox')
+    fireEvent.change(input, { target: { value: 'one' } })
+    await act(() => vi.advanceTimersByTime(150))
+    fireEvent.change(input, { target: { value: ' IEEE & uO ' } })
+    await act(() => vi.advanceTimersByTime(150))
+    expect(window.location.search).toBe('?q=existing')
+    await act(() => vi.advanceTimersByTime(50))
+    expect(window.location.search).toBe('?q=IEEE%20%26%20uO')
+    fireEvent.change(input, { target: { value: 'cancel' } })
+    unmount()
+    await act(() => vi.advanceTimersByTime(250))
+    expect(window.location.search).toBe('?q=IEEE%20%26%20uO')
+  })
+
+  it('clears a submitted query before its typing debounce has elapsed', async () => {
     vi.useFakeTimers()
     window.history.replaceState(null, '', '/fr/search')
     render(createElement(Search))
@@ -29,7 +47,7 @@ describe('search interactions', () => {
     expect(window.location.search).toBe('?q=IEEE')
 
     fireEvent.click(screen.getByRole('button', { name: 'clear' }))
-    act(() => vi.advanceTimersByTime(250))
+    await act(() => vi.advanceTimersByTime(250))
 
     expect(window.location.pathname).toBe('/fr/search')
     expect(window.location.search).toBe('')

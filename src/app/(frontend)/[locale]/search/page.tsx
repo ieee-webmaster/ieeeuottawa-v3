@@ -22,8 +22,10 @@ export default async function Page({
   const { locale } = await paramsPromise
   const { q: rawQuery } = await searchParamsPromise
   const query = (Array.isArray(rawQuery) ? rawQuery[0] : rawQuery)?.trim() ?? ''
-  const payload = await getPayload({ config: configPromise })
-  const t = await getTranslations({ locale, namespace: 'search' })
+  const [t, payload] = await Promise.all([
+    getTranslations({ locale, namespace: 'search' }),
+    getPayload({ config: configPromise }),
+  ])
 
   const posts = await payload.find({
     collection: 'search',
