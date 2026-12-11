@@ -15,6 +15,7 @@ vi.mock('@/utilities/publicCms', () => ({
   getCachedEventBySlug: getEvent,
   getPublishedEventSlugs: async () => [],
 }))
+vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: true }) }))
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock('@/components/Media', () => ({
   },
 }))
 
+import { connection } from 'next/server'
 import EventPage from '@/app/(frontend)/[locale]/events/[slug]/page'
 
 const draft: DraftEvent = { id: 1, title: 'Draft event', slug: 'draft-event', _status: 'draft' }
@@ -43,6 +45,30 @@ beforeEach(() => vi.clearAllMocks())
 afterEach(cleanup)
 
 describe('event rendering', () => {
+  it('switches from signup to media on the next request after the event starts', async () => {
+    getEvent.mockResolvedValue({
+      ...draft,
+      date: '2030-01-01T12:00:00Z',
+      SignupLink: 'https://example.test/signup',
+      MediaLink: 'https://example.test/media',
+    })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2030-01-01T11:59:59Z'))
+      const view = render(await EventPage({ params }))
+      expect(screen.getByRole('link', { name: 'signUp' })).toBeDefined()
+      expect(screen.queryByRole('link', { name: 'viewMedia' })).toBeNull()
+
+      vi.setSystemTime(new Date('2030-01-01T12:00:01Z'))
+      view.rerender(await EventPage({ params }))
+      expect(connection).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('link', { name: 'signUp' })).toBeNull()
+      expect(screen.getByRole('link', { name: 'viewMedia' })).toBeDefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('uses the IEEE host fallback when an event has no hosting team', async () => {
     getEvent.mockResolvedValue(draft)
     render(await EventPage({ params }))
