@@ -28,7 +28,7 @@ export const ArchiveBlock: React.FC<ArchiveBlockProps> = async (props) => {
       locale,
     })
   } else {
-    if (selectedDocs?.length) {
+    if (selectedDocs) {
       posts = selectedDocs.flatMap(({ value }) => {
         if (typeof value === 'number') {
           return []
@@ -40,7 +40,7 @@ export const ArchiveBlock: React.FC<ArchiveBlockProps> = async (props) => {
   }
 
   return (
-    <div className="my-16" id={`block-${id}`}>
+    <div className="my-16" id={id ? `block-${id}` : undefined}>
       {introContent && (
         <div className="container mb-16">
           <RichText className="ms-0 max-w-[48rem]" data={introContent} enableGutter={false} />

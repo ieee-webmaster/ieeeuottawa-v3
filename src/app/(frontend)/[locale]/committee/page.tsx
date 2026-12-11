@@ -18,7 +18,7 @@ export default async function CommitteeLanding({ params }: Args) {
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'committee',
   })
 
@@ -47,7 +47,7 @@ export default async function CommitteeLanding({ params }: Args) {
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'committee',
   })
 

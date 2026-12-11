@@ -29,7 +29,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
 
       <div className={cn('h-px w-full', themeRule[t])} />
 
-      {links && links.length > 0 ? (
+      {links?.length > 0 ? (
         style === 'cards' ? (
           <div className="grid gap-px bg-foreground/10 pt-px md:grid-cols-2 lg:grid-cols-3">
             {links.map((item, index) => (

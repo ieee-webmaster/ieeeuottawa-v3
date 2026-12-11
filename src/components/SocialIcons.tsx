@@ -1,13 +1,14 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import type { SocialLink } from '@/payload-types'
 
 import { cn } from '@/utilities/ui'
 
 export const resolveSocialLinks = (links: (number | SocialLink)[] | null | undefined) =>
   (links ?? []).flatMap((entry) => {
-    if (!entry || typeof entry === 'number') return []
+    if (!isPopulated(entry)) return []
     const { id, label, url, lightIcon, darkIcon } = entry
-    const lightIconUrl = typeof lightIcon === 'object' && lightIcon?.url
-    const darkIconUrl = typeof darkIcon === 'object' && darkIcon?.url
+    const lightIconUrl = isPopulated(lightIcon) ? lightIcon.url : null
+    const darkIconUrl = isPopulated(darkIcon) ? darkIcon.url : null
     if (!lightIconUrl || !darkIconUrl) return []
 
     return [{ id, label, url, lightIconUrl, darkIconUrl }]
@@ -32,7 +33,7 @@ export const SocialIcons: React.FC<Props> = ({
   invert = false,
   tone = 'adaptive',
 }) => {
-  if (!links.length) return null
+  if (links.length === 0) return null
 
   return (
     <ul className={cn('flex items-center gap-3', className)}>
@@ -50,7 +51,6 @@ export const SocialIcons: React.FC<Props> = ({
             )}
           >
             {tone !== 'light' && (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={lightIconUrl}
                 alt=""
@@ -64,7 +64,6 @@ export const SocialIcons: React.FC<Props> = ({
               />
             )}
             {tone !== 'dark' && (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={darkIconUrl}
                 alt=""

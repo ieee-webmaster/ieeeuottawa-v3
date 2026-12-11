@@ -37,7 +37,7 @@ export const buildAfterChangeRevalidate = (
   options: RevalidateOptions,
 ): CollectionAfterChangeHook<NavigationDoc> => {
   return ({ doc, previousDoc, req: { context, locale } }) => {
-    if (context?.disableRevalidate) return doc
+    if (context?.disableRevalidate === true) return doc
     if (!shouldRevalidate(options, doc, previousDoc)) return doc
 
     for (const tag of tagsForCollection(slug, locale)) {
@@ -52,7 +52,7 @@ export const buildAfterDeleteRevalidate = (
   options: RevalidateOptions,
 ): CollectionAfterDeleteHook<NavigationDoc> => {
   return ({ doc, req: { context, locale } }) => {
-    if (context?.disableRevalidate) return doc
+    if (context?.disableRevalidate === true) return doc
     if (!shouldRevalidate(options, doc)) return doc
 
     for (const tag of tagsForCollection(slug, locale)) {

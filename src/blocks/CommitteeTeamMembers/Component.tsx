@@ -19,7 +19,7 @@ type Props = Omit<CommitteeTeamMembersBlockProps, 'committee' | 'team'> & {
 }
 
 export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id, team }) => {
-  if (!committee || !team) return null
+  if (committee == null || team == null) return null
 
   const locale = resolveLocale(await getLocale())
   const t = await getTranslations({ locale, namespace: 'committee' })
@@ -66,7 +66,7 @@ export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id
   const orderedMembers = [...executives, ...commissioners, ...coordinators]
 
   return (
-    <div id={`block-${id}`}>
+    <div id={id ? `block-${id}` : undefined}>
       <SectionShell theme="default">
         <header className="mb-8 space-y-3">
           <p className="font-mono text-sm text-muted-foreground">{committeeDoc.Year}</p>

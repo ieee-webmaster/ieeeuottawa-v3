@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import { Linkedin, Mail, UserRound } from 'lucide-react'
 
 import type { Person } from '@/payload-types'
@@ -14,9 +15,7 @@ type Props = {
 
 export function PersonCard({ person, role, positionEmail, emailLabel, linkedinLabel }: Props) {
   const headshot =
-    person.headshot &&
-    typeof person.headshot !== 'number' &&
-    hasRenderableMediaSource(person.headshot)
+    isPopulated(person.headshot) && hasRenderableMediaSource(person.headshot)
       ? person.headshot
       : null
 

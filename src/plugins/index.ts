@@ -26,7 +26,7 @@ const generateTitle: GenerateTitle<unknown> = ({ doc }) => {
 }
 
 const generateURL: GenerateURL<Record<string, unknown>> = ({ collectionConfig, doc, locale }) => {
-  if (!doc || !locale || !collectionConfig?.slug) {
+  if (doc == null || !locale || !collectionConfig?.slug) {
     return ''
   }
 

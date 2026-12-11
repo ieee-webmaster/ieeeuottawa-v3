@@ -38,8 +38,9 @@ export type ResponsiveImageData = {
 }
 
 const inferHeight = (media: Media, width: number, height?: number | null) => {
-  if (height && height > 0) return height
-  if (!media.width || !media.height) return undefined
+  if (height != null && height > 0) return height
+  if (media.width == null || media.width <= 0 || media.height == null || media.height <= 0)
+    return undefined
   return Math.round((width * media.height) / media.width)
 }
 
@@ -50,7 +51,7 @@ export const getResponsiveImageData = (
   const allCandidates = responsiveSizeNames
     .flatMap((name) => {
       const size = media.sizes?.[name]
-      if (!size?.url || !size.width || size.width <= 0) return []
+      if (!size?.url || size.width == null || size.width <= 0) return []
 
       return [
         {
@@ -85,8 +86,8 @@ export const getResponsiveImageData = (
   if (!media.url) return null
 
   return {
-    height: media.height && media.height > 0 ? media.height : undefined,
+    height: media.height != null && media.height > 0 ? media.height : undefined,
     src: getMediaUrl(media.url, media.updatedAt),
-    width: media.width && media.width > 0 ? media.width : undefined,
+    width: media.width != null && media.width > 0 ? media.width : undefined,
   }
 }

@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -32,7 +33,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
 
       <div className={cn('h-px w-full', themeRule[t])} />
 
-      {items && items.length > 0 ? (
+      {items?.length > 0 ? (
         <div
           className={cn(
             'grid gap-3 pt-8 md:gap-4 md:pt-10',
@@ -51,7 +52,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
                 key={item.id ?? index}
                 className={cn('group relative overflow-hidden bg-foreground/5', featureSpan)}
               >
-                {typeof item.media === 'object' && item.media !== null ? (
+                {isPopulated(item.media) ? (
                   <Media
                     fill
                     className={cn(

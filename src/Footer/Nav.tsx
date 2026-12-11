@@ -28,8 +28,8 @@ const FooterDropdown = ({ item }: { item: ResolvedDropdownRow }) => {
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold uppercase tracking-wide opacity-90">{item.label}</span>
       <ul className="flex flex-col gap-1">
-        {item.items.map((entry, index) => (
-          <li key={`${entry.href}-${index}`}>
+        {item.items.map((entry) => (
+          <li key={entry.id ?? entry.href}>
             <FooterLink item={entry} />
           </li>
         ))}
@@ -40,8 +40,8 @@ const FooterDropdown = ({ item }: { item: ResolvedDropdownRow }) => {
 
 export const FooterNav = ({ items, ariaLabel }: FooterNavProps) => (
   <nav className="flex flex-wrap gap-x-8 gap-y-4 md:justify-end" aria-label={ariaLabel}>
-    {items.map((item, index) => {
-      const key = item.id ?? `${item.kind}-${index}`
+    {items.map((item) => {
+      const key = item.id ?? (item.kind === 'link' ? item.href : item.label)
 
       return item.kind === 'dropdown' ? (
         <FooterDropdown key={key} item={item} />

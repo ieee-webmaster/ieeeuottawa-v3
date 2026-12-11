@@ -6,7 +6,7 @@ export const Width: React.FC<{
   width?: number | string | null
 }> = ({ children, className, width }) => {
   return (
-    <div className={className} style={{ maxWidth: width ? `${width}%` : undefined }}>
+    <div className={className} style={{ maxWidth: width != null ? `${width}%` : undefined }}>
       {children}
     </div>
   )

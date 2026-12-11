@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useAdminData } from '@/hooks/useAdminData'
 import { useConfig, useFormFields, useLocale, useRowLabel } from '@payloadcms/ui'
 import type { RowLabelProps } from '@payloadcms/ui'
 import { z } from 'zod'
@@ -33,7 +33,7 @@ const getLocalizedLabel = (value: unknown, locale?: string): string | null => {
   if (!result.success) return null
 
   const label =
-    result.data && typeof result.data === 'object'
+    result.data !== null && typeof result.data === 'object'
       ? locale && result.data[locale] !== undefined
         ? result.data[locale]
         : Object.values(result.data).find((entry) => entry != null && entry !== '')
@@ -68,7 +68,7 @@ const getReferenceId = (value: unknown): string | null => {
     return String(value)
   }
 
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return null
   }
 
@@ -131,59 +131,14 @@ export const AutoArrayRowLabel: React.FC<AutoArrayRowLabelProps> = ({
   const resolvedLabel = resolveRowLabel(candidates, fieldValues, locale)
   const lookup = resolvedLabel && 'lookup' in resolvedLabel ? resolvedLabel.lookup : null
   const directLabel = resolvedLabel && 'label' in resolvedLabel ? resolvedLabel.label : null
-  const [remote, setRemote] = useState<{ key: string; label: string | null } | null>(null)
   const apiRoute = config.routes.api.replace(/\/$/, '')
-  const lookupId = lookup?.id
-  const lookupLabelField = lookup?.labelField
-  const lookupRelationTo = lookup?.relationTo
-
-  const lookupKey =
-    lookupId && lookupRelationTo
-      ? `${lookupRelationTo}:${lookupId}:${lookupLabelField ?? ''}:${locale ?? ''}`
-      : null
-
-  const remoteLabel = remote?.key === lookupKey ? remote.label : null
-
-  useEffect(() => {
-    if (!lookupKey || !lookupId || !lookupRelationTo) return
-    let cancelled = false
-
-    const loadLabel = async () => {
-      try {
-        const search = new URLSearchParams({ depth: '0' })
-
-        if (locale) {
-          search.set('locale', locale)
-        }
-
-        const response = await fetch(
-          `${apiRoute}/${encodeURIComponent(lookupRelationTo)}/${encodeURIComponent(lookupId)}?${search.toString()}`,
-        )
-
-        if (!response.ok) {
-          throw new Error('Failed to load row label')
-        }
-
-        const result = recordSchema.safeParse(await response.json())
-        if (!result.success) throw result.error
-        const label = getLocalizedLabel(result.data[lookupLabelField ?? 'id'], locale)
-
-        if (!cancelled) {
-          setRemote({ key: lookupKey, label })
-        }
-      } catch {
-        if (!cancelled) {
-          setRemote({ key: lookupKey, label: null })
-        }
-      }
-    }
-
-    void loadLabel()
-
-    return () => {
-      cancelled = true
-    }
-  }, [apiRoute, locale, lookupId, lookupLabelField, lookupRelationTo, lookupKey])
+  const search = new URLSearchParams({ depth: '0' })
+  if (locale) search.set('locale', locale)
+  const url = lookup
+    ? `${apiRoute}/${encodeURIComponent(lookup.relationTo)}/${encodeURIComponent(lookup.id)}?${search.toString()}`
+    : null
+  const { data } = useAdminData(url, recordSchema)
+  const remoteLabel = getLocalizedLabel(data?.[lookup?.labelField ?? 'id'], locale)
 
   const activePrefix = lookup?.fallbackPrefix ?? fallbackPrefix
   const fallback = `${activePrefix} ${String((rowNumber ?? 0) + 1).padStart(2, '0')}`

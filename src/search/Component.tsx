@@ -11,7 +11,17 @@ type Props = {
 }
 
 export const Search: React.FC<Props> = ({ initialValue = '' }) => {
-  const [value, setValue] = useState(initialValue)
+  const [draft, setDraft] = useState({
+    route: initialValue,
+    text: initialValue,
+    requested: initialValue,
+  })
+  if (draft.route !== initialValue) {
+    // A response to our own navigation can arrive after the next keystroke.
+    const text = draft.requested === initialValue ? draft.text : initialValue
+    setDraft({ route: initialValue, text, requested: initialValue })
+  }
+  const value = draft.text
   const router = useRouter()
   const t = useTranslations('search')
 
@@ -23,7 +33,8 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
     window.clearTimeout(timer.current)
     const query = nextValue.trim()
     const current = new URLSearchParams(window.location.search).get('q')?.trim() ?? ''
-    if (query === current) return
+    if (query === current && draft.requested === query) return
+    setDraft((previous) => ({ ...previous, requested: query }))
     router.replace(`/search${query ? `?q=${encodeURIComponent(query)}` : ''}`)
   }
 
@@ -51,10 +62,13 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
           type="search"
           value={value}
           onChange={(event) => {
-            const next = event.target.value
-            setValue(next)
+            const input = event.currentTarget
+            const text = input.value
+            setDraft({ ...draft, text })
             window.clearTimeout(timer.current)
-            timer.current = window.setTimeout(() => updateRoute(next), 200)
+            timer.current = window.setTimeout(() => {
+              if (input.isConnected && input.value === text) updateRoute(text)
+            }, 200)
           }}
           placeholder={t('placeholder')}
           className="h-14 rounded-none border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 [&::-webkit-search-cancel-button]:appearance-none"
@@ -66,7 +80,7 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
           type="button"
           aria-label={t('clear')}
           onClick={() => {
-            setValue('')
+            setDraft({ ...draft, text: '' })
             updateRoute('')
           }}
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--interactive))]"

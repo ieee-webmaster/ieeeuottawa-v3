@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect } from 'react'
+import { useAdminData } from '@/hooks/useAdminData'
 import { CheckboxInput, SelectInput, useConfig, useField, useFormFields } from '@payloadcms/ui'
 import type { TextFieldClientComponent, UIFieldClientComponent } from 'payload'
 import { collectionFieldsResponseSchema } from '../schemas'
@@ -24,54 +25,22 @@ export const AutoFieldSelect: TextFieldClientComponent = (props) => {
     return typeof value === 'string' ? value : undefined
   })
 
-  const [loaded, setLoaded] = useState<{
-    collection: string
-    options: { label: string; value: string }[]
-  } | null>(null)
-  const options = useMemo(
-    () => (loaded && loaded.collection === collection ? loaded.options : []),
-    [loaded, collection],
+  const { data, loading } = useAdminData(
+    collection
+      ? `${apiRoute}/payload-navigation/collection-fields?slug=${encodeURIComponent(collection)}`
+      : null,
+    collectionFieldsResponseSchema,
   )
-  const loading = Boolean(collection && loaded?.collection !== collection)
+  const options =
+    data?.fields.map(({ name, label }) => ({
+      label: label === name ? name : `${label} (${name})`,
+      value: name,
+    })) ?? []
+  const invalid = options.length > 0 && !options.some((option) => option.value === value)
 
   useEffect(() => {
-    let cancelled = false
-
-    if (!collection) return
-
-    const load = async () => {
-      try {
-        const response = await fetch(
-          `${apiRoute}/payload-navigation/collection-fields?slug=${encodeURIComponent(collection)}`,
-        )
-        if (!response.ok) throw new Error('Failed to load collection fields')
-        const result = collectionFieldsResponseSchema.safeParse(await response.json())
-        if (!result.success) throw result.error
-        if (cancelled) return
-        const next = result.data.fields.map((entry) => ({
-          label: entry.label === entry.name ? entry.name : `${entry.label} (${entry.name})`,
-          value: entry.name,
-        }))
-        setLoaded({ collection, options: next })
-      } catch {
-        if (!cancelled) setLoaded({ collection, options: [] })
-      }
-    }
-
-    void load()
-
-    return () => {
-      cancelled = true
-    }
-  }, [apiRoute, collection])
-
-  useEffect(() => {
-    if (readOnly || !value) return
-    if (options.length === 0) return
-    if (!options.some((option) => option.value === value)) {
-      setValue(null)
-    }
-  }, [options, readOnly, value, setValue])
+    if (!readOnly && value && invalid) setValue(null)
+  }, [invalid, readOnly, value, setValue])
 
   return (
     <SelectInput
@@ -84,7 +53,11 @@ export const AutoFieldSelect: TextFieldClientComponent = (props) => {
       options={options}
       value={value ?? ''}
       onChange={(next) =>
-        setValue(next && !Array.isArray(next) && typeof next.value === 'string' ? next.value : null)
+        setValue(
+          next != null && !Array.isArray(next) && typeof next.value === 'string'
+            ? next.value
+            : null,
+        )
       }
       readOnly={readOnly || !collection || loading}
     />

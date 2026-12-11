@@ -16,13 +16,13 @@ export async function Footer() {
   const t = await getTranslations({ locale, namespace: 'footer' })
   const footerData: Footer = await getCachedGlobal('footer', 2, locale)()
 
-  const navItems = await resolveNavItems(footerData?.navItems, {
+  const navItems = await resolveNavItems(footerData.navItems, {
     locale,
   })
 
-  const socialLinks = resolveSocialLinks(footerData?.socialLinks)
-  const contactPhone = footerData?.contactPhone
-  const contactLocation = footerData?.contactLocation
+  const socialLinks = resolveSocialLinks(footerData.socialLinks)
+  const contactPhone = footerData.contactPhone
+  const contactLocation = footerData.contactLocation
 
   return (
     <footer className="mt-auto border-t border-white/10 bg-[#03164f] text-white">

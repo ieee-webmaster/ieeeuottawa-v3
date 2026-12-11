@@ -11,7 +11,7 @@ type Props = {
 export const CommitteeCard = ({ committee }: Props) => {
   const t = useTranslations('committee')
   const yearLabel = committee.Year
-  const teamCount = committee.teams?.length || 0
+  const teamCount = committee.teams?.length ?? 0
 
   return (
     <li className="border-b border-border first:border-t sm:[&:nth-child(2)]:border-t">

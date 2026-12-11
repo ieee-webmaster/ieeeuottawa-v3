@@ -78,7 +78,11 @@ describe('legacy media upload decisions', () => {
         vi.fn<typeof globalThis.fetch>(
           async (input) =>
             new Response(null, {
-              status: missingDerivative && String(input).endsWith('-600x400.jpg') ? 404 : 200,
+              status:
+                missingDerivative &&
+                (input instanceof Request ? input.url : String(input)).endsWith('-600x400.jpg')
+                  ? 404
+                  : 200,
             }),
         ),
       )

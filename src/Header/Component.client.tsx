@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { MenuIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -21,39 +21,37 @@ interface HeaderClientProps {
   navItems: ResolvedNavItem[]
 }
 
-export const HeaderClient: React.FC<HeaderClientProps> = ({
-  socialLinks,
-  showSocialLabels,
-  navItems,
-}) => {
+function subscribeScroll(update: () => void) {
+  window.addEventListener('scroll', update, { passive: true })
+  return () => window.removeEventListener('scroll', update)
+}
+
+export const HeaderClient = (props: HeaderClientProps) => (
+  <HeaderContent key={usePathname()} {...props} />
+)
+
+function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClientProps) {
   const t = useTranslations('nav')
-  const [scrolled, setScrolled] = useState(false)
+  const scrolled = useSyncExternalStore(
+    subscribeScroll,
+    () => window.scrollY > 24,
+    () => false,
+  )
   const [menuOpen, setMenuOpen] = useState(false)
-  const scrollPositionRef = useRef(0)
-  const pathname = usePathname()
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMenuOpen(false)
-  }, [pathname])
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
 
   useEffect(() => {
     if (!menuOpen) return
     const root = document.documentElement
+    const desktop = window.matchMedia('(min-width: 80rem)')
+    const close = () => setMenuOpen(false)
+    desktop.addEventListener('change', close)
     const prev = root.style.overflow
     root.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false)
     window.addEventListener('keydown', onKey)
     return () => {
       root.style.overflow = prev
-      window.scrollTo(0, scrollPositionRef.current)
+      desktop.removeEventListener('change', close)
       window.removeEventListener('keydown', onKey)
     }
   }, [menuOpen])
@@ -126,10 +124,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
             aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
-            onClick={() => {
-              if (!menuOpen) scrollPositionRef.current = window.scrollY
-              setMenuOpen((open) => !open)
-            }}
+            onClick={() => setMenuOpen((open) => !open)}
             className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
           >
             {menuOpen ? <XIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}

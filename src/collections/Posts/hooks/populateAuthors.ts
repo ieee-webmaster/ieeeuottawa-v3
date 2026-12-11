@@ -6,7 +6,7 @@ import type { Post, User } from '@/payload-types'
 // GraphQL will not return mutated user data that differs from the underlying schema
 // So we use an alternative `populatedAuthors` field to populate the user data, hidden from the admin UI
 export const populateAuthors = (async ({ doc, req }) => {
-  if (doc.authors?.length) {
+  if (doc.authors) {
     const authorDocs: Pick<User, 'id' | 'name'>[] = []
 
     for (const author of doc.authors) {
@@ -21,9 +21,7 @@ export const populateAuthors = (async ({ doc, req }) => {
           overrideAccess: true,
         })
 
-        if (authorDoc) {
-          authorDocs.push(authorDoc)
-        }
+        authorDocs.push(authorDoc)
       } catch {
         // Keep the remaining byline when an author has been removed or cannot be read.
       }

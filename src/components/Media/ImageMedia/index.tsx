@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import type { StaticImageData } from 'next/image'
 
 import { cn } from '@/utilities/ui'
@@ -75,7 +76,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     )
   }
 
-  if (!resource || typeof resource === 'number') return null
+  if (!isPopulated(resource)) return null
 
   const alt = altFromProps ?? resource.alt ?? ''
   const isSvg = resource.mimeType === 'image/svg+xml' || isSvgPath(resource.url ?? '')

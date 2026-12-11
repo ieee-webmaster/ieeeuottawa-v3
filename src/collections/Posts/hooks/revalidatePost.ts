@@ -30,7 +30,7 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
   previousDoc,
   req: { payload, context },
 }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     if (doc._status === 'published') {
       payload.logger.info(`Revalidating post at slug: ${doc.slug}`)
       revalidatePostPaths(doc.slug)
@@ -52,7 +52,7 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 }
 
 export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { context } }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     revalidatePostPaths(doc?.slug)
     revalidatePostIndexPaths()
     revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.posts])

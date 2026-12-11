@@ -1,4 +1,5 @@
 'use client'
+import { isPopulated } from '@/utilities/isPopulated'
 
 import type { Form, FormBlock as FormBlockProps, FormSubmission } from '@/payload-types'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { getClientSideURL } from '@/utilities/getURL'
 import { payloadErrorResponseSchema } from '@/utilities/payloadErrorResponse'
 import { RenderFormField } from './fields'
-import { getFormDefaultValues, getFormFieldName, type FormValues } from './types'
+import { getFieldValue, getFormDefaultValues, getFormFieldName, type FormValues } from './types'
 
 type Submission =
   | { kind: 'idle' | 'loading' | 'submitted' }
@@ -18,7 +19,7 @@ type Submission =
 type Props = Omit<FormBlockProps, 'form'> & { form?: FormBlockProps['form'] | null }
 
 export const FormBlock = (props: Props) => {
-  if (!props.form || typeof props.form === 'number') return null
+  if (!isPopulated(props.form)) return null
   return <PopulatedFormBlock key={props.form.id} {...props} form={props.form} />
 }
 
@@ -54,15 +55,11 @@ const PopulatedFormBlock = ({
     request.signal.addEventListener('abort', () => clearTimeout(loadingTimer))
     try {
       const submissionData: FormSubmission['submissionData'] = (form.fields ?? []).flatMap(
-        (field, index) =>
-          field.blockType === 'message'
-            ? []
-            : [
-                {
-                  field: field.name,
-                  value: String(values[getFormFieldName(formID, index)] ?? ''),
-                },
-              ],
+        (field, index) => {
+          if (field.blockType === 'message') return []
+          const name = getFormFieldName(formID, field, index)
+          return [{ field: field.name, value: getFieldValue(field, values[name]) }]
+        },
       )
       const response = await fetch(`${getClientSideURL()}/api/form-submissions`, {
         signal: request.signal,
@@ -70,7 +67,7 @@ const PopulatedFormBlock = ({
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
-      if (!formRef.current || request.signal.aborted) return
+      if (formRef.current === null || request.signal.aborted) return
       if (!response.ok) {
         const result = payloadErrorResponseSchema.safeParse(await response.json().catch(() => null))
         setSubmission({
@@ -115,9 +112,9 @@ const PopulatedFormBlock = ({
             >
               <div className="mb-4 last:mb-0">
                 {form.fields?.map((field, index) => {
-                  const name = getFormFieldName(formID, index)
+                  const name = getFormFieldName(formID, field, index)
                   return (
-                    <div className="mb-6 last:mb-0" key={field.id ?? index}>
+                    <div className="mb-6 last:mb-0" key={name}>
                       <RenderFormField
                         field={field.blockType === 'message' ? field : { ...field, name }}
                       />

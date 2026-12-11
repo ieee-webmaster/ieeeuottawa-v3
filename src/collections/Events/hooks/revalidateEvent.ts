@@ -30,7 +30,7 @@ export const revalidateEvent: CollectionAfterChangeHook<Event> = ({
   previousDoc,
   req: { payload, context },
 }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     if (doc._status === 'published') {
       revalidateEventPaths(doc.slug)
       revalidateEventIndexPaths()
@@ -49,7 +49,7 @@ export const revalidateEvent: CollectionAfterChangeHook<Event> = ({
 }
 
 export const revalidateDelete: CollectionAfterDeleteHook<Event> = ({ doc, req: { context } }) => {
-  if (!context.disableRevalidate) {
+  if (context.disableRevalidate !== true) {
     revalidateEventPaths(doc?.slug)
     revalidateEventIndexPaths()
     revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.events])

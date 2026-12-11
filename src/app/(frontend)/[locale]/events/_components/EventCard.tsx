@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import { formatEventLocation } from '@/utilities/formatEventLocation'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
@@ -11,7 +12,7 @@ type Props = {
 }
 
 export const EventCard = ({ event, locale }: Props) => {
-  const heroMedia = event.heroImage && typeof event.heroImage !== 'number' ? event.heroImage : null
+  const heroMedia = isPopulated(event.heroImage) ? event.heroImage : null
   const eventDate = new Date(event.date)
   const validDate = !Number.isNaN(eventDate.valueOf())
 

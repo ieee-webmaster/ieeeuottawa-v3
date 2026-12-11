@@ -16,7 +16,7 @@ const SCANNABLE_FIELD_TYPES = new Set([
 const labelOf = (field: Field, fallback: string): string => {
   const label = 'label' in field ? field.label : undefined
   if (typeof label === 'string') return label
-  if (label && typeof label === 'object') {
+  if (label !== null && typeof label === 'object') {
     const first = Object.values(label).find((entry) => typeof entry === 'string')
     if (typeof first === 'string') return first
   }

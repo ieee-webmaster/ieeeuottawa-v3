@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import { cn } from '@/utilities/ui'
 import React from 'react'
 
@@ -8,7 +9,7 @@ import { getMediaUrl } from '@/utilities/getMediaUrl'
 export const VideoMedia: React.FC<MediaProps> = (props) => {
   const { onClick, resource, videoClassName } = props
 
-  if (resource && typeof resource === 'object') {
+  if (isPopulated(resource)) {
     if (!resource.url) return null
 
     return (

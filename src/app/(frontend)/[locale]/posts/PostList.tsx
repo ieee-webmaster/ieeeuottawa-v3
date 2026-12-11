@@ -28,7 +28,7 @@ export async function PostList({ locale, page }: { locale: Config['locale']; pag
       ) : (
         <p className="border-t border-border py-8 text-base text-muted-foreground">{t('empty')}</p>
       )}
-      {posts.totalPages > 1 && posts.page ? (
+      {posts.totalPages > 1 && posts.page != null ? (
         <Pagination basePath="/posts" page={posts.page} totalPages={posts.totalPages} />
       ) : null}
     </SectionShell>

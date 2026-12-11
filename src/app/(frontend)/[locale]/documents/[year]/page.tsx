@@ -37,7 +37,7 @@ export default async function DocsPage({ params: paramsPromise }: Args) {
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale, year = '' } = await paramsPromise
   const t = await getTranslations({
-    locale: locale ?? 'en',
+    locale,
     namespace: 'docs',
   })
 

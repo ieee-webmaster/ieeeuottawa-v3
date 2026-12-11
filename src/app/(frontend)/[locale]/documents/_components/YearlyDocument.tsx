@@ -70,7 +70,7 @@ export async function YearlyDocument(docs: Doc, locale: Config['locale']) {
   const minutes = docs.meetingMinutes ?? []
   const other = docs.otherDocuments ?? []
 
-  const t = await getTranslations({ locale: locale ?? 'en', namespace: 'docs' })
+  const t = await getTranslations({ locale, namespace: 'docs' })
 
   const isEmpty = general.length === 0 && minutes.length === 0 && other.length === 0
 

@@ -18,7 +18,7 @@ export const revalidatePublicCacheTags = (tags: string[], logger?: Logger) => {
 
 export const buildPublicCacheAfterChange = (...tags: string[]): CollectionAfterChangeHook => {
   return ({ req: { context, payload } }) => {
-    if (!context.disableRevalidate) {
+    if (context.disableRevalidate !== true) {
       revalidatePublicCacheTags(tags, payload.logger)
     }
   }
@@ -26,7 +26,7 @@ export const buildPublicCacheAfterChange = (...tags: string[]): CollectionAfterC
 
 export const buildPublicCacheAfterDelete = (...tags: string[]): CollectionAfterDeleteHook => {
   return ({ req: { context, payload } }) => {
-    if (!context.disableRevalidate) {
+    if (context.disableRevalidate !== true) {
       revalidatePublicCacheTags(tags, payload.logger)
     }
   }

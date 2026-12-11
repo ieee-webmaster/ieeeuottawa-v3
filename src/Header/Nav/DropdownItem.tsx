@@ -74,8 +74,8 @@ export const DropdownItem: React.FC<DropdownItemProps> = ({ item, orientation, o
             aria-labelledby={buttonId}
             className="flex flex-col gap-1 border-l border-border pl-4"
           >
-            {item.items.map((entry, idx) => (
-              <li key={`${entry.href}-${idx}`}>
+            {item.items.map((entry) => (
+              <li key={entry.id ?? entry.href}>
                 <Link
                   href={entry.href}
                   onClick={onNavigate}
@@ -131,9 +131,9 @@ export const DropdownItem: React.FC<DropdownItemProps> = ({ item, orientation, o
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
         )}
       >
-        {item.items.map((entry, idx) => (
+        {item.items.map((entry) => (
           <Link
-            key={`${entry.href}-${idx}`}
+            key={entry.id ?? entry.href}
             href={entry.href}
             role="menuitem"
             onClick={() => {

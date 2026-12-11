@@ -1,3 +1,4 @@
+import { isPopulated } from '@/utilities/isPopulated'
 import type { StaticImageData } from 'next/image'
 
 import { cn } from '@/utilities/ui'
@@ -28,8 +29,8 @@ export const MediaBlock: React.FC<Props> = (props) => {
     disableInnerContainer,
   } = props
 
-  let caption
-  if (media && typeof media === 'object') caption = media.caption
+  const resource = isPopulated(media) ? media : null
+  const caption = resource?.caption
 
   return (
     <div
@@ -41,10 +42,10 @@ export const MediaBlock: React.FC<Props> = (props) => {
         className,
       )}
     >
-      {(media || staticImage) && (
+      {(resource || staticImage) && (
         <Media
           imgClassName={cn('border border-border rounded-[0.8rem]', imgClassName)}
-          resource={media}
+          resource={resource}
           src={staticImage}
         />
       )}

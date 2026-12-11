@@ -102,6 +102,7 @@ function parseMeetingDate(value?: string | null) {
   const slashed = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)
   const [, month, day, year] = slashed ?? []
   if (month && day && year) return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+  return undefined
 }
 
 function cleanText(value?: string | null) {
