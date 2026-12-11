@@ -374,6 +374,7 @@ export interface Media {
     };
     [k: string]: unknown;
   } | null;
+  _objectKey?: string | null;
   /**
    * Tags used to scope create, update, and delete permissions. If empty, only collection permissions apply.
    */
@@ -2228,6 +2229,7 @@ export interface PostsSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  _objectKey?: T;
   accessTags?: T;
   folder?: T;
   updatedAt?: T;
