@@ -23,13 +23,19 @@ describe('locale proxy', () => {
     }
   })
 
-  it.each(['/', '/about', '/english', '/francais', '/de/events'])(
-    'still negotiates a locale on %s',
-    (url) => {
-      expect(matches(url)).toBe(true)
-      expect(matches(url, prefetch)).toBe(true)
-    },
-  )
+  it.each([
+    '/',
+    '/about',
+    '/english',
+    '/francais',
+    '/de/events',
+    '/next-steps',
+    '/administration',
+    '/apiary/path',
+  ])('still negotiates a locale on %s', (url) => {
+    expect(matches(url)).toBe(true)
+    expect(matches(url, prefetch)).toBe(true)
+  })
 
   it.each([
     '/api/users/me',
