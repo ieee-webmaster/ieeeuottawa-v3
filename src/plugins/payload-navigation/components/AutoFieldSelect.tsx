@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect } from 'react'
 import { useAdminData } from '@/hooks/useAdminData'
 import { CheckboxInput, SelectInput, useConfig, useField, useFormFields } from '@payloadcms/ui'
 import type { TextFieldClientComponent, UIFieldClientComponent } from 'payload'
@@ -36,31 +35,35 @@ export const AutoFieldSelect: TextFieldClientComponent = (props) => {
       label: label === name ? name : `${label} (${name})`,
       value: name,
     })) ?? []
-  const invalid = options.length > 0 && !options.some((option) => option.value === value)
-
-  useEffect(() => {
-    if (!readOnly && value && invalid) setValue(null)
-  }, [invalid, readOnly, value, setValue])
+  const invalid = data != null && !!value && !options.some((option) => option.value === value)
 
   return (
-    <SelectInput
-      name={field.name}
-      path={path}
-      label={field.label ?? 'Field'}
-      required={field.required}
-      localized={field.localized}
-      description={field.admin?.description}
-      options={options}
-      value={value ?? ''}
-      onChange={(next) =>
-        setValue(
-          next != null && !Array.isArray(next) && typeof next.value === 'string'
-            ? next.value
-            : null,
-        )
-      }
-      readOnly={readOnly || !collection || loading}
-    />
+    <>
+      {invalid && (
+        <p role="alert">
+          The saved field “{value}” is unavailable.
+          {!readOnly && ' Choose another field or clear it.'}
+        </p>
+      )}
+      <SelectInput
+        name={field.name}
+        path={path}
+        label={field.label ?? 'Field'}
+        required={field.required}
+        localized={field.localized}
+        description={field.admin?.description}
+        options={options}
+        value={value ?? ''}
+        onChange={(next) =>
+          setValue(
+            next != null && !Array.isArray(next) && typeof next.value === 'string'
+              ? next.value
+              : null,
+          )
+        }
+        readOnly={readOnly || !collection || loading}
+      />
+    </>
   )
 }
 

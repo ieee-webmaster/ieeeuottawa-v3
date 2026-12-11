@@ -258,3 +258,24 @@ describe.each(selects)('$name dependent options', (select) => {
     expect(setValue).toHaveBeenLastCalledWith(null)
   })
 })
+
+it('does not erase a saved navigation field when the editor loads different options', async () => {
+  fieldState.value = 'legacy'
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json({ fields: [{ name: 'year', label: 'Year', type: 'number' }] }),
+      ),
+  )
+  render(
+    createElement(AutoFieldSelect, {
+      path: 'navItems.0.field',
+      field: { name: 'field', type: 'text' },
+    }),
+  )
+  await screen.findByText('Year (year)')
+  expect(setValue).not.toHaveBeenCalled()
+  expect(screen.getByRole('alert').textContent).toContain('legacy')
+})

@@ -1,29 +1,37 @@
 'use client'
 import { Button } from '@/components/ui/button'
 import { CopyIcon } from '@payloadcms/ui/icons/Copy'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useTimeout } from '@/hooks/useTimeout'
 
 export function CopyButton({ code }: { code: string }) {
   const [text, setText] = useState('Copy')
 
-  useEffect(() => {
-    if (text === 'Copy') return
-    const timer = setTimeout(() => setText('Copy'), 1000)
-    return () => clearTimeout(timer)
-  }, [text])
+  const latest = useRef(0)
+  const { schedule, cancel } = useTimeout()
 
-  async function copy() {
+  async function copy(button: HTMLButtonElement) {
+    const attempt = ++latest.current
+    cancel()
+    let feedback
     try {
       await navigator.clipboard.writeText(code)
-      setText('Copied!')
+      feedback = 'Copied!'
     } catch {
-      setText('Copy failed')
+      feedback = 'Copy failed'
     }
+    if (!button.isConnected || attempt !== latest.current) return
+    setText(feedback)
+    schedule(() => setText('Copy'), 1000)
   }
 
   return (
     <div className="flex justify-end align-middle">
-      <Button className="flex gap-1" variant="secondary" onClick={() => void copy()}>
+      <Button
+        className="flex gap-1"
+        variant="secondary"
+        onClick={(event) => void copy(event.currentTarget)}
+      >
         <p>{text}</p>
         <CopyIcon />
       </Button>

@@ -23,7 +23,7 @@ const labelOf = (field: Field, fallback: string): string => {
   return fallback
 }
 
-const collectScannableFields = (fields: Field[] | undefined): FieldDescriptor[] => {
+export const collectScannableFields = (fields: Field[] | undefined): FieldDescriptor[] => {
   const out: FieldDescriptor[] = []
   if (!fields) return out
 

@@ -10,7 +10,6 @@ import React from 'react'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { AdminBar } from '@/components/AdminBar'
-import { HtmlLang } from '@/components/HtmlLang'
 import { WebAnalytics } from '@/components/WebAnalytics'
 import { routing } from '@/i18n/routing'
 import { Providers } from '@/providers'
@@ -62,7 +61,6 @@ export default async function LocaleLayout({ children, params }: Props) {
       </head>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <HtmlLang />
           <Providers>
             <AdminBar
               adminBarProps={{
