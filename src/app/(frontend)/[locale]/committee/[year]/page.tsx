@@ -138,8 +138,8 @@ export default async function CommitteePage({ params }: Args) {
         <div className="space-y-12 md:space-y-16">
           {sections.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-28">
-              <header className="mb-6 flex items-baseline justify-between gap-4 border-b border-border pb-4">
-                <h2 className="font-display text-2xl font-medium md:text-3xl">{section.title}</h2>
+              <header className="listing-heading">
+                <h2 className="listing-title">{section.title}</h2>
                 <span className="font-mono text-xs text-muted-foreground">
                   {t('memberCount', { count: section.data.length })}
                 </span>

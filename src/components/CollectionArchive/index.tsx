@@ -14,15 +14,11 @@ export const CollectionArchive: React.FC<Props> = (props) => {
 
   return (
     <div className={cn(!bare && 'container', className)}>
-      <div className="grid grid-cols-4 gap-x-4 gap-y-12 sm:grid-cols-8 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-16">
+      <div className="listing-grid">
         {posts.map((result) => {
           const href = `/posts/${encodeURIComponent(result.slug)}`
 
-          return (
-            <div className="col-span-4" key={href}>
-              <Card className="h-full" doc={result} href={href} showCategories />
-            </div>
-          )
+          return <Card key={href} doc={result} href={href} showCategories />
         })}
       </div>
     </div>

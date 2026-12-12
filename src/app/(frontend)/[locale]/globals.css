@@ -137,7 +137,7 @@ body[data-scroll-locked]:has([data-theme-selector-content][data-state='open']) {
 @layer components {
   .page-title,
   .page-copy h1 {
-    @apply font-display text-balance text-4xl font-medium leading-[1.1] tracking-tight sm:text-5xl md:text-[3.5rem];
+    @apply font-display text-balance break-words text-4xl font-medium leading-[1.1] tracking-tight sm:text-5xl md:text-[3.5rem];
   }
 
   .page-intro,
@@ -147,6 +147,30 @@ body[data-scroll-locked]:has([data-theme-selector-content][data-state='open']) {
 
   .back-link {
     @apply inline-flex min-h-10 items-center gap-2 font-mono text-sm text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4;
+  }
+
+  .listing-heading {
+    @apply mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-border pb-4;
+  }
+
+  .listing-title {
+    @apply break-words font-display text-2xl font-medium leading-tight tracking-tight md:text-3xl;
+  }
+
+  .listing-grid {
+    @apply grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .listing-card {
+    @apply flex h-full flex-col gap-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4;
+  }
+
+  .listing-card h3 {
+    @apply text-balance break-words text-xl font-medium leading-tight tracking-tight underline-offset-4 md:text-2xl;
+  }
+
+  .listing-card:is(:hover, :focus-visible) h3 {
+    @apply underline;
   }
 
   .member-grid {

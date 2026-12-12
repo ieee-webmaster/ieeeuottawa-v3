@@ -95,10 +95,8 @@ export default async function Page({
       </div>
       {posts.totalDocs > 0 ? (
         <>
-          <div className="mb-6 mt-10 flex flex-wrap items-baseline justify-between gap-4 border-b border-border pb-4">
-            <h2 className="font-display text-2xl font-medium">
-              {query ? t('resultsFor', { query }) : t('results')}
-            </h2>
+          <div className="listing-heading mt-10">
+            <h2 className="listing-title">{query ? t('resultsFor', { query }) : t('results')}</h2>
             <span className="font-mono text-xs text-muted-foreground">
               {t('resultCount', { count: posts.totalDocs })}
             </span>

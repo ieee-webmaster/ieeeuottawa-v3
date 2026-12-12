@@ -52,13 +52,13 @@ export default async function EventsPage({ params: paramsPromise }: Args) {
       <div className="space-y-12 md:space-y-16">
         {upcoming.length > 0 && (
           <section>
-            <header className="mb-6 flex items-baseline justify-between gap-4 border-b border-border pb-4">
-              <h2 className="font-display text-2xl font-medium md:text-3xl">{t('upcoming')}</h2>
+            <header className="listing-heading">
+              <h2 className="listing-title">{t('upcoming')}</h2>
               <span className="font-mono text-xs text-muted-foreground">
                 {t('eventCount', { count: upcoming.length })}
               </span>
             </header>
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="listing-grid">
               {upcoming.map((event) => (
                 <EventCard key={event.id} event={event} locale={locale} />
               ))}
@@ -66,8 +66,8 @@ export default async function EventsPage({ params: paramsPromise }: Args) {
           </section>
         )}
         <section>
-          <header className="mb-6 flex items-baseline justify-between gap-4 border-b border-border pb-4">
-            <h2 className="font-display text-2xl font-medium md:text-3xl">{t('past')}</h2>
+          <header className="listing-heading">
+            <h2 className="listing-title">{t('past')}</h2>
             {past.length > 0 && (
               <span className="font-mono text-xs text-muted-foreground">
                 {t('eventCount', { count: past.length })}
@@ -77,7 +77,7 @@ export default async function EventsPage({ params: paramsPromise }: Args) {
           {past.length === 0 ? (
             <p className="text-base text-muted-foreground">{t('noPast')}</p>
           ) : (
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="listing-grid">
               {past.map((event) => (
                 <EventCard key={event.id} event={event} locale={locale} />
               ))}
