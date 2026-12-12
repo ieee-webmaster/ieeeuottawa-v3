@@ -8,6 +8,7 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination'
 import { cn } from '@/utilities/ui'
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 export const Pagination: React.FC<{
@@ -17,6 +18,7 @@ export const Pagination: React.FC<{
   totalPages: number
 }> = (props) => {
   const { basePath, className, page, totalPages } = props
+  const t = useTranslations('posts')
   const hasNextPage = page < totalPages
   const hasPrevPage = page > 1
 
@@ -30,7 +32,11 @@ export const Pagination: React.FC<{
       <PaginationComponent>
         <PaginationContent>
           <PaginationItem>
-            <PaginationPrevious disabled={!hasPrevPage} href={getPagePath(page - 1)} />
+            <PaginationPrevious
+              aria-label={t('previous')}
+              disabled={!hasPrevPage}
+              href={getPagePath(page - 1)}
+            />
           </PaginationItem>
 
           {hasExtraPrevPages && (
@@ -64,7 +70,11 @@ export const Pagination: React.FC<{
           )}
 
           <PaginationItem>
-            <PaginationNext disabled={!hasNextPage} href={getPagePath(page + 1)} />
+            <PaginationNext
+              aria-label={t('next')}
+              disabled={!hasNextPage}
+              href={getPagePath(page + 1)}
+            />
           </PaginationItem>
         </PaginationContent>
       </PaginationComponent>

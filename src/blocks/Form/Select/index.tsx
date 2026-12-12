@@ -24,7 +24,7 @@ export const Select: React.FC<SelectField> = (props) => {
         name={name}
         render={({ field: { onChange, value } }) => (
           <SelectComponent onValueChange={onChange} value={getFieldValue(props, value)}>
-            <SelectTrigger className="w-full" id={name}>
+            <SelectTrigger className="h-11 w-full border-border text-base" id={name}>
               <SelectValue placeholder={label} />
             </SelectTrigger>
             <SelectContent>
@@ -37,8 +37,7 @@ export const Select: React.FC<SelectField> = (props) => {
           </SelectComponent>
         )}
         rules={{
-          validate: (value) =>
-            !required || getFieldValue(props, value) !== '' || 'This field is required',
+          validate: (value) => !required || getFieldValue(props, value) !== '',
         }}
       />
       <FieldError name={name} />

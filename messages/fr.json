@@ -29,7 +29,17 @@
     "viewMedia": "Voir les médias",
     "backToEvents": "Retour aux événements"
   },
+  "form": {
+    "required": "obligatoire",
+    "missing": "Ce champ est obligatoire",
+    "invalidEmail": "Saisissez une adresse courriel valide",
+    "loading": "Chargement en cours…",
+    "serverError": "Erreur interne du serveur",
+    "error": "Une erreur est survenue."
+  },
   "posts": {
+    "previous": "Précédente",
+    "next": "Suivante",
     "title": "Articles",
     "description": "Lisez les nouvelles, les mises à jour et les histoires de la branche étudiante IEEE uOttawa.",
     "eyebrow": "Nouvelles et mises à jour",

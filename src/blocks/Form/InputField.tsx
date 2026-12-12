@@ -13,19 +13,21 @@ export function InputField({ blockType, name, label, required, width }: Props) {
   const { register } = useFormContext<FormValues>()
   const input = register(name, {
     required: Boolean(required),
-    pattern:
-      blockType === 'email'
-        ? { value: z.regexes.html5Email, message: 'Enter a valid email address' }
-        : undefined,
+    pattern: blockType === 'email' ? z.regexes.html5Email : undefined,
   })
 
   return (
     <Width width={width}>
       <FieldLabel name={name} label={label} required={required} />
       {blockType === 'textarea' ? (
-        <Textarea id={name} rows={3} {...input} />
+        <Textarea className="text-base" id={name} rows={3} {...input} />
       ) : (
-        <Input id={name} type={blockType === 'number' ? 'number' : 'text'} {...input} />
+        <Input
+          className="h-11 text-base"
+          id={name}
+          type={blockType === 'number' ? 'number' : 'text'}
+          {...input}
+        />
       )}
       <FieldError name={name} />
     </Width>

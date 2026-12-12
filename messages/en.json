@@ -29,7 +29,17 @@
     "viewMedia": "View Media",
     "backToEvents": "Go back to events"
   },
+  "form": {
+    "required": "required",
+    "missing": "This field is required",
+    "invalidEmail": "Enter a valid email address",
+    "loading": "Loading, please wait...",
+    "serverError": "Internal Server Error",
+    "error": "Something went wrong."
+  },
   "posts": {
+    "previous": "Previous",
+    "next": "Next",
     "title": "Posts",
     "description": "Read news, updates, and stories from the IEEE uOttawa Student Branch.",
     "eyebrow": "News & Updates",

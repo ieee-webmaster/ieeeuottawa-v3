@@ -1,7 +1,7 @@
 import type { FormField, FormValues } from '../types'
 import { Controller } from 'react-hook-form'
 import { Checkbox as CheckboxUi } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
+import { FieldLabel } from '../FieldLabel'
 import { FieldError } from '../FieldError'
 import { Width } from '../Width'
 
@@ -26,14 +26,7 @@ export const Checkbox: React.FC<Extract<FormField, { blockType: 'checkbox' }>> =
             />
           )}
         />
-        <Label htmlFor={name}>
-          {required && (
-            <span className="required">
-              * <span className="sr-only">(required)</span>
-            </span>
-          )}
-          {label}
-        </Label>
+        <FieldLabel name={name} label={label} required={required} />
       </div>
       <FieldError name={name} />
     </Width>
