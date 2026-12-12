@@ -204,7 +204,7 @@
   background-color: #fff;
 }
 
-@media (min-width: 640px), (min-width: 540px) and (min-aspect-ratio: 3 / 2) {
+@media (min-width: 640px), (min-width: 540px) and (orientation: landscape) {
   .actions li {
     flex: initial;
   }
@@ -270,7 +270,7 @@
   }
 }
 
-@media (width < 540px), (width < 640px) and (aspect-ratio < 3 / 2) {
+@media (width < 540px), (width < 640px) and (orientation: portrait) {
   .withMedia:not(.backgroundImage) {
     .content {
       container-type: inline-size;
@@ -309,7 +309,7 @@
 }
 
 @media (min-width: 1024px) and (min-aspect-ratio: 4 / 3),
-  (min-width: 540px) and (min-aspect-ratio: 3 / 2) and (max-height: 600px) {
+  (min-width: 540px) and (orientation: landscape) and (max-height: 600px) {
   .circuit {
     width: min(32vw, 34rem);
     opacity: 0.46;
@@ -424,7 +424,7 @@
 }
 
 /* Keep landscape phone actions beside the photo, above the fold when space permits. */
-@media (min-width: 540px) and (min-aspect-ratio: 3 / 2) and (max-height: 600px) {
+@media (min-width: 540px) and (orientation: landscape) and (max-height: 600px) {
   .withMedia {
     --hero-content-height: calc(100svh - var(--site-header-height));
   }

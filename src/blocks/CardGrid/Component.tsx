@@ -77,7 +77,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
                     'relative aspect-[4/3] overflow-hidden bg-foreground/5',
                     t === 'dark' && 'bg-white/5',
                   )}
-                  imgClassName="object-cover"
+                  imgClassName="object-cover object-top"
                   pictureClassName="relative block h-full w-full"
                   resource={card.media}
                   sizesPreset={mediaSizesPreset}

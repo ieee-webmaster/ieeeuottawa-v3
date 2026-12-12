@@ -65,7 +65,7 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
             sizes={
               imageLayout === 'background'
                 ? '100vw'
-                : '(min-width: 1024px) and (min-aspect-ratio: 4/3) 75vw, (min-width: 540px) and (min-aspect-ratio: 3/2) and (max-height: 600px) 75vw, 100vw'
+                : '(min-width: 1024px) and (min-aspect-ratio: 4/3) 75vw, (min-width: 540px) and (orientation: landscape) and (max-height: 600px) 75vw, 100vw'
             }
           />
         </div>

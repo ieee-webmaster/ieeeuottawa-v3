@@ -37,7 +37,7 @@ export const SplitSectionBlock: React.FC<SplitSectionBlockProps> = ({
       <div className="space-y-3">
         {eyebrow && <Eyebrow theme={t}>{eyebrow}</Eyebrow>}
         <h2 className="section-title">{title}</h2>
-        <RichText className="section-copy mx-0" data={content} enableGutter={false} />
+        <RichText className="section-copy mx-0 max-w-prose" data={content} enableGutter={false} />
       </div>
       {links && links.length > 0 && (
         <div className="flex flex-wrap gap-3">
