@@ -15,7 +15,7 @@ type FooterNavProps = {
 const FooterLink = ({ item }: { item: ResolvedLeafLink }) => (
   <Link
     href={item.href}
-    className="text-sm text-white/80 transition-colors hover:text-white"
+    className="inline-flex min-h-9 items-center text-sm text-white/90 underline-offset-4 hover:text-white hover:underline focus-visible:underline"
     {...(item.newTab ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
   >
     {item.label}
@@ -40,7 +40,7 @@ const FooterDropdown = ({ item }: { item: ResolvedDropdownRow }) => {
 }
 
 export const FooterNav = ({ items, ariaLabel }: FooterNavProps) => (
-  <nav className="flex flex-wrap gap-x-8 gap-y-4 md:justify-end" aria-label={ariaLabel}>
+  <nav className="flex flex-wrap gap-x-5 gap-y-1 md:justify-end md:gap-x-8" aria-label={ariaLabel}>
     {keyedRows(items).map(({ row: item, key }) => {
       return item.kind === 'dropdown' ? (
         <FooterDropdown key={key} item={item} />

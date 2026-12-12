@@ -95,8 +95,8 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
               <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
             </>
           )}
-          <ThemeSelector className="h-10 px-2 text-sm font-medium text-foreground md:pl-2" />
-          <LocaleSwitcher />
+          <ThemeSelector className="h-10 px-2 text-sm font-medium text-foreground hover:bg-card md:pl-2" />
+          <LocaleSwitcher className="h-10 min-w-10 rounded-md hover:bg-card hover:opacity-100" />
           <Link
             href="/search"
             aria-label={t('search')}
@@ -132,7 +132,7 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
       {/* Mobile drawer */}
       <div
         className={cn(
-          'fixed inset-0 top-20 z-30 xl:hidden',
+          'fixed inset-0 top-[var(--site-header-height)] z-30 xl:hidden',
           menuOpen ? 'pointer-events-auto' : 'pointer-events-none',
         )}
         aria-hidden={!menuOpen}
@@ -141,11 +141,11 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
         <div
           id="mobile-nav"
           className={cn(
-            'absolute inset-0 h-[calc(100vh-5rem)] overflow-y-auto bg-background transition-opacity duration-200',
+            'absolute inset-0 h-[calc(100dvh-var(--site-header-height))] overflow-y-auto bg-background transition-opacity duration-200',
             menuOpen ? 'opacity-100' : 'opacity-0',
           )}
         >
-          <div className="container flex h-full flex-col gap-8 py-6">
+          <div className="container flex min-h-full flex-col gap-6 py-4">
             <HeaderNav
               items={navItems}
               orientation="vertical"
@@ -165,7 +165,7 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
                   <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     {t('followUs')}
                   </span>
-                  <SocialIcons links={socialLinks} className="gap-2" />
+                  <SocialIcons links={socialLinks} className="-ml-2 gap-2" />
                 </div>
               )}
             </div>

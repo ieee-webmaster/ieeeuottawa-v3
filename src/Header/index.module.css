@@ -6,7 +6,7 @@
 .header[data-scrolled='false'][data-menu-open='false']:has(
     ~ article > :global(.hero-header-overlay)
   ) {
-  --background: 225 93% 16%;
+  --background: var(--ieee-navy);
   --foreground: 0 0% 100%;
   --primary: 0 0% 100%;
   --card: 225 70% 22%;
