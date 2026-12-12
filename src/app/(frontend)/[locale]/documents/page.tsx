@@ -45,7 +45,9 @@ export default async function DocumentsPage({ params: paramsPromise }: Args) {
                 href={`/documents/${encodeURIComponent(doc.year)}`}
                 className="group flex items-center justify-between gap-4 py-6 transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
-                <span className="font-display text-2xl font-medium sm:text-3xl">{doc.year}</span>
+                <span className="font-display text-2xl font-medium leading-tight tracking-tight sm:text-3xl">
+                  {doc.year}
+                </span>
                 <ArrowRight
                   aria-hidden="true"
                   className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1"

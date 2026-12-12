@@ -30,8 +30,8 @@ export const Card: React.FC<{
   const sanitizedDescription = description?.replace(/\s/g, ' ') // replace non-breaking space with white space
 
   return (
-    <article className={cn('group flex h-full flex-col hover:cursor-pointer', className)}>
-      <Link href={href} className="flex h-full flex-col gap-5">
+    <article className={cn('min-w-0', className)}>
+      <Link href={href} className="listing-card">
         {isPopulated(metaImage) && (
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
             <Media
@@ -44,19 +44,17 @@ export const Card: React.FC<{
           </div>
         )}
 
-        <div className="flex flex-1 flex-col gap-3">
+        <div className="space-y-2">
           {showCategories && categoryTitles && categoryTitles.length > 0 && (
-            <div className="font-mono text-xs text-primary">
+            <div className="font-mono text-xs text-muted-foreground">
               <div>{categoryTitles.join(', \u00a0')}</div>
             </div>
           )}
-          {titleToUse && (
-            <h3 className="text-balance text-xl font-medium leading-tight tracking-tight transition-colors group-hover:text-primary md:text-2xl">
-              {titleToUse}
-            </h3>
-          )}
+          {titleToUse && <h3>{titleToUse}</h3>}
           {description ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">{sanitizedDescription}</p>
+            <p className="break-words text-sm leading-relaxed text-muted-foreground">
+              {sanitizedDescription}
+            </p>
           ) : null}
         </div>
       </Link>

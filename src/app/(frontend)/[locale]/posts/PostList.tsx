@@ -19,9 +19,13 @@ export async function PostList({ locale, page }: { locale: Config['locale']; pag
       </header>
       {posts.totalDocs > 0 ? (
         <>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 font-mono text-sm text-muted-foreground">
-            <span>{page === undefined ? t('latest') : t('page', { page })}</span>
-            <span>{t('postCount', { count: posts.totalDocs })}</span>
+          <div className="listing-heading">
+            <h2 className="listing-title">
+              {page === undefined ? t('latest') : t('page', { page })}
+            </h2>
+            <span className="font-mono text-xs text-muted-foreground">
+              {t('postCount', { count: posts.totalDocs })}
+            </span>
           </div>
           <CollectionArchive bare posts={posts.docs} />
         </>

@@ -18,10 +18,7 @@ export const EventCard = ({ event, locale }: Props) => {
 
   return (
     <article className="min-w-0">
-      <Link
-        href={`/events/${encodeURIComponent(event.slug)}`}
-        className="group flex h-full flex-col gap-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-      >
+      <Link href={`/events/${encodeURIComponent(event.slug)}`} className="listing-card">
         {heroMedia && (
           <div className="relative aspect-square overflow-hidden bg-muted">
             <Media
@@ -37,13 +34,11 @@ export const EventCard = ({ event, locale }: Props) => {
         )}
         <div className="space-y-2">
           {validDate && (
-            <time dateTime={event.date} className="font-mono text-xs text-muted-foreground">
+            <time dateTime={event.date} className="block font-mono text-xs text-muted-foreground">
               {formatDateTime(event.date, locale)}
             </time>
           )}
-          <h3 className="font-display text-xl font-medium leading-snug group-hover:underline underline-offset-4">
-            {event.title}
-          </h3>
+          <h3>{event.title}</h3>
           {event.location && (
             <p className="break-words text-sm leading-relaxed text-muted-foreground">
               {formatEventLocation(event.location)}

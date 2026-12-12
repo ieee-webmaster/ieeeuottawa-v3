@@ -38,12 +38,12 @@ export function PersonCard({ person, role, positionEmail, emailLabel, linkedinLa
           </div>
         )}
       </div>
-      <div className="mt-3 space-y-1">
+      <div className="mt-3 space-y-1 break-words">
         <h3 className="font-display text-lg font-medium leading-snug">{person.fullName}</h3>
         <p className="text-sm leading-relaxed text-muted-foreground">{role}</p>
       </div>
       {(positionEmail || person['Linkedin Profile']) && (
-        <div className="-ml-2 mt-1 flex items-center">
+        <div className="-ml-3.5 mt-1 flex items-center">
           {positionEmail && (
             <a
               href={`mailto:${positionEmail}`}

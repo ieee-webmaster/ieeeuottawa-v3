@@ -26,7 +26,7 @@ type DocumentSectionProps = {
 const DocumentSection = ({ label, items, theme, locale }: DocumentSectionProps) => {
   return (
     <section>
-      <h2 className="border-b border-border pb-4 font-display text-2xl font-medium">{label}</h2>
+      <h2 className="listing-title border-b border-border pb-4">{label}</h2>
       <ul role="list" className="divide-y divide-border">
         {items.map((item) => (
           <li key={item.id || item.name}>
@@ -47,7 +47,7 @@ const DocumentSection = ({ label, items, theme, locale }: DocumentSectionProps) 
                   {formatDate(item.meetingDate, locale)}
                 </time>
               )}
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1 break-words">
                 <h3 className="font-display text-lg font-medium leading-snug">{item.name}</h3>
                 {item.description && (
                   <p className={cn('max-w-2xl text-sm leading-relaxed', themeMutedText[theme])}>
@@ -55,7 +55,10 @@ const DocumentSection = ({ label, items, theme, locale }: DocumentSectionProps) 
                   </p>
                 )}
               </div>
-              <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+              <ArrowUpRight
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
             </a>
           </li>
         ))}
