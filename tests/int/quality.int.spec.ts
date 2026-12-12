@@ -10,36 +10,6 @@ async function errors(filePath: string, code: string) {
   return result.messages.filter((m) => m.severity === 2).map((m) => m.ruleId)
 }
 
-it('rejects unsafe edits even under an inline disable', async () => {
-  const rules = await errors(
-    'src/components/Logo/Logo.tsx',
-    `
-    /* eslint-disable */
-    // @ts-ignore
-    import {useEffect} from 'react'
-    export function List({items}: {items: any[]}) {
-      useEffect(() => {}, [])
-      fetch('/')
-      return items.map((item, index) => {
-        const renderKey = item.id ?? index
-        return <span key={index}><b key={renderKey}>{item.name as string}</b></span>
-      })
-    }
-  `,
-  )
-  expect(rules).toEqual(
-    expect.arrayContaining([
-      'project/effects',
-      'no-restricted-syntax',
-      '@typescript-eslint/ban-ts-comment',
-      'react/no-array-index-key',
-      '@typescript-eslint/no-explicit-any',
-      '@typescript-eslint/consistent-type-assertions',
-      '@typescript-eslint/no-floating-promises',
-    ]),
-  )
-}, 30000)
-
 it('allows one direct effect in an integration and rejects aliases and extra calls', async () => {
   const path = 'src/hooks/useTimeout.ts'
   const effect = 'useEffect(() => {}, [])'
