@@ -23,11 +23,8 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({
   return (
     <SectionShell
       theme={dark ? 'dark' : 'muted'}
-      className={cn(
-        poster && 'affinity-poster overflow-hidden',
-        cover && 'isolate overflow-hidden',
-      )}
-      padding={poster ? 'py-12 lg:py-24' : undefined}
+      className={cn(cover && 'isolate overflow-hidden')}
+      padding={poster ? 'py-10 lg:py-14' : undefined}
     >
       <div
         className={
@@ -62,7 +59,8 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({
                 'page-copy mx-0 space-y-4 [&_h1]:mb-4',
                 cover &&
                   '[&_h1]:text-[clamp(3.25rem,8vw,9rem)] [&_h1]:leading-[0.95] [&_p]:max-w-xl',
-                poster && '[&_h1]:text-[clamp(2.25rem,5vw,5.5rem)] [&_h1]:leading-none',
+                poster &&
+                  '[&_h1]:text-[clamp(2.5rem,5vw,5rem)] [&_h1]:leading-[1.04] [&_p]:text-white/90',
               )}
             />
           )}
@@ -88,14 +86,13 @@ function AffinityImage({ media, composition }: Pick<Page['hero'], 'media' | 'com
   if (!isPopulated(media)) return null
   const poster = composition === 'poster'
   const cover = composition === 'cover'
-  const fill = poster || cover
+  const fill = cover
   return (
     <div
       className={cn(
         cover
           ? 'absolute inset-0 -z-10 after:absolute after:inset-0 after:pointer-events-none after:bg-gradient-to-t after:from-black/90 after:via-black/55 after:to-black/10'
           : 'relative flex justify-center md:justify-end',
-        poster && 'affinity-print',
       )}
     >
       <Media
@@ -104,7 +101,7 @@ function AffinityImage({ media, composition }: Pick<Page['hero'], 'media' | 'com
         resource={media}
         className={cn(
           cover ? 'absolute inset-0' : 'w-full max-w-2xl',
-          poster && 'relative aspect-[5/4] overflow-hidden',
+          poster && 'max-w-[23rem] md:mx-auto',
         )}
         fill={fill}
         videoClassName={fill ? 'h-full w-full object-cover' : undefined}

@@ -228,6 +228,10 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Use a heading followed by a short paragraph. Columns stack on phones.
+     */
+    introLayout?: ('classic' | 'split' | 'band') | null;
     composition?: ('classic' | 'poster' | 'cover') | null;
     logo?: (number | null) | Media;
     media?: (number | null) | Media;
@@ -287,6 +291,7 @@ export interface Page {
     | EventsFeedBlock
     | StatisticsBlock
     | TimelineBlock
+    | ScheduleBlock
     | TestimonialsBlock
     | MosaicBlock
   )[];
@@ -1463,9 +1468,9 @@ export interface EventsFeedBlock {
    * Include events hosted or co-hosted by this team. Leave blank for all teams.
    */
   team?: (number | null) | Team;
-  period: 'upcoming' | 'past';
+  period: 'upcoming' | 'automatic' | 'past';
   limit: number;
-  variant: 'list' | 'feature';
+  variant: 'list' | 'feature' | 'posters';
   theme: 'default' | 'muted' | 'accent' | 'dark';
   sectionWidth?: ('reading' | 'standard' | 'wide') | null;
   spacing?: ('compact' | 'standard' | 'generous') | null;
@@ -1527,6 +1532,36 @@ export interface TimelineBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'timeline';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ScheduleBlock".
+ */
+export interface ScheduleBlock {
+  title: string;
+  description?: string | null;
+  /**
+   * Shown for sessions without their own room.
+   */
+  location?: string | null;
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  /**
+   * Sessions appear in the order entered. Use the same day label to group sessions.
+   */
+  sessions: {
+    day: string;
+    time: string;
+    title: string;
+    room?: string | null;
+    speaker?: string | null;
+    id?: string | null;
+  }[];
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'schedule';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2030,6 +2065,7 @@ export interface PagesSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        introLayout?: T;
         composition?: T;
         logo?: T;
         media?: T;
@@ -2073,6 +2109,7 @@ export interface PagesSelect<T extends boolean = true> {
         eventsFeed?: T | EventsFeedBlockSelect<T>;
         statistics?: T | StatisticsBlockSelect<T>;
         timeline?: T | TimelineBlockSelect<T>;
+        schedule?: T | ScheduleBlockSelect<T>;
         testimonials?: T | TestimonialsBlockSelect<T>;
         mosaic?: T | MosaicBlockSelect<T>;
       };
@@ -2483,6 +2520,31 @@ export interface TimelineBlockSelect<T extends boolean = true> {
         id?: T;
       };
   headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ScheduleBlock_select".
+ */
+export interface ScheduleBlockSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  location?: T;
+  theme?: T;
+  sessions?:
+    | T
+    | {
+        day?: T;
+        time?: T;
+        title?: T;
+        room?: T;
+        speaker?: T;
+        id?: T;
+      };
   sectionWidth?: T;
   spacing?: T;
   texture?: T;

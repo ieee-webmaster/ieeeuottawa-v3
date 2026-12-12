@@ -108,6 +108,21 @@ export const hero: GroupField = {
       },
     }),
     {
+      name: 'introLayout',
+      type: 'select',
+      label: 'Introduction',
+      defaultValue: 'classic',
+      options: [
+        { label: 'Classic', value: 'classic' },
+        { label: 'Side by side', value: 'split' },
+        { label: 'Side by side on dark', value: 'band' },
+      ],
+      admin: {
+        condition: (_, { type } = {}) => type === 'lowImpact',
+        description: 'Use a heading followed by a short paragraph. Columns stack on phones.',
+      },
+    },
+    {
       name: 'composition',
       type: 'select',
       defaultValue: 'classic',

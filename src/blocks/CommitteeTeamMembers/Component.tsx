@@ -69,7 +69,13 @@ export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id
             </p>
           </div>
         ) : (
-          <div className="member-grid">
+          <div
+            className={
+              orderedMembers.length === 6
+                ? 'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-6'
+                : 'member-grid'
+            }
+          >
             {keyedRows(orderedMembers).map(({ row: member, key }) => (
               <PersonCard
                 key={key}

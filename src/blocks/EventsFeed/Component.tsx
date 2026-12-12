@@ -1,14 +1,15 @@
+import { EventCard } from '@/components/EventCard'
 import { ArrowRight, CalendarDays } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { Eyebrow, SectionShell, themeKickerText, themeRule } from '@/blocks/_shared'
 import { Media } from '@/components/Media'
 import { Link } from '@/i18n/navigation'
-import { resolveLocale } from '@/i18n/routing'
+import { resolveLocale, type Locale } from '@/i18n/routing'
 import type { EventsFeedBlock as Props } from '@/payload-types'
 import { getEventsFeed } from '@/utilities/eventsFeed'
 import { formatDateTime } from '@/utilities/formatDateTime'
-import { formatEventLocation } from '@/utilities/formatEventLocation'
+import { formatEventLocation, hasEventLocation } from '@/utilities/formatEventLocation'
 import { isPopulated } from '@/utilities/isPopulated'
 import { cn } from '@/utilities/ui'
 
@@ -28,16 +29,10 @@ export async function EventsFeedBlock({
   variant,
 }: Props) {
   const locale = resolveLocale(await getLocale())
-  const teamID = isPopulated(team) ? team.id : (team ?? null)
-  const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 12) : 3
-  const [t, events] = await Promise.all([
-    getTranslations({ locale, namespace: 'events' }),
-    getEventsFeed(locale, period, count, teamID),
-  ])
-
+  const { t, events, shown } = await feed(locale, team, period, limit)
   return (
     <SectionShell theme={theme}>
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div className="max-w-3xl space-y-3">
           {eyebrow && (
             <Eyebrow theme={theme}>
@@ -49,7 +44,7 @@ export async function EventsFeedBlock({
             data-edit-fallback={!title?.trim() || undefined}
             className="section-title"
           >
-            {title?.trim() ? title : labels[locale][period]}
+            {title?.trim() ? title : labels[locale][shown]}
           </h2>
           {description && (
             <p data-edit-field="description" className="section-copy">
@@ -71,6 +66,12 @@ export async function EventsFeedBlock({
           <CalendarDays aria-hidden="true" className="size-5 shrink-0" />
           {t(period === 'past' ? 'noPast' : 'noUpcoming')}
         </p>
+      ) : variant === 'posters' ? (
+        <div className={cn('listing-grid pt-6', events.length === 3 && 'md:grid-cols-3')}>
+          {events.map((event) => (
+            <EventCard key={event.id} event={event} locale={locale} portrait />
+          ))}
+        </div>
       ) : (
         <ul className="divide-y divide-current/20">
           {events.map((event, index) => {
@@ -106,7 +107,7 @@ export async function EventsFeedBlock({
                       className={cn('font-mono text-sm', themeKickerText[theme])}
                       dateTime={event.date}
                     >
-                      {formatDateTime(event.date, locale, { timeZone: 'America/Toronto' })}
+                      {formatDateTime(event.date, locale)}
                     </time>
                     <div className="min-w-0 space-y-2 break-words">
                       <h3
@@ -117,7 +118,7 @@ export async function EventsFeedBlock({
                       >
                         {event.title}
                       </h3>
-                      {event.location && (
+                      {hasEventLocation(event.location) && (
                         <p className="text-sm">{formatEventLocation(event.location)}</p>
                       )}
                     </div>
@@ -131,4 +132,22 @@ export async function EventsFeedBlock({
       )}
     </SectionShell>
   )
+}
+
+async function feed(locale: Locale, team: Props['team'], period: Props['period'], limit: number) {
+  const teamID = isPopulated(team) ? team.id : (team ?? null)
+  const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 12) : 3
+  const requested = period === 'past' ? 'past' : 'upcoming'
+  const [t, first] = await Promise.all([
+    getTranslations({ locale, namespace: 'events' }),
+    getEventsFeed(locale, requested, count, teamID),
+  ])
+
+  const fallback =
+    period === 'automatic' && first.length === 0
+      ? await getEventsFeed(locale, 'past', count, teamID)
+      : []
+  const events = fallback.length > 0 ? fallback : first
+  const shown: 'past' | 'upcoming' = fallback.length > 0 ? 'past' : requested
+  return { t, events, shown }
 }

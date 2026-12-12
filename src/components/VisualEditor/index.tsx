@@ -24,7 +24,14 @@ type Props = UIFieldClientProps & {
   pageChoices: Choice[]
 }
 
-export function VisualEditor({ sections, heroSpec, pageChoices, readOnly }: Props) {
+export function VisualEditor(props: Props) {
+  const { id } = useDocumentInfo()
+  const { code } = useLocale()
+  // Selection and an open media drawer belong to one document and one language.
+  return <EditorSession key={String(id) + ':' + code} {...props} />
+}
+
+function EditorSession({ sections, heroSpec, pageChoices, readOnly }: Props) {
   const form = useForm()
   const [media, setMedia] = useState<MediaTarget | null>(null)
   const [Library, , { openDrawer, closeDrawer }] = useListDrawer({

@@ -1,3 +1,4 @@
+import { findSections } from '@/components/VisualEditor/catalog'
 import { connectCanvas, mediaPath } from '@/components/VisualEditor/canvas'
 import { expect, it, vi, afterEach } from 'vitest'
 import type { FormState } from 'payload'
@@ -116,7 +117,13 @@ it.each(['group', 'program', 'recruitment'] as const)(
     const starter: Starter =
       kind === 'group'
         ? { kind, team: 3, committee: 7, url }
-        : { kind, entries: [{ title: 'Workshop', detail: '17 h', note: 'SITE' }], url }
+        : {
+            kind,
+            entries: [
+              { title: 'Workshop', day: 'Friday', speaker: '', detail: '17 h', note: 'SITE' },
+            ],
+            url,
+          }
     const english = starterSections(starter, 'en')
     const french = starterSections(starter, 'fr')
     expect(english).not.toEqual(french)
@@ -213,4 +220,59 @@ it('uses the page title once and leaves existing hero content alone', () => {
   expect(title?.root.children[0]?.children[0]?.text).toBe('Our group')
   expect(seed(title)).toBeNull()
   expect(seed({ root: { children: [{ type: 'upload' }] } })).toBeNull()
+})
+
+it('searches the enabled sections by task in both languages, ignoring accents and word order', () => {
+  const schedule = { ...spec, slug: 'schedule', label: 'Schedule' }
+  const feed = { ...spec, slug: 'eventsFeed', label: 'Events Feed' }
+  const blocks = [schedule, spec, feed]
+  expect(findSections(blocks, '  cours   horaire ').map((item) => item.slug)).toEqual(['schedule'])
+  expect(findSections(blocks, 'evenements affiches').map((item) => item.slug)).toEqual([
+    'eventsFeed',
+  ])
+  expect(findSections(blocks, 'poster').map((item) => item.slug)).toEqual(['eventsFeed'])
+  expect(findSections(blocks, 'FAQ')).toHaveLength(0)
+})
+
+it('discards unfinished edits when the preview switches language or disconnects', () => {
+  const fields: FormState = {
+    layout: { rows: [{ id: 'a', blockType: 'mosaic' }] },
+    'layout.0.title': { value: 'Before' },
+  }
+  const form = {
+    disabled: false,
+    getFields: () => fields,
+    dispatchFields: vi.fn(),
+    setModified: vi.fn(),
+  }
+  const page = document.createElement('article')
+  page.dataset.pageId = '9'
+  page.dataset.pageLocale = 'fr'
+  const heading = document.createElement('h2')
+  heading.tabIndex = 0
+  Object.assign(heading.dataset, { sectionId: 'a', sectionType: 'mosaic', editField: 'title' })
+  heading.textContent = 'Before'
+  page.append(heading)
+  document.body.append(page)
+  const disconnect = connectCanvas(document, {
+    page: '9',
+    locale: 'fr',
+    form,
+    specs: [spec],
+    select: vi.fn(),
+    notify: vi.fn(),
+    chooseMedia: vi.fn(),
+  })
+  heading.click()
+  expect(document.activeElement).toBe(heading)
+  heading.textContent = 'Wrong language'
+  page.dataset.pageLocale = 'en'
+  heading.blur()
+  expect(heading.textContent).toBe('Before')
+  page.dataset.pageLocale = 'fr'
+  heading.click()
+  heading.textContent = 'Old document'
+  disconnect()
+  expect(heading.textContent).toBe('Before')
+  expect(form.dispatchFields).not.toHaveBeenCalled()
 })

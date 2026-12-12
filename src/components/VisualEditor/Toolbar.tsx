@@ -14,6 +14,7 @@ function ChoiceField({ choice, prefix }: { choice: Choice; prefix: string }) {
     <label>
       {choice.label.replace(/([a-z])([A-Z])/g, '$1 $2')}
       <select
+        disabled={form.disabled}
         value={typeof field.value === 'string' ? field.value : ''}
         onChange={(event) => {
           form.dispatchFields({ type: 'UPDATE', path, value: event.target.value })
@@ -84,11 +85,15 @@ export function Toolbar({
     showFields(index)
     setPanel(null)
   }
+  function canMove(to: number) {
+    return !form.disabled && to >= 0 && to < rows.length
+  }
   function move(to: number) {
     form.moveFieldRow({ path: 'layout', moveFromIndex: index, moveToIndex: to })
     select(selected, to)
   }
   function insert(slug: string) {
+    if (form.disabled) return
     const id = crypto.randomUUID().replaceAll('-', '').slice(0, 24)
     form.addFieldRow({
       path: 'layout',
@@ -151,6 +156,7 @@ export function Toolbar({
           <button
             type="button"
             onClick={() => {
+              if (form.disabled) return
               form.removeFieldRow({ path: 'layout', rowIndex: index })
               select('')
               setPanel(null)
@@ -191,7 +197,7 @@ export function Toolbar({
               type="button"
               aria-label="Move up"
               title="Move up"
-              disabled={index === 0}
+              disabled={!canMove(index - 1)}
               onClick={() => move(index - 1)}
             >
               <ArrowUp />
@@ -200,7 +206,7 @@ export function Toolbar({
               type="button"
               aria-label="Move down"
               title="Move down"
-              disabled={index === rows.length - 1}
+              disabled={!canMove(index + 1)}
               onClick={() => move(index + 1)}
             >
               <ArrowDown />
@@ -208,6 +214,7 @@ export function Toolbar({
             <button
               type="button"
               aria-label="Duplicate"
+              disabled={form.disabled}
               title="Duplicate"
               onClick={() => {
                 form.dispatchFields({ type: 'DUPLICATE_ROW', path: 'layout', rowIndex: index })

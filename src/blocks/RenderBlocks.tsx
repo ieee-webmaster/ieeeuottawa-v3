@@ -1,3 +1,4 @@
+import { ScheduleBlock } from '@/blocks/Schedule/Component'
 import { MosaicBlock } from '@/blocks/Mosaic/Component'
 import { EventsFeedBlock } from '@/blocks/EventsFeed/Component'
 import { TestimonialsBlock } from '@/blocks/Testimonials/Component'
@@ -60,6 +61,8 @@ const renderBlock = (block: Page['layout'][number]) => {
       return <MosaicBlock {...block} />
     case 'statistics':
       return <StatisticsBlock {...block} />
+    case 'schedule':
+      return <ScheduleBlock {...block} />
     case 'timeline':
       return <TimelineBlock {...block} />
     case 'testimonials':

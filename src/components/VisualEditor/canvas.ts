@@ -32,7 +32,18 @@ export function sectionPath(form: Form, id: string, slug: string) {
   return index != null && index >= 0 ? 'layout.' + String(index) : null
 }
 
-function beginEdit(session: Session, target: Element, id: string, spec: SectionSpec) {
+function matchesPage(element: Element, session: Session) {
+  const data = element.closest<HTMLElement>('[data-page-id]')?.dataset
+  return data?.pageId === session.page && data.pageLocale === session.locale
+}
+
+function beginEdit(
+  session: Session,
+  target: Element,
+  id: string,
+  spec: SectionSpec,
+  signal: AbortSignal,
+) {
   const { form, notify } = session
   const field = textTarget(target, spec)
   if (!field) return
@@ -46,6 +57,9 @@ function beginEdit(session: Session, target: Element, id: string, spec: SectionS
     return
   }
   return editText(field.element, (text, mark) => {
+    // A preview refresh, page change or language switch can tear down an active edit.
+    if (signal.aborted || !field.element.isConnected || !matchesPage(field.element, session))
+      return false
     const update = change(text, mark)
     if (!update || form.disabled) {
       notify('The field changed during editing. Check the current draft.')
@@ -59,7 +73,7 @@ function beginEdit(session: Session, target: Element, id: string, spec: SectionS
 }
 
 export function connectCanvas(doc: Document, session: Session) {
-  const { page, locale, form, specs, select, notify } = session
+  const { form, specs, select, notify } = session
   const controller = new AbortController()
   const options = { capture: true, signal: controller.signal }
   let finish: (() => void) | undefined
@@ -67,16 +81,15 @@ export function connectCanvas(doc: Document, session: Session) {
     const target = event.target
     if (!isElement(target)) return
     const element = target
-    if (element.closest('[data-builder-toolbar],[contenteditable]')) return
+    if (element.closest('[data-builder-toolbar],[contenteditable],[data-schedule-controls]')) return
     const block = element.closest<HTMLElement>('[data-section-id]')
     if (element.closest('a,button,form,summary') || block) {
       event.preventDefault()
       event.stopPropagation()
     }
-    const article = block?.closest<HTMLElement>('[data-page-id]')
-    if (!article || article.dataset.pageId !== page || article.dataset.pageLocale !== locale) return
-    const id = block?.dataset.sectionId
-    const spec = specs.find((item) => item.slug === block?.dataset.sectionType)
+    if (!block || !matchesPage(block, session)) return
+    const id = block.dataset.sectionId
+    const spec = specs.find((item) => item.slug === block.dataset.sectionType)
     if (!id || !spec || form.disabled) return
     if (!sectionPath(form, id, spec.slug)) {
       notify('This section is missing in the current language or draft.')
@@ -91,7 +104,7 @@ export function connectCanvas(doc: Document, session: Session) {
     finish?.()
     const media = mediaTarget(element, id, spec)
     if (media) session.chooseMedia(media)
-    else finish = beginEdit(session, element, id, spec)
+    else finish = beginEdit(session, element, id, spec, controller.signal)
   }
   // Payload's sticky preview can extend below the admin viewport before scrolling.
   const frame = doc.defaultView?.frameElement

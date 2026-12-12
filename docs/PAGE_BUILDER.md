@@ -17,15 +17,23 @@ Open **Edit visually** with the embedded Live Preview. The editor needs permissi
 
 | Page | Try these settings |
 | --- | --- |
-| Student group | Affinity Group hero with a logo, Mosaic for programs, Events Feed filtered by team, Committee Team Members, then a CTA Band |
-| Networking evening | Vintage palette, editorial serif, magazine cover with a photo, spotlight testimonial and cinematic gallery |
-| Study sessions | Blueprint palette, heavy poster headings and a Timeline with Printed schedule. Enter the time under Date, course under Title and room under Description. |
-| Technical workshop | Circuit or Spectrum palette, technical mono, overlapping Split Section, Steps and a registration link |
+| Student group | Low Impact hero with a split introduction or coloured band, team Events Feed in poster view, Committee Team Members, and a contact link. Use Affinity Group when you have a logo and a lead image. |
+| Study sessions | Schedule with the course code as the session title, the local time, and a room. Add the term and time zone in the introduction. |
+| Recruitment | Card Grid with the role, commitment and responsibilities. Use one application button when all roles share a form. |
+| Workshop | Timeline in Compact agenda for one evening, Quick Links for the slides and code, and Gallery for photos. |
 
-Events Feed includes co-hosted events. An empty team selection shows all public events. Upcoming and past split at the event start time. Dates are shown in Ottawa time. Use Archive for posts.
+### Schedules
+
+Paste spreadsheet rows into the Program starter or open a Schedule block and choose **Paste sessions from a spreadsheet**. Copy cells without column headings, in this order — day, time, session or course, optional room, optional facilitator. Leave an empty room cell when providing only a facilitator. Invalid row numbers refer to the original selection. Adding rows appends to the schedule and preserves existing entries.
+
+Use the same day label to group sessions. Days and sessions follow the spreadsheet order. Four or more sessions enable search, and multiple days add a day filter. You can use both in visual editing before clicking a session to correct it. Use the fields to change a day label or supply a missing room.
+
+### Events
+
+Events Feed includes co-hosted events. An empty team selection shows all public events. **Upcoming, otherwise recent events** switches to the same team's past events when there are no upcoming ones. Leave the heading blank to automatically label the period in each language. The cutoff uses the event timestamp. Calendar dates use UTC, matching the Events listing. Poster view fits the entire artwork. Use Archive for posts.
 
 The design choices do not grant permissions or restrict access. Before inviting a group, check its account against that group's page, other groups' pages and untagged content.
 
 ## Local verification
 
-Apply the site migrations to a disposable Postgres database with `pnpm exec payload migrate`. With local media storage configured, `pnpm seed:blocks` **replaces the page at `blocks-demo`** with sample content. Visit `/en/blocks-demo`, open the page in the admin and try a draft edit. Verify the anonymous page stays unchanged. The migration rollback drops the new section data and reverts cinematic galleries to grid. Back up before rolling back.
+Apply the site migrations to a disposable Postgres database with `pnpm exec payload migrate`. With local media storage configured, `pnpm seed:blocks` **replaces the page at `blocks-demo`** with sample content. Visit `/en/blocks-demo`, open the page in the admin and try a draft edit. Verify the anonymous page stays unchanged. The migration rollback drops the new section data and resets cinematic galleries, automatic feeds and poster grids to their older defaults. Back up before rolling back.

@@ -42,7 +42,7 @@ export function starterHeading(fields: FormState) {
   }
 }
 
-type Entry = { title: string; detail: string; note: string }
+export type Entry = { title: string; detail: string; note: string; day: string; speaker: string }
 export type Starter =
   | { kind: 'group'; team: number; committee?: number; url: string }
   | { kind: 'program' | 'recruitment'; entries: Entry[]; url: string }
@@ -59,6 +59,10 @@ export function actionURL(input: string) {
   }
 }
 
+export function sessionFields({ title, detail, note, day, speaker }: Entry) {
+  return { day, time: detail, title, room: note, speaker }
+}
+
 export function starterSections(starter: Starter, locale: string): Page['layout'] {
   const t = (en: string, fr: string) => (locale === 'fr' ? fr : en)
   const sections: Page['layout'] = []
@@ -68,10 +72,9 @@ export function starterSections(starter: Starter, locale: string): Page['layout'
       blockType: 'eventsFeed',
       theme: 'default',
       team: starter.team,
-      period: 'upcoming',
-      variant: 'list',
+      period: 'automatic',
+      variant: 'posters',
       limit: 3,
-      title: t('Upcoming events', 'Événements à venir'),
     })
     if (starter.committee != null)
       sections.push({
@@ -81,15 +84,10 @@ export function starterSections(starter: Starter, locale: string): Page['layout'
       })
   } else if (starter.kind === 'program') {
     sections.push({
-      blockType: 'timeline',
+      blockType: 'schedule',
       theme: 'default',
-      layout: 'vertical',
       title: t('Schedule', 'Horaire'),
-      items: starter.entries.map(({ title, detail, note }) => ({
-        date: detail,
-        title,
-        description: note,
-      })),
+      sessions: starter.entries.map(sessionFields),
     })
   } else {
     sections.push({

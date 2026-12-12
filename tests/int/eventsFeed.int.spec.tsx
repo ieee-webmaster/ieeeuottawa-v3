@@ -46,7 +46,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-it('filters by any host before limiting upcoming public events and shows the Ottawa date', async () => {
+it('filters by any host before limiting upcoming public events and uses the same calendar date as the event page', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(event.date))
   locale.mockResolvedValue('en')
@@ -63,7 +63,7 @@ it('filters by any host before limiting upcoming public events and shows the Ott
       where: { date: { greater_than_equal: '2030-07-02T02:00:00.000Z' }, 'hosted-by': { in: [7] } },
     }),
   )
-  expect(screen.getByText('Jul 1, 2030').getAttribute('datetime')).toBe(event.date)
+  expect(screen.getByText('Jul 2, 2030').getAttribute('datetime')).toBe(event.date)
   expect(screen.getByText('STE')).toBeDefined()
   expect(screen.getByRole('link', { name: /Workshop/ }).getAttribute('href')).toBe(
     '/events/lab%2F1',
@@ -102,4 +102,34 @@ it('features only the first poster and preserves the heading when media is unres
   view.rerender(await EventsFeedBlock(feature))
   expect(screen.queryByTestId('poster')).toBeNull()
   expect(screen.getByRole('heading', { level: 3, name: 'Workshop' })).toBeDefined()
+})
+
+it('falls back to recent posters from the same host only when no event is upcoming', async () => {
+  locale.mockResolvedValue('fr')
+  find.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [event] })
+  render(await EventsFeedBlock({ ...props, period: 'automatic', variant: 'posters', team: 7 }))
+  expect(screen.getByRole('heading', { name: 'Événements passés' })).toBeDefined()
+  expect(screen.getByTestId('poster')).toBeDefined()
+  expect(find).toHaveBeenCalledTimes(2)
+  expect(find.mock.calls[1]?.[0]).toMatchObject({ where: { 'hosted-by': { in: [7] } } })
+  expect(find).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      overrideAccess: false,
+      sort: ['-date', 'id'],
+    }),
+  )
+})
+it('keeps the upcoming list when it has results', async () => {
+  locale.mockResolvedValue('en')
+  find.mockResolvedValueOnce({ docs: [event] })
+  render(await EventsFeedBlock({ ...props, period: 'automatic' }))
+  expect(find).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('heading', { name: 'Upcoming events' })).toBeDefined()
+})
+
+it('omits legacy English location placeholders in the French poster grid', async () => {
+  locale.mockResolvedValue('fr')
+  find.mockResolvedValueOnce({ docs: [{ ...event, location: 'Location not specified' }] })
+  render(await EventsFeedBlock({ ...props, variant: 'posters' }))
+  expect(screen.queryByText('Location not specified')).toBeNull()
 })

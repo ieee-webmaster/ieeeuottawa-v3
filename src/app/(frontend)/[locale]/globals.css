@@ -303,37 +303,22 @@ html[data-theme='light'] {
     linear-gradient(90deg, hsl(var(--foreground) / 0.055) 1px, transparent 1px);
   background-size: 48px 48px;
 }
-.affinity-poster {
-  background-image: linear-gradient(115deg, transparent 68%, hsl(var(--brand-blue)) 68%);
-}
-.affinity-print {
-  padding: 0 1rem 1rem 0;
-  isolation: isolate;
-}
-.affinity-print::before {
-  position: absolute;
-  z-index: -1;
-  content: '';
-  inset: 1rem 0 0 1rem;
-  background: repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 6px);
-}
-
-[data-headlines='editorial'] :is(h1, h2, h3, h4, blockquote) {
+[data-headlines='editorial'] :is(h1, .section-title, blockquote) {
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 400;
   letter-spacing: -0.035em;
 }
-[data-headlines='editorial'] :is(h1, .section-title) {
+[data-headlines='editorial'] h1 {
   font-size: clamp(2.5rem, 4.6vw, 5rem);
   line-height: 1;
 }
-[data-headlines='poster'] :is(h1, h2, h3, h4) {
+[data-headlines='poster'] :is(h1, .section-title) {
   font-family: 'Arial Black', system-ui, sans-serif;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: -0.04em;
 }
-[data-headlines='mono'] :is(h1, h2, h3, h4) {
+[data-headlines='mono'] :is(h1, .section-title) {
   font-family: ui-monospace, 'Liberation Mono', monospace;
   letter-spacing: -0.045em;
 }
@@ -341,30 +326,49 @@ html[data-theme='light'] {
   overflow-wrap: anywhere;
 }
 .printed-schedule {
-  --paper: #faf8f0;
-  color: #151c29;
-  background: var(--paper);
-  padding: clamp(1.25rem, 4vw, 4rem);
-  border-block: 2px dashed hsl(var(--brand-blue));
-  box-shadow: 0 2px 16px #0001;
+  border-block: 1px solid hsl(var(--foreground) / 0.22);
 }
 .printed-schedule li {
   padding-block: 1.25rem;
-  border-bottom: 2px dotted #19284470;
 }
-.printed-schedule li:last-child {
-  border-bottom: 0;
+.printed-schedule li + li {
+  border-top: 1px solid hsl(var(--foreground) / 0.18);
 }
 .printed-schedule li > span {
   display: none;
 }
-.printed-schedule li > p {
-  background: hsl(var(--brand-blue));
-  color: white;
-  padding: 0.25rem 0.75rem;
-  width: fit-content;
+
+/* Keep a single Lexical tree so inline paths and reading order survive a layout switch. */
+.page-introduction .page-copy h1 {
+  font-size: clamp(2.75rem, 5.5vw, 5.75rem);
+  line-height: 1.03;
 }
-.printed-schedule .section-copy {
-  font-family: ui-monospace, monospace;
-  color: #384252;
+[data-block-theme='dark'] .page-introduction .page-copy :is(h1, p) {
+  color: white;
+}
+@media (min-width: 64rem) {
+  .page-introduction:has(.payload-richtext > h1:first-child + *) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    column-gap: clamp(2rem, 6vw, 7rem);
+  }
+  .page-introduction:has(.payload-richtext > h1:first-child + *)
+    :is(.page-copy, .payload-richtext) {
+    display: contents;
+  }
+  .page-introduction:has(.payload-richtext > h1:first-child + *)
+    .payload-richtext
+    > h1:first-child {
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .page-introduction:has(.payload-richtext > h1:first-child + *)
+    :is(.payload-richtext > :not(:first-child), .page-copy + div) {
+    grid-column: 2;
+    align-self: start;
+  }
+  .page-introduction .payload-richtext > h1:first-child + p {
+    margin-top: 0;
+  }
 }

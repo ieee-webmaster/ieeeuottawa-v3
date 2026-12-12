@@ -332,12 +332,23 @@ async function seedBlocksDemo() {
           theme: 'accent',
           layout: 'schedule',
           sectionWidth: 'reading',
-          texture: 'dots',
           title: 'Workshop schedule',
           items: [
             { date: '17:00', title: 'Meet your partner' },
             { date: '17:30', title: 'Assemble the receiver' },
             { date: '18:15', title: 'Test your circuit' },
+          ],
+        },
+        {
+          blockType: 'schedule',
+          title: 'Open lab hours',
+          theme: 'default',
+          location: 'SITE 4026',
+          sessions: [
+            { day: 'Monday', time: '14:00', title: 'Circuit design' },
+            { day: 'Monday', time: '16:30', title: 'Soldering help' },
+            { day: 'Thursday', time: '10:00', title: 'Radio assembly' },
+            { day: 'Thursday', time: '12:00', title: 'Receiver testing', room: 'STM 117' },
           ],
         },
         {

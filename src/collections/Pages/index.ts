@@ -1,3 +1,4 @@
+import { Schedule } from '@/blocks/Schedule/config'
 import { Mosaic } from '@/blocks/Mosaic/config'
 import { Statistics } from '@/blocks/Statistics/config'
 import { Timeline } from '@/blocks/Timeline/config'
@@ -60,6 +61,7 @@ const pageBlocks = [
   withPresentation(EventsFeed),
   withHeading(Statistics),
   withHeading(Timeline),
+  withPresentation(Schedule),
   withHeading(Testimonials),
   withHeading(Mosaic),
 ]

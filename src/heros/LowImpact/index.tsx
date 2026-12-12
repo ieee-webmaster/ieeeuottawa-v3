@@ -10,6 +10,7 @@ import { SectionShell } from '@/blocks/_shared'
 type LowImpactHeroType =
   | {
       children?: React.ReactNode
+      introLayout?: never
       links?: never
       richText?: never
     }
@@ -18,9 +19,18 @@ type LowImpactHeroType =
       richText?: Page['hero']['richText']
     })
 
-export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, links, richText }) => {
+export const LowImpactHero: React.FC<LowImpactHeroType> = ({
+  children,
+  links,
+  richText,
+  introLayout,
+}) => {
+  const split = introLayout === 'split' || introLayout === 'band'
   return (
-    <SectionShell theme="default">
+    <SectionShell
+      theme={introLayout === 'band' ? 'dark' : 'default'}
+      innerClassName={split ? 'page-introduction' : undefined}
+    >
       <div className="page-copy space-y-4 [&_h1]:mb-4">
         {children ??
           (richText && (

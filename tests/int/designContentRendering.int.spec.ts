@@ -107,7 +107,7 @@ describe('CMS content retained by the design pass', () => {
         ],
       },
     }
-    render(createElement(Hero, { type: 'lowImpact', richText }))
+    render(createElement<Page['hero']>(Hero, { type: 'lowImpact', richText }))
     expect(screen.getByRole('listitem').textContent).toBe('Bring your project')
     expect(screen.getByRole('list').closest('.prose')).not.toBeNull()
   })

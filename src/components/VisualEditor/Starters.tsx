@@ -1,5 +1,6 @@
 import { useForm, useFormFields, useListDrawer, useLocale } from '@payloadcms/ui'
 import { useState } from 'react'
+import { SessionPaste } from './SessionPaste'
 import { showFields } from './Toolbar'
 import { actionURL, starterHeading, starterSections, starterState, type Starter } from './starters'
 
@@ -55,7 +56,14 @@ function PickRecord({
   )
 }
 
-const blankEntry = () => ({ id: crypto.randomUUID(), title: '', detail: '', note: '' })
+const blankEntry = () => ({
+  id: crypto.randomUUID(),
+  title: '',
+  detail: '',
+  note: '',
+  day: '',
+  speaker: '',
+})
 function Configure({
   kind,
   apply,
@@ -70,11 +78,18 @@ function Configure({
   const [entries, setEntries] = useState(() => [blankEntry()])
   const [url, setURL] = useState('')
   const program = kind === 'program'
+  const keys = program
+    ? (['day', 'detail', 'title', 'note', 'speaker'] as const)
+    : (['title', 'detail', 'note'] as const)
   const valid =
     (!url.trim() || actionURL(url) != null) &&
     (kind === 'group'
       ? team != null
-      : entries.every((row) => row.title.trim() !== '' && (!program || row.detail.trim() !== '')))
+      : entries.every(
+          (row) =>
+            row.title.trim() !== '' &&
+            (!program || (row.detail.trim() !== '' && row.day.trim() !== '')),
+        ))
   return (
     <div className="starter-settings">
       <strong>{templates[kind][0]}</strong>
@@ -85,18 +100,30 @@ function Configure({
         </>
       ) : (
         <>
+          {program && (
+            <SessionPaste
+              append={(rows) =>
+                setEntries([
+                  ...entries.filter((entry) => keys.some((key) => entry[key].trim() !== '')),
+                  ...rows.map((row) => ({ ...blankEntry(), ...row })),
+                ])
+              }
+            />
+          )}
           {entries.map((row, index) => (
             <fieldset key={row.id}>
               <legend>
                 {program ? 'Session' : 'Role'} {index + 1}
               </legend>
-              {(['title', 'detail', 'note'] as const).map((key) => (
+              {keys.map((key) => (
                 <label key={key}>
                   {
                     {
+                      day: 'Day',
+                      speaker: 'Host (optional)',
                       title: program ? 'Session title' : 'Role title',
                       detail: program ? 'Time' : 'Time commitment (optional)',
-                      note: program ? 'Room or details (optional)' : 'Responsibilities (optional)',
+                      note: program ? 'Room (optional)' : 'Responsibilities (optional)',
                     }[key]
                   }
                   <input

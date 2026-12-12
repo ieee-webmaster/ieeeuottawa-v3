@@ -3,47 +3,19 @@ import { useState } from 'react'
 import { useForm, useFormFields } from '@payloadcms/ui'
 import type { SectionSpec } from '@/blocks/presentation'
 
-import type { Page } from '@/payload-types'
+import { findSections } from './catalog'
 
-const purposes: Record<Page['layout'][number]['blockType'], string> = {
-  eventsFeed: 'Show upcoming or past events by host',
-  committeeTeamMembers: 'List a team’s members by year',
-  timeline: 'Publish a schedule or explain steps',
-  quickLinks: 'Collect links to resources',
-  ctaBand: 'Point to registration or a contact',
-  accordion: 'Answer frequently asked questions',
-  gallery: 'Share photos from an event',
-  archive: 'List news and posts',
-  mosaic: 'Pair a feature photo with short stories',
-  cardGrid: 'Compare programs or open roles',
-  splitSection: 'Introduce a group beside an image',
-  statistics: 'Show numbers with context',
-  testimonials: 'Quote students and alumni',
-  logoGrid: 'Recognize sponsors and partners',
-  mediaBlock: 'Display an image or video',
-  content: 'Write in columns with rich text',
-  formBlock: 'Collect responses through a form',
-  banner: 'Flag a change or announcement',
-  cta: 'Add a message with action links',
-}
-function purpose(slug: string) {
-  return Object.entries(purposes).find(([key]) => key === slug)?.[1]
-}
 type Props = { sections: SectionSpec[]; choose: (slug: string) => void }
 
 export function SectionLibrary({ sections, choose }: Props) {
   const [query, setQuery] = useState('')
-  const matches = sections.filter((section) =>
-    [section.label, purpose(section.slug), section.slug === 'accordion' ? 'FAQ' : ''].some(
-      (value) => value?.toLowerCase().includes(query.trim().toLowerCase()),
-    ),
-  )
+  const matches = findSections(sections, query)
   return (
     <>
       <input
         type="search"
         aria-label="Search sections"
-        placeholder="Search by name or task, e.g. schedule"
+        placeholder="Search sections · e.g. posters, horaire"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
@@ -51,11 +23,11 @@ export function SectionLibrary({ sections, choose }: Props) {
         }}
       />
       <div className="builder-choices">
-        {matches.map(({ slug, label, preview }) => (
+        {matches.map(({ slug, label, preview, purpose }) => (
           <button className="builder-preview" type="button" key={slug} onClick={() => choose(slug)}>
             {preview && <span style={{ backgroundImage: 'url(' + preview + ')' }} />}
             {label}
-            <small aria-hidden="true">{purpose(slug)}</small>
+            <small aria-hidden="true">{purpose}</small>
           </button>
         ))}
       </div>

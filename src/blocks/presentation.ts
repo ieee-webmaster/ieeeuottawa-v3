@@ -160,7 +160,10 @@ export function sectionSpec({
   })
   return {
     slug,
-    label: typeof labels?.singular === 'string' ? labels.singular : slug,
+    label:
+      typeof labels?.singular === 'string'
+        ? labels.singular
+        : slug.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()),
     choices,
     preview: typeof imageURL === 'string' ? imageURL : undefined,
     text: editable(fields, 'text'),

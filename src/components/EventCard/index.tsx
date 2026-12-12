@@ -1,5 +1,5 @@
 import { isPopulated } from '@/utilities/isPopulated'
-import { formatEventLocation } from '@/utilities/formatEventLocation'
+import { formatEventLocation, hasEventLocation } from '@/utilities/formatEventLocation'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { formatDateTime } from '@/utilities/formatDateTime'
@@ -8,10 +8,11 @@ import type { EventListItem } from '@/utilities/publicCms'
 
 type Props = {
   event: EventListItem
+  portrait?: boolean
   locale: Locale
 }
 
-export const EventCard = ({ event, locale }: Props) => {
+export const EventCard = ({ event, locale, portrait }: Props) => {
   const heroMedia = isPopulated(event.heroImage) ? event.heroImage : null
   const eventDate = new Date(event.date)
   const validDate = !Number.isNaN(eventDate.valueOf())
@@ -20,7 +21,13 @@ export const EventCard = ({ event, locale }: Props) => {
     <article className="min-w-0">
       <Link href={`/events/${encodeURIComponent(event.slug)}`} className="listing-card">
         {heroMedia && (
-          <div className="relative aspect-square overflow-hidden bg-muted">
+          <div
+            className={
+              portrait
+                ? 'relative aspect-[4/5] overflow-hidden'
+                : 'relative aspect-square overflow-hidden bg-muted'
+            }
+          >
             <Media
               fill
               htmlElement={null}
@@ -39,7 +46,7 @@ export const EventCard = ({ event, locale }: Props) => {
             </time>
           )}
           <h3>{event.title}</h3>
-          {event.location && (
+          {hasEventLocation(event.location) && (
             <p className="break-words text-sm leading-relaxed text-muted-foreground">
               {formatEventLocation(event.location)}
             </p>

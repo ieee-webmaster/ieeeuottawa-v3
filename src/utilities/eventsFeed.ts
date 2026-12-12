@@ -3,7 +3,6 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
 import type { Locale } from '@/i18n/routing'
-import type { EventsFeedBlock } from '@/payload-types'
 import {
   EVENTS_REVALIDATE_SECONDS,
   PUBLIC_CACHE_TAGS,
@@ -12,12 +11,7 @@ import {
 } from '@/utilities/publicCache'
 
 export const getEventsFeed = unstable_cache(
-  async (
-    locale: Locale,
-    period: EventsFeedBlock['period'],
-    limit: number,
-    teamID: number | null,
-  ) => {
+  async (locale: Locale, period: 'past' | 'upcoming', limit: number, teamID: number | null) => {
     const payload = await getPayload({ config })
     const now = new Date().toISOString()
     const past = period === 'past'

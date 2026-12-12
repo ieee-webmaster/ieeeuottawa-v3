@@ -30,6 +30,7 @@ export const EventsFeed: Block = {
           required: true,
           options: [
             { label: 'Upcoming', value: 'upcoming' },
+            { label: 'Upcoming, otherwise recent events', value: 'automatic' },
             { label: 'Past', value: 'past' },
           ],
         },
@@ -55,6 +56,7 @@ export const EventsFeed: Block = {
           options: [
             { label: 'List', value: 'list' },
             { label: 'Feature first event', value: 'feature' },
+            { label: 'Poster grid', value: 'posters' },
           ],
         },
         themeField(),

@@ -22,7 +22,7 @@ export const Timeline: Block = {
           options: [
             { label: 'Vertical timeline', value: 'vertical' },
             { label: 'Steps', value: 'steps' },
-            { label: 'Printed schedule', value: 'schedule' },
+            { label: 'Compact agenda', value: 'schedule' },
           ],
           required: true,
         },
