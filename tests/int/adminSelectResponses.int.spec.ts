@@ -38,7 +38,6 @@ beforeEach(() => {
   fieldState.disabled = false
   fieldState.value = null
   selectInputs.clear()
-  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(() => {
   cleanup()
@@ -104,6 +103,7 @@ describe('admin select HTTP responses', () => {
   it.each([undefined, null])(
     'omits a %s title without losing other team positions',
     async (title) => {
+      const errors = vi.spyOn(console, 'error')
       const positions = [
         { id: 'empty', positionTitle: title },
         { id: 'chair', positionTitle: 'Chair' },
@@ -121,7 +121,7 @@ describe('admin select HTTP responses', () => {
         )
       })
       expect(screen.queryAllByRole('option').map((option) => option.textContent)).toEqual(['Chair'])
-      expect(console.error).not.toHaveBeenCalled()
+      expect(errors).not.toHaveBeenCalled()
     },
   )
 })
@@ -244,18 +244,28 @@ describe.each(selects)('$name dependent options', (select) => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
-  it('clears visible options when the sibling is cleared', async () => {
+  it('discards options even when the same sibling is selected again', async () => {
+    const original = fields[select.sibling]?.value
     vi.stubGlobal(
       'fetch',
-      vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json(select.nextBody)),
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(Response.json(select.nextBody))
+        .mockResolvedValueOnce(Response.json(select.firstBody)),
     )
     const view = render(select.render())
-    await act(async () => {})
+    await screen.findByText(select.nextLabel)
     expect(screen.getByRole('option').textContent).toBe(select.nextLabel)
     fields[select.sibling] = { value: null }
     view.rerender(select.render())
     expect(screen.queryAllByRole('option')).toEqual([])
     expect(screen.getByRole('combobox').hasAttribute('disabled')).toBe(true)
+
+    fields[select.sibling] = { value: original }
+    view.rerender(select.render())
+    expect(screen.queryByRole('option')).toBeNull()
+    expect(screen.getByRole('combobox').hasAttribute('disabled')).toBe(true)
+    expect((await screen.findByRole('option')).textContent).toMatch(/^Old/)
   })
 
   it('stores only a single string selection and allows clearing', async () => {
