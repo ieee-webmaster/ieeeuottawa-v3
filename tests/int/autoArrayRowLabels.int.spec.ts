@@ -1,157 +1,74 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-
-import type { CollectionConfig, Field } from 'payload'
+import type { Field } from 'payload'
+import { Committees } from '@/collections/Committees'
+import { People } from '@/collections/People'
+import { autoArrayRowLabelsPlugin } from '@/plugins/payload-row-labels'
+import { AutoArrayRowLabel } from '@/plugins/payload-row-labels/AutoArrayRowLabel'
 import { testConfig } from '../helpers/payload'
 
-import { autoArrayRowLabelsPlugin } from '../../src/plugins/payload-row-labels'
-
-const rowLabelHookState: {
-  path: string
-  rowNumber: number
-  fields: Record<string, { value: unknown }>
-} = {
-  path: '',
-  rowNumber: 0,
-  fields: {},
-}
+const path = 'committees.0.teams.0.members.0'
+const fields = { [`${path}.person`]: { value: 42 } }
+const person = {
+  kind: 'relationship',
+  path: 'person',
+  relationTo: 'people',
+  labelField: 'fullName',
+  fallbackPrefix: 'Person',
+} as const
 
 vi.mock('@payloadcms/ui', () => ({
   useConfig: () => ({ config: { routes: { api: '/api' } } }),
-  useFormFields: (selector: (state: [Record<string, { value: unknown }>]) => unknown) =>
-    selector([rowLabelHookState.fields]),
+  useFormFields: (selector: (state: [typeof fields]) => unknown) => selector([fields]),
   useLocale: () => ({ code: 'en' }),
-  useRowLabel: () => ({
-    path: rowLabelHookState.path,
-    rowNumber: rowLabelHookState.rowNumber,
-    data: {},
-  }),
+  useRowLabel: () => ({ path, rowNumber: 0, data: {} }),
 }))
 
-const applyPlugin = async (collections: CollectionConfig[]) => {
-  const result = await autoArrayRowLabelsPlugin()({ ...testConfig, collections })
-  return result.collections ?? []
-}
-
-const getArray = (field: Field | undefined) => {
-  if (field?.type !== 'array') throw new Error('Expected an array field')
+function arrayField(fields: Field[], name: string) {
+  const field = fields.find((f) => f.type === 'array' && f.name === name)
+  if (field?.type !== 'array') throw new Error(`Missing array ${name}`)
   return field
 }
 
-const getRowLabel = (field: Field | undefined) => {
-  const rowLabel = getArray(field).admin?.components?.RowLabel
-  if (!rowLabel || typeof rowLabel !== 'object') throw new Error('Expected RowLabel configuration')
-  return rowLabel
-}
-
-describe('autoArrayRowLabelsPlugin', () => {
-  it('uses relationship labels before scalar fields for nested array rows', async () => {
-    const result = await applyPlugin([
-      {
-        slug: 'people',
-        labels: { singular: 'Person' },
-        admin: { useAsTitle: 'fullName' },
-        fields: [{ name: 'fullName', type: 'text' }],
-      },
-      {
-        slug: 'committee',
-        fields: [
-          {
-            name: 'teams',
-            type: 'array',
-            fields: [
-              {
-                name: 'members',
-                type: 'array',
-                fields: [
-                  { name: 'role', type: 'text' },
-                  { name: 'person', type: 'relationship', relationTo: 'people' },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ])
-
-    const members = getArray(result[1]?.fields[0]).fields[0]
-    expect(members).toBeDefined()
-
-    const rowLabel = getRowLabel(members)
-    expect(rowLabel.clientProps).toMatchObject({
-      candidates: [
-        {
-          fallbackPrefix: 'Person',
-          kind: 'relationship',
-          labelField: 'fullName',
-          path: 'person',
-          relationTo: 'people',
-        },
-        { kind: 'value', path: 'role' },
-      ],
-    })
+it('uses relationship labels before scalar fields for nested array rows', async () => {
+  const result = await autoArrayRowLabelsPlugin()({
+    ...testConfig,
+    collections: [Committees, { ...People, labels: { singular: 'Person' } }],
   })
-
-  it('preserves manually configured row labels by default', async () => {
-    const result = await applyPlugin([
-      {
-        slug: 'teams',
-        fields: [
-          {
-            name: 'positions',
-            type: 'array',
-            admin: { components: { RowLabel: '@/custom/RowLabel#RowLabel' } },
-            fields: [{ name: 'positionTitle', type: 'text' }],
-          },
-        ],
-      },
-    ])
-
-    expect(getArray(result[0]?.fields[0]).admin?.components?.RowLabel).toBe(
-      '@/custom/RowLabel#RowLabel',
-    )
+  const teams = arrayField(result.collections?.[0]?.fields ?? [], 'teams')
+  const members = arrayField(teams.fields, 'members')
+  expect(members.admin?.components?.RowLabel).toMatchObject({
+    clientProps: { candidates: [person, { kind: 'value', path: 'role' }] },
   })
 })
 
-describe('AutoArrayRowLabel render', () => {
-  beforeEach(() => {
-    rowLabelHookState.path = 'committees.0.teams.0.members.0'
-    rowLabelHookState.rowNumber = 0
-    rowLabelHookState.fields = {}
+it('preserves manually configured row labels by default', async () => {
+  const RowLabel = '@/custom/RowLabel#RowLabel'
+  const positions: Field = {
+    name: 'positions',
+    type: 'array',
+    admin: { components: { RowLabel } },
+    fields: [{ name: 'positionTitle', type: 'text' }],
+  }
+  const result = await autoArrayRowLabelsPlugin()({
+    ...testConfig,
+    collections: [{ slug: 'teams', fields: [positions] }],
   })
+  const array = arrayField(result.collections?.[0]?.fields ?? [], 'positions')
+  expect(array.admin?.components?.RowLabel).toBe(RowLabel)
+})
 
-  afterEach(() => {
-    cleanup()
-    vi.unstubAllGlobals()
-  })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
-  it.each([
-    ['a localized label', '{"fullName":{"fr":"Adèle","en":"Ada"}}', 'Ada'],
-    ['a fallback locale', '{"fullName":{"fr":"Adèle"}}', 'Adèle'],
-  ])('handles %s from the relationship endpoint', async (_name, body, label) => {
-    rowLabelHookState.fields = {
-      'committees.0.teams.0.members.0.person': { value: 42 },
-    }
-    vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(body)))
-    const { AutoArrayRowLabel } =
-      await import('../../src/plugins/payload-row-labels/AutoArrayRowLabel')
-    await act(async () => {
-      render(
-        createElement(AutoArrayRowLabel, {
-          candidates: [
-            {
-              kind: 'relationship',
-              path: 'person',
-              relationTo: 'people',
-              labelField: 'fullName',
-              fallbackPrefix: 'Person',
-            },
-          ],
-          path: rowLabelHookState.path,
-        }),
-      )
-    })
-    expect(screen.getByText(label)).toBeDefined()
-  })
+it.each([
+  ['a localized label', { fr: 'Adèle', en: 'Ada' }, 'Ada'],
+  ['a fallback locale', { fr: 'Adèle' }, 'Adèle'],
+] as const)('handles %s from the relationship endpoint', async (_name, fullName, label) => {
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(Response.json({ fullName })))
+  render(createElement(AutoArrayRowLabel, { candidates: [person], path }))
+  expect(await screen.findByText(label)).toBeDefined()
 })

@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { BasePayload, buildConfig, getPayload } from 'payload'
 import type { PayloadRequest } from 'payload'
-import { testConfig } from '../helpers/payload'
+import { testConfig, findResult } from '../helpers/payload'
 
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('node:fs/promises', () => ({
@@ -53,15 +53,7 @@ it('isolates concurrent seed uploads before Payload consumes the request file', 
     logger: { value: { info: vi.fn() }, configurable: true },
   })
   vi.mocked(getPayload).mockResolvedValue(payload)
-  vi.spyOn(payload, 'find').mockResolvedValue({
-    docs: [],
-    totalDocs: 0,
-    totalPages: 1,
-    limit: 1,
-    pagingCounter: 1,
-    hasNextPage: false,
-    hasPrevPage: false,
-  })
+  vi.spyOn(payload, 'find').mockResolvedValue(findResult([]))
   vi.stubGlobal(
     'fetch',
     vi.fn(() => {

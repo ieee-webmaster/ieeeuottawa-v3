@@ -13,6 +13,18 @@ export const testConfig: Config = {
 }
 const config = buildConfig(testConfig)
 
+export function findResult<T>(docs: T[], totalDocs = docs.length): PaginatedDocs<T> {
+  return {
+    docs,
+    totalDocs,
+    totalPages: 1,
+    limit: Math.max(1, docs.length),
+    pagingCounter: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  }
+}
+
 export async function createRequest(
   user: Partial<User> | null = {},
   roles: Pick<Role, 'collectionPermissions' | 'tagPermissions'>[] = [],
@@ -29,19 +41,7 @@ export async function createRequest(
       ...role,
     }),
   )
-  const result: PaginatedDocs<Role> = {
-    docs,
-    totalDocs,
-    totalPages: 1,
-    page: 1,
-    limit: 10,
-    pagingCounter: 1,
-    hasNextPage: false,
-    hasPrevPage: false,
-    nextPage: null,
-    prevPage: null,
-  }
-  const find = vi.spyOn(payload, 'find').mockResolvedValue(result)
+  const find = vi.spyOn(payload, 'find').mockResolvedValue(findResult(docs, totalDocs))
   const req = await createLocalReq(
     {
       user:

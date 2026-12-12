@@ -1,25 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { cacheOptions, revalidateTag, unstableCache } = vi.hoisted(() => {
-  const cacheOptions: Array<{ revalidate?: number; tags?: string[] }> = []
-
-  return {
-    cacheOptions,
-    revalidateTag: vi.fn(),
-    unstableCache: vi.fn(
-      (
-        _callback: unknown,
-        _keyParts?: string[],
-        options?: { revalidate?: number; tags?: string[] },
-      ) => {
-        if (options) cacheOptions.push(options)
-        return vi.fn()
-      },
-    ),
-  }
-})
-
-vi.mock('next/cache', () => ({ revalidateTag, unstable_cache: unstableCache }))
+import { unstable_cache, revalidateTag } from 'next/cache'
+vi.mock('next/cache', () => ({ unstable_cache: vi.fn(() => vi.fn()), revalidateTag: vi.fn() }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn() }))
 
@@ -30,16 +12,12 @@ import { getCachedRedirects } from '@/utilities/getRedirects'
 import { getCachedPageBySlug } from '@/utilities/publicCms'
 
 describe('public cache tags', () => {
-  beforeEach(() => {
-    cacheOptions.length = 0
-    revalidateTag.mockClear()
-    unstableCache.mockClear()
-  })
-
+  const registrations = () => vi.mocked(unstable_cache).mock.calls.map((call) => call[2])
+  beforeEach(() => vi.clearAllMocks())
   it('tracks content types that can be embedded in cached pages', async () => {
     await getCachedPageBySlug('about', 'en')
 
-    expect(cacheOptions).toEqual([
+    expect(registrations()).toEqual([
       {
         revalidate: 86400,
         tags: [
@@ -57,10 +35,10 @@ describe('public cache tags', () => {
   it('tracks redirect dependencies for populated and ID-only destinations', () => {
     getCachedRedirects()
     getCachedDocumentByID('posts', '42', 'fr')
-    expect(cacheOptions[0]?.tags).toEqual(
+    expect(registrations()[0]?.tags).toEqual(
       expect.arrayContaining(['redirects', PUBLIC_CACHE_TAGS.pages, PUBLIC_CACHE_TAGS.posts]),
     )
-    expect(cacheOptions[1]?.tags).toContain(PUBLIC_CACHE_TAGS.posts)
+    expect(registrations()[1]?.tags).toContain(PUBLIC_CACHE_TAGS.posts)
   })
 
   it('revalidates only the explicitly requested tags', () => {

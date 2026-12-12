@@ -5,7 +5,7 @@ import { populateAuthors } from '@/collections/Posts/hooks/populateAuthors'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 import { resolveNavItems } from '@/plugins/payload-navigation/resolveNavItems'
 import { getPageBySlug, getPublishedPageSlugs } from '@/utilities/publicCms'
-import { createRequest } from '../helpers/payload'
+import { createRequest, findResult } from '../helpers/payload'
 
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
@@ -25,15 +25,7 @@ async function fixture() {
     updatedAt: '',
     email: 'private@example.org',
   }))
-  find.mockResolvedValue({
-    docs,
-    limit: 0,
-    totalDocs: 2,
-    totalPages: 1,
-    pagingCounter: 1,
-    hasNextPage: false,
-    hasPrevPage: false,
-  })
+  find.mockResolvedValue(findResult(docs))
   return { req, find }
 }
 

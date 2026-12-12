@@ -31,7 +31,9 @@ vi.mock('@payloadcms/ui', () => ({
   },
 }))
 
+const fetchOptions = vi.fn<typeof fetch>()
 beforeEach(() => {
+  vi.stubGlobal('fetch', fetchOptions.mockReset())
   fields['navItems.0.collection'] = { value: 'teams' }
   fields['teams.0.team'] = { value: 1 }
   setValue.mockClear()
@@ -58,10 +60,7 @@ it('omits untitled positions without losing selectable position IDs', async () =
     { id: 'empty', positionTitle: null },
     { id: 'chair', positionTitle: { en: 'Chair' } },
   ]
-  vi.stubGlobal(
-    'fetch',
-    vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({ positions })),
-  )
+  fetchOptions.mockResolvedValue(Response.json({ positions }))
   await act(async () => {
     render(
       createElement(CommitteePositionSelect, {
@@ -82,10 +81,7 @@ it('omits untitled positions without losing selectable position IDs', async () =
 
 it('keeps a disabled field read-only after options load', async () => {
   fieldState.disabled = true
-  vi.stubGlobal(
-    'fetch',
-    vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json(nextBody)),
-  )
+  fetchOptions.mockResolvedValue(Response.json(nextBody))
 
   render(field())
   await screen.findByText('New (new)')
@@ -93,19 +89,13 @@ it('keeps a disabled field read-only after options load', async () => {
 })
 
 it('offers retry when the server returns malformed field labels', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        Response.json({ fields: [{ name: 'bad', type: 'text', label: { en: 'Bad' } }] }),
-      )
-      .mockResolvedValueOnce(Response.json(nextBody)),
-  )
-  await act(async () => {
-    render(field())
-  })
-  expect(screen.getByRole('alert')).toBeTruthy()
+  fetchOptions
+    .mockResolvedValueOnce(
+      Response.json({ fields: [{ name: 'bad', type: 'text', label: { en: 'Bad' } }] }),
+    )
+    .mockResolvedValueOnce(Response.json(nextBody))
+  render(field())
+  expect(await screen.findByRole('alert')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   await screen.findByText('New (new)')
   expect(screen.queryByRole('alert')).toBeNull()
@@ -113,43 +103,31 @@ it('offers retry when the server returns malformed field labels', async () => {
 })
 
 it('discards old responses after the sibling changes', async () => {
-  let completeFirst: (response: Response) => void = () => {
-    throw new Error('First request did not start')
-  }
-  const fetch = vi
-    .fn<typeof globalThis.fetch>()
-    .mockImplementationOnce(
-      () =>
-        new Promise<Response>((resolve) => {
-          completeFirst = resolve
-        }),
-    )
-    .mockResolvedValueOnce(Response.json(nextBody))
-  vi.stubGlobal('fetch', fetch)
+  let completeFirst: (response: Response) => void
+  const first = new Promise<Response>((resolve) => {
+    completeFirst = resolve
+  })
+  fetchOptions.mockReturnValueOnce(first).mockResolvedValueOnce(Response.json(nextBody))
   const view = render(field())
-  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetchOptions).toHaveBeenCalledTimes(1)
   fields['navItems.0.collection'] = { value: 'people' }
   await act(async () => {
     view.rerender(field())
   })
   expect(screen.getByRole('option').textContent).toBe('New (new)')
-  expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+  expect(fetchOptions.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
   await act(async () => {
     completeFirst(Response.json(firstBody))
   })
   expect(screen.getByRole('option').textContent).toBe('New (new)')
-  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetchOptions).toHaveBeenCalledTimes(2)
 })
 
 it('discards options even when the same sibling is selected again', async () => {
   const original = fields['navItems.0.collection']?.value
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(Response.json(nextBody))
-      .mockResolvedValueOnce(Response.json(firstBody)),
-  )
+  fetchOptions
+    .mockResolvedValueOnce(Response.json(nextBody))
+    .mockResolvedValueOnce(Response.json(firstBody))
   const view = render(field())
   await screen.findByText('New (new)')
   expect(screen.getByRole('option').textContent).toBe('New (new)')
@@ -167,13 +145,8 @@ it('discards options even when the same sibling is selected again', async () => 
 
 it('does not erase a saved navigation field when the editor loads different options', async () => {
   fieldState.value = 'legacy'
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        Response.json({ fields: [{ name: 'year', label: 'Year', type: 'number' }] }),
-      ),
+  fetchOptions.mockResolvedValue(
+    Response.json({ fields: [{ name: 'year', label: 'Year', type: 'number' }] }),
   )
   render(field())
   await screen.findByText('Year (year)')

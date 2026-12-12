@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BasePayload, type PaginatedDocs } from 'payload'
+import { findResult } from '../helpers/payload'
+import { BasePayload } from 'payload'
 import type { Doc } from '@/payload-types'
 import { importDocs } from '../../scripts/import-legacy-content/collections/docs'
 import type { DocsData } from '../../scripts/import-legacy-content/schemas'
@@ -36,15 +37,7 @@ describe('document import array identities', () => {
       const create = vi.spyOn(payload, 'create')
       const update = vi.spyOn(payload, 'update')
       for (const doc of storedDocs) {
-        const result: PaginatedDocs<Doc> = {
-          docs: existing ? [doc] : [],
-          totalDocs: existing ? 1 : 0,
-          totalPages: 1,
-          limit: 1,
-          pagingCounter: 1,
-          hasNextPage: false,
-          hasPrevPage: false,
-        }
+        const result = findResult(existing ? [doc] : [])
         find.mockResolvedValueOnce(result)
         if (existing) update.mockResolvedValueOnce(doc)
         else create.mockResolvedValueOnce(doc)
@@ -54,26 +47,19 @@ describe('document import array identities', () => {
       await importDocs(payload, source)
 
       storedDocs.forEach((doc, index) => {
-        const arrays = (locale: 'en' | 'fr') => ({
-          generalDocuments: [
+        const arrays = (locale: 'en' | 'fr') => {
+          const row = (id?: string | null) => [
             {
-              id: locale === 'fr' || existing ? doc.generalDocuments?.[0]?.id : undefined,
+              id: locale === 'fr' || existing ? id : undefined,
               name: locale === 'fr' ? entry.nameFr : entry.name,
             },
-          ],
-          meetingMinutes: [
-            {
-              id: locale === 'fr' || existing ? doc.meetingMinutes?.[0]?.id : undefined,
-              name: locale === 'fr' ? entry.nameFr : entry.name,
-            },
-          ],
-          otherDocuments: [
-            {
-              id: locale === 'fr' || existing ? doc.otherDocuments?.[0]?.id : undefined,
-              name: locale === 'fr' ? entry.nameFr : entry.name,
-            },
-          ],
-        })
+          ]
+          return {
+            generalDocuments: row(doc.generalDocuments?.[0]?.id),
+            meetingMinutes: row(doc.meetingMinutes?.[0]?.id),
+            otherDocuments: row(doc.otherDocuments?.[0]?.id),
+          }
+        }
         expect(
           (existing ? update : create).mock.calls[existing ? index * 2 : index]?.[0],
         ).toMatchObject({

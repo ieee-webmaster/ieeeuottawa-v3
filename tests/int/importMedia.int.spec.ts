@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BasePayload, type PaginatedDocs } from 'payload'
+import { findResult } from '../helpers/payload'
+import { BasePayload } from 'payload'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -46,28 +47,13 @@ afterEach(async () => {
 
 describe('legacy media upload decisions', () => {
   it.each([
-    { name: 'a missing derivative', existing: media, missingDerivative: true, write: 'update' },
-    {
-      name: 'changed local bytes',
-      existing: { ...media, filesize: 1 },
-      missingDerivative: false,
-      write: 'update',
-    },
-    {
-      name: 'an existing original without a media row',
-      existing: undefined,
-      missingDerivative: false,
-      write: 'create',
-    },
-    {
-      name: 'unchanged media with all files present',
-      existing: media,
-      missingDerivative: false,
-      write: undefined,
-    },
-  ])(
-    'handles $name without skipping required file uploads',
-    async ({ existing, missingDerivative, write }) => {
+    ['a missing derivative', media, true, 'update'],
+    ['changed local bytes', { ...media, filesize: 1 }, false, 'update'],
+    ['an existing original without a media row', undefined, false, 'create'],
+    ['unchanged media with all files present', media, false, undefined],
+  ] as const)(
+    'handles %s without skipping required file uploads',
+    async (_name, existing, missingDerivative, write) => {
       const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'ieee-import-media-'))
       temporaryDirectories.push(directory)
       const filename = path.join(directory, 'portrait.jpg')
@@ -75,27 +61,14 @@ describe('legacy media upload decisions', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn<typeof globalThis.fetch>(
-          async (input) =>
-            new Response(null, {
-              status:
-                missingDerivative &&
-                (input instanceof Request ? input.url : String(input)).endsWith('-600x400.jpg')
-                  ? 404
-                  : 200,
-            }),
-        ),
+        vi.fn<typeof fetch>(async (input) => {
+          const url = input instanceof Request ? input.url : String(input)
+          const missing = missingDerivative && url.endsWith('-600x400.jpg')
+          return new Response(null, { status: missing ? 404 : 200 })
+        }),
       )
       const payload = new BasePayload()
-      const result: PaginatedDocs<Media> = {
-        docs: existing ? [existing] : [],
-        totalDocs: existing ? 1 : 0,
-        totalPages: 1,
-        limit: 1,
-        pagingCounter: 1,
-        hasNextPage: false,
-        hasPrevPage: false,
-      }
+      const result = findResult(existing ? [existing] : [])
       vi.spyOn(payload, 'find').mockResolvedValue(result)
       const create = vi.spyOn(payload, 'create').mockResolvedValue(media)
       const update = vi.spyOn(payload, 'update').mockResolvedValue(media)

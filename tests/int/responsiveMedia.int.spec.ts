@@ -8,6 +8,11 @@ import { getResponsiveImageData } from '@/components/Media/ImageMedia/responsive
 
 const updatedAt = '2026-08-08T20:27:40.013Z'
 
+const size = (width: number, height: number) => ({
+  width,
+  height,
+  url: `https://media.example.com/hero-${width}x${height}.jpg`,
+})
 const createMedia = (overrides: Partial<Media> = {}): Media => ({
   alt: 'IEEE uOttawa',
   createdAt: updatedAt,
@@ -15,41 +20,13 @@ const createMedia = (overrides: Partial<Media> = {}): Media => ({
   id: 146,
   mimeType: 'image/jpeg',
   sizes: {
-    large: {
-      height: 933,
-      url: 'https://media.example.com/hero-1400x933.jpg',
-      width: 1400,
-    },
-    medium: {
-      height: 600,
-      url: 'https://media.example.com/hero-900x600.jpg',
-      width: 900,
-    },
-    og: {
-      height: 630,
-      url: 'https://media.example.com/hero-1200x630.jpg',
-      width: 1200,
-    },
-    small: {
-      height: 400,
-      url: 'https://media.example.com/hero-600x400.jpg',
-      width: 600,
-    },
-    square: {
-      height: 500,
-      url: 'https://media.example.com/hero-500x500.jpg',
-      width: 500,
-    },
-    thumbnail: {
-      height: 200,
-      url: 'https://media.example.com/hero-300x200.jpg',
-      width: 300,
-    },
-    xlarge: {
-      height: 1280,
-      url: 'https://media.example.com/hero-1920x1280.jpg',
-      width: 1920,
-    },
+    large: size(1400, 933),
+    medium: size(900, 600),
+    og: size(1200, 630),
+    small: size(600, 400),
+    square: size(500, 500),
+    thumbnail: size(300, 200),
+    xlarge: size(1920, 1280),
   },
   updatedAt,
   url: 'https://media.example.com/hero.jpg',

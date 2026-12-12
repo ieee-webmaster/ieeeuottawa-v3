@@ -38,51 +38,42 @@ describe('RBAC: id normalization', () => {
   })
 })
 
+const pageAccess = {
+  collection: 'pages',
+  baseAccess: undefined,
+  requireTagsForWrite: false,
+  includeTagAccess: false,
+}
+
 describe('RBAC: collection access', () => {
+  const pages = buildCollectionAccess(pageAccess)
+  const users = buildCollectionAccess({ ...pageAccess, collection: 'users', selfUpdateField: 'id' })
+
   it('preserves base access for unauthenticated reads', async () => {
-    const baseAccess = {
-      read: () => ({ _status: { equals: 'published' } }),
-    }
-
-    const access = buildCollectionAccess({
+    const published = { _status: { equals: 'published' } }
+    const posts = buildCollectionAccess({
+      ...pageAccess,
       collection: 'posts',
-      baseAccess,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
+      baseAccess: { read: () => published },
     })
-
-    const result = await access.read({ req: (await createRequest(null)).req })
-    expect(result).toMatchObject({ _status: { equals: 'published' } })
+    const { req } = await createRequest(null)
+    expect(await posts.read({ req })).toEqual({ _status: { equals: 'published' } })
   })
 
   it('preserves explicit public create access for unauthenticated users', async () => {
-    const baseAccess = {
-      create: () => true,
-    }
-    const { req, find } = await createRequest(null)
-
-    const access = buildCollectionAccess({
+    const forms = buildCollectionAccess({
+      ...pageAccess,
       collection: 'form-submissions',
-      baseAccess,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
+      baseAccess: { create: () => true },
     })
-
-    const result = await access.create({ req })
-    expect(result).toBe(true)
+    const { req, find } = await createRequest(null)
+    expect(await forms.create({ req })).toBe(true)
     expect(find).not.toHaveBeenCalled()
   })
 
-  it('denies unauthenticated create when the collection does not explicitly allow it', async () => {
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-    })
-
-    const result = await access.create({ req: (await createRequest(null)).req })
-    expect(result).toBe(false)
+  it('denies unauthenticated create by default', async () => {
+    const { req } = await createRequest(null)
+    expect(await pages.create({ req })).toBe(false)
   })
 
   it('denies updates when the user has no matching collection permissions', async () => {
@@ -94,49 +85,19 @@ describe('RBAC: collection access', () => {
         ],
       },
     ])
-
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-    })
-
-    const result = await access.update({ req, data: {} })
-    expect(result).toBe(false)
+    expect(await pages.update({ req, data: {} })).toBe(false)
   })
 
-  it('falls back to a self-id where clause when selfUpdateField is set', async () => {
-    const { req } = await createRequest({ id: 42, superAdmin: false, roles: [10] })
-
-    const access = buildCollectionAccess({
-      collection: 'users',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-      selfUpdateField: 'id',
-    })
-
-    const result = await access.update({ req, data: {} })
-    expect(result).toEqual({ id: { equals: 42 } })
+  it('limits user updates to self without users:update', async () => {
+    const { req } = await createRequest({ id: 42 })
+    expect(await users.update({ req, data: {} })).toEqual({ id: { equals: 42 } })
   })
 
-  it('still grants full update when the user has users:update permission', async () => {
-    const role: RolePermission = {
-      collectionPermissions: [{ collection: 'users', actions: ['update'] }],
-    }
-    const { req } = await createRequest({ id: 42, superAdmin: false, roles: [10] }, [role])
-
-    const access = buildCollectionAccess({
-      collection: 'users',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-      selfUpdateField: 'id',
-    })
-
-    const result = await access.update({ req, data: {} })
-    expect(result).toBe(true)
+  it('grants full updates with users:update', async () => {
+    const { req } = await createRequest({ id: 42 }, [
+      { collectionPermissions: [{ collection: 'users', actions: ['update'] }] },
+    ])
+    expect(await users.update({ req, data: {} })).toBe(true)
   })
 })
 
@@ -202,7 +163,6 @@ describe('RBAC: ensureFirstUserIsSuperAdmin', () => {
   const buildArgs = async (
     totalDocs: number,
     data: Partial<User>,
-    operation: 'create' | 'update' = 'create',
     user: Partial<User> | null = null,
   ) => {
     const { req, find } = await createRequest(user, [], totalDocs)
@@ -228,7 +188,11 @@ describe('RBAC: ensureFirstUserIsSuperAdmin', () => {
     })
     const collection = req.payload.config.collections.find(({ slug }) => slug === 'users')
     if (!collection) throw new Error('Missing users collection')
-    return { args: { collection, context: req.context, data, operation, req }, find, execute }
+    return {
+      args: { collection, context: req.context, data, operation: 'create' as const, req },
+      find,
+      execute,
+    }
   }
 
   it('promotes when no users exist', async () => {
@@ -237,12 +201,7 @@ describe('RBAC: ensureFirstUserIsSuperAdmin', () => {
   })
 
   it('locks before counting users and leaves subsequent users unprivileged', async () => {
-    const { args, find, execute } = await buildArgs(
-      1,
-      { email: 'attacker@example.com' },
-      'create',
-      {},
-    )
+    const { args, find, execute } = await buildArgs(1, { email: 'attacker@example.com' }, {})
     expect(await ensureFirstUserIsSuperAdmin(args)).not.toMatchObject({ superAdmin: true })
     expect(execute).toHaveBeenCalledOnce()
     expect(find).toHaveBeenCalledWith(
@@ -278,71 +237,39 @@ describe('RBAC: superAdmin/roles field-level access', () => {
     return field.access.create
   }
 
-  it('forbids non-super-admins from setting superAdmin on create', async () => {
-    const create = await getCreateAccess('superAdmin')
-    const { req } = await createRequest({ superAdmin: false })
-    expect(create({ req })).toBe(false)
-  })
-
-  it('allows super-admins to set superAdmin on create', async () => {
-    const create = await getCreateAccess('superAdmin')
-    const { req } = await createRequest({ superAdmin: true })
-    expect(create({ req })).toBe(true)
-  })
-
-  it('forbids non-super-admins from setting roles on create', async () => {
-    const create = await getCreateAccess('roles')
-    const { req } = await createRequest({ superAdmin: false })
-    expect(create({ req })).toBe(false)
+  it.each([
+    ['superAdmin', false, false],
+    ['superAdmin', true, true],
+    ['roles', false, false],
+  ] as const)('create %s as superAdmin=%s returns %s', async (name, superAdmin, allowed) => {
+    const create = await getCreateAccess(name)
+    const { req } = await createRequest({ superAdmin })
+    expect(create({ req })).toBe(allowed)
   })
 })
 
-describe('RBAC: update tag check (empty array enforcement)', () => {
-  const buildArgs = async (roles: RolePermission[], data: { accessTags?: unknown }) => {
-    const { req, find } = await createRequest({}, roles)
-    return { args: { req, data }, find }
-  }
-
+describe('RBAC: tag updates', () => {
   const role: RolePermission = {
     collectionPermissions: [{ collection: 'pages', actions: ['update'] }],
     tagPermissions: [{ tag: 7, effect: 'allow', actions: ['update'] }],
   }
-
-  it('denies clearing accessTags when requireTagsForWrite=true', async () => {
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: true,
-      includeTagAccess: true,
-    })
-    const { args } = await buildArgs([role], { accessTags: [] })
-    expect(await access.update(args)).toBe(false)
-  })
-
-  it('allows clearing accessTags when requireTagsForWrite=false', async () => {
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: true,
-    })
-    const { args } = await buildArgs([role], { accessTags: [] })
-    const result = await access.update(args)
-    expect(result).not.toBe(false)
-  })
-
-  it('skips the data check when accessTags is omitted from the patch', async () => {
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: true,
-      includeTagAccess: true,
-    })
-    const data: Partial<Page> = { title: 'Patch without tags' }
-    const { args } = await buildArgs([role], data)
-    const result = await access.update(args)
-    expect(result).not.toBe(false)
-  })
+  const patch: Partial<Page> = { title: 'Patch without tags' }
+  it.each([
+    { requireTagsForWrite: true, data: { accessTags: [] }, allowed: false },
+    { requireTagsForWrite: false, data: { accessTags: [] }, allowed: true },
+    { requireTagsForWrite: true, data: patch, allowed: true },
+  ])(
+    'allows $data with required=$requireTagsForWrite: $allowed',
+    async ({ requireTagsForWrite, data, allowed }) => {
+      const { req } = await createRequest({}, [role])
+      const access = buildCollectionAccess({
+        ...pageAccess,
+        includeTagAccess: true,
+        requireTagsForWrite,
+      })
+      expect((await access.update({ req, data })) !== false).toBe(allowed)
+    },
+  )
 })
 
 describe('RBAC: loadRoles per-request cache', () => {
@@ -353,15 +280,9 @@ describe('RBAC: loadRoles per-request cache', () => {
         { collection: 'pages', actions: ['delete'] },
       ],
     }
-    const { req, find } = await createRequest({ id: 1, superAdmin: false, roles: [10] }, [role])
+    const { req, find } = await createRequest({}, [role])
 
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-    })
-
+    const access = buildCollectionAccess(pageAccess)
     expect(await access.update({ req, data: {} })).toBe(true)
     expect(await access.delete({ req })).toBe(true)
 
@@ -371,46 +292,26 @@ describe('RBAC: loadRoles per-request cache', () => {
 })
 
 describe('RBAC: globals', () => {
+  const header = buildGlobalAccess({ globalSlug: 'header', baseAccess: undefined })
   it('denies update for unauthenticated requests', async () => {
-    const access = buildGlobalAccess({
-      globalSlug: 'header',
-      baseAccess: undefined,
-    })
-    await expect(access.update({ req: (await createRequest(null)).req })).resolves.toBe(false)
+    const { req } = await createRequest(null)
+    expect(await header.update({ req })).toBe(false)
   })
 
-  it('allows update when a role grants update on the global slug', async () => {
-    const role: RolePermission = {
-      collectionPermissions: [{ collection: 'header', actions: ['update'] }],
-    }
-    const { req } = await createRequest({ id: 1, superAdmin: false, roles: [10] }, [role])
-    const access = buildGlobalAccess({
-      globalSlug: 'header',
-      baseAccess: undefined,
-    })
-    await expect(access.update({ req, data: {} })).resolves.toBe(true)
+  it.each([
+    [['update'], true],
+    [['create', 'delete'], false],
+  ] as const)('header permissions %j grant update: %s', async (actions, allowed) => {
+    const { req } = await createRequest({}, [
+      { collectionPermissions: [{ collection: 'header', actions: [...actions] }] },
+    ])
+    expect(await header.update({ req, data: {} })).toBe(allowed)
   })
 
   it('always allows update for super admins', async () => {
-    const { req, find } = await createRequest({ id: 1, superAdmin: true, roles: [] })
-    const access = buildGlobalAccess({
-      globalSlug: 'footer',
-      baseAccess: undefined,
-    })
-    await expect(access.update({ req, data: {} })).resolves.toBe(true)
+    const { req, find } = await createRequest({ superAdmin: true, roles: [] })
+    expect(await header.update({ req, data: {} })).toBe(true)
     expect(find).not.toHaveBeenCalled()
-  })
-
-  it('treats `create` and `delete` actions on a global row as no-ops', async () => {
-    const role: RolePermission = {
-      collectionPermissions: [{ collection: 'header', actions: ['create', 'delete'] }],
-    }
-    const { req } = await createRequest({ id: 1, superAdmin: false, roles: [10] }, [role])
-    const access = buildGlobalAccess({
-      globalSlug: 'header',
-      baseAccess: undefined,
-    })
-    await expect(access.update({ req, data: {} })).resolves.toBe(false)
   })
 })
 
@@ -418,7 +319,6 @@ describe('RBAC: rbacPlugin global walk', () => {
   it('wraps only configured globals and lists them in the role editor', async () => {
     const baseConfig = {
       ...testConfig,
-      collections: [{ slug: 'users', auth: true, fields: [] }],
       globals: [
         { slug: 'header', access: { read: () => true }, fields: [] },
         { slug: 'footer', access: { read: () => true }, fields: [] },

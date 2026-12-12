@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
+import type { Form } from '@/payload-types'
 import messages from '../../messages/en.json'
 import { FormBlock } from '@/blocks/Form/Component'
 
@@ -11,7 +12,19 @@ vi.mock('@/components/RichText', () => ({ default: () => null }))
 const push = vi.hoisted(() => vi.fn())
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }))
 
-const baseForm = { title: 'Registration', createdAt: '', updatedAt: '', submitButtonLabel: 'Send' }
+function formBlock(props: Partial<Form>) {
+  return createElement(FormBlock, {
+    blockType: 'formBlock',
+    form: {
+      id: 1,
+      title: 'Registration',
+      createdAt: '',
+      updatedAt: '',
+      submitButtonLabel: 'Send',
+      ...props,
+    },
+  })
+}
 
 function submittedData(body: RequestInit['body']): unknown {
   if (typeof body !== 'string') throw new Error('Expected a JSON form submission')
@@ -28,19 +41,14 @@ it('distinguishes missing and invalid email before submitting literal CMS field 
   const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
   vi.stubGlobal('fetch', post)
   render(
-    createElement(FormBlock, {
-      blockType: 'formBlock',
-      form: {
-        id: 1,
-        ...baseForm,
-        fields: [
-          { blockType: 'email', label: 'Email', name: 'contact.email', required: true },
-          { blockType: 'message' },
-          { blockType: 'number', name: 'count', defaultValue: 0 },
-          { blockType: 'text', name: 'title', defaultValue: 'IEEE' },
-          { blockType: 'textarea', name: 'notes', defaultValue: 'Hello' },
-        ],
-      },
+    formBlock({
+      fields: [
+        { blockType: 'email', label: 'Email', name: 'contact.email', required: true },
+        { blockType: 'message' },
+        { blockType: 'number', name: 'count', defaultValue: 0 },
+        { blockType: 'text', name: 'title', defaultValue: 'IEEE' },
+        { blockType: 'textarea', name: 'notes', defaultValue: 'Hello' },
+      ],
     }),
   )
 
@@ -76,14 +84,10 @@ it.each(['validation', 'request'])(
     const post = vi.fn(() => pending)
     vi.stubGlobal('fetch', post)
     const form = (id: number) =>
-      createElement(FormBlock, {
-        blockType: 'formBlock',
-        form: {
-          id,
-          ...baseForm,
-          confirmationType: 'redirect',
-          redirect: { url: '/thanks' },
-        },
+      formBlock({
+        id,
+        confirmationType: 'redirect',
+        redirect: { url: '/thanks' },
       })
     const { rerender } = render(form(1))
     fireEvent.click(screen.getByText('Send'))
@@ -104,18 +108,13 @@ it.each([
   const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
   vi.stubGlobal('fetch', post)
   const form = (names: string[]) =>
-    createElement(FormBlock, {
-      blockType: 'formBlock',
-      form: {
-        ...baseForm,
-        id: 1,
-        fields: names.map((label) => ({
-          id: null,
-          blockType: 'text' as const,
-          name: label === 'Name' ? first : second,
-          label,
-        })),
-      },
+    formBlock({
+      fields: names.map((label) => ({
+        id: null,
+        blockType: 'text',
+        name: label === 'Name' ? first : second,
+        label,
+      })),
     })
   const { rerender } = render(form(['Name', 'City']))
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alex' } })
@@ -139,21 +138,16 @@ it.each([true, false])(
     const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
     vi.stubGlobal('fetch', post)
     render(
-      createElement(FormBlock, {
-        blockType: 'formBlock',
-        form: {
-          ...baseForm,
-          id: 1,
-          fields: [
-            {
-              blockType: 'select',
-              name: 'track',
-              required,
-              defaultValue: 'removed',
-              options: [],
-            },
-          ],
-        },
+      formBlock({
+        fields: [
+          {
+            blockType: 'select',
+            name: 'track',
+            required,
+            defaultValue: 'removed',
+            options: [],
+          },
+        ],
       }),
     )
     await act(async () => {

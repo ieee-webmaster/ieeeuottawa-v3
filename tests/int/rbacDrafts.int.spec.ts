@@ -69,28 +69,14 @@ describe('RBAC numeric tag IDs at the native draft boundary', () => {
     },
   )
 
-  it('preserves allowed wire IDs for native draft writes', async () => {
-    const id = '01'
-    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest([id])
-
+  it.each([
+    { input: ['01'], expected: ['01'] },
+    { input: 1, expected: 1 },
+    { input: 'none', expected: [] },
+  ])('writes $input as $expected in a draft', async ({ input, expected }) => {
+    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest(input)
     await expect(endpoint.handler(req)).rejects.toBe(stopBeforeWrite)
     expect(create).toHaveBeenCalledOnce()
-    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: [id], _status: 'draft' })
-  })
-
-  it('preserves native scalar relationship input', async () => {
-    const id = 1
-    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest(id)
-
-    await expect(endpoint.handler(req)).rejects.toBe(stopBeforeWrite)
-    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: id })
-  })
-
-  it('clears tags when the native form sends none', async () => {
-    const value = 'none'
-    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest(value)
-
-    await expect(endpoint.handler(req)).rejects.toBe(stopBeforeWrite)
-    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: [] })
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: expected, _status: 'draft' })
   })
 })
