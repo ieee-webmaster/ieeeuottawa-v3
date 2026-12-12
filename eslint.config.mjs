@@ -64,7 +64,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ['**/*.ts', '**/*.tsx', '**/*.mts'],
+    files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
     ignores: ['src/payload-types.ts', 'src/migrations/**'],
     linterOptions: { noInlineConfig: true },
     languageOptions: {
@@ -94,7 +94,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx,mts,cts}'],
     ignores: ['src/migrations/**', 'src/payload-types.ts'],
     plugins: { project: { rules: { effects } } },
     rules: {
@@ -164,6 +164,17 @@ const eslintConfig = [
     },
   },
   {
+    files: ['src/**/*.{js,jsx,mjs,cjs}'],
+    ignores: ['src/app/(payload)/admin/importMap.js'],
+    linterOptions: { noInlineConfig: true },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Program', message: 'Use TypeScript so application checks apply.' },
+      ],
+    },
+  },
+  {
     files: ['src/components/SocialIcons.tsx'],
     rules: { '@next/next/no-img-element': 'off' },
   },
@@ -172,7 +183,8 @@ const eslintConfig = [
     rules: { '@next/next/no-before-interactive-script-outside-document': 'off' },
   },
   {
-    files: ['src/{blocks,heros,Header,Footer,components/CollectionArchive}/**/*.tsx'],
+    files: ['src/**/*.tsx'],
+    // Prism emits static tokens without IDs or component state.
     ignores: ['src/blocks/Code/Component.tsx'],
     rules: { 'react/no-array-index-key': 'error' },
   },
