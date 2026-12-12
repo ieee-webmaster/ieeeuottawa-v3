@@ -1,3 +1,5 @@
+import { pagePath } from '@/routing/paths'
+
 export const resolvePagePath = (doc: unknown): string | null => {
   if (typeof doc !== 'object' || doc === null || !('slug' in doc)) {
     return null
@@ -8,5 +10,5 @@ export const resolvePagePath = (doc: unknown): string | null => {
     return null
   }
 
-  return slug === 'home' ? '/' : `/${encodeURIComponent(slug)}`
+  return pagePath(slug)
 }

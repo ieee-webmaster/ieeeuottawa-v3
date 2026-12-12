@@ -2,6 +2,23 @@ import { resolve } from 'node:path'
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals'
 import nextTypescript from 'eslint-config-next/typescript'
 
+const navigationRestrictions = (importNames = ['useRouter', 'usePathname']) => [
+  'error',
+  {
+    paths: [
+      {
+        name: 'next/link',
+        message: 'Use Link from @/i18n/navigation for localized routes or <a> for external URLs.',
+      },
+      {
+        name: 'next/navigation',
+        importNames,
+        message: 'Import from @/i18n/navigation to preserve the active locale.',
+      },
+    ],
+  },
+]
+
 // One direct useEffect per reviewed external integration. Aliases would hide calls.
 const integrations = [
   'src/Header/Component.client.tsx',
@@ -147,23 +164,7 @@ const eslintConfig = [
       'react/no-unstable-nested-components': 'error',
       'react/jsx-key': ['error', { checkFragmentShorthand: true, checkKeyMustBeforeSpread: true }],
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'next/link',
-              message:
-                'Use Link from @/i18n/navigation for localized routes or <a> for external URLs.',
-            },
-            {
-              name: 'next/navigation',
-              importNames: ['useRouter', 'usePathname'],
-              message: 'Import from @/i18n/navigation to preserve the active locale.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': navigationRestrictions(),
     },
   },
   {
@@ -176,6 +177,11 @@ const eslintConfig = [
         { selector: 'Program', message: 'Use TypeScript so application checks apply.' },
       ],
     },
+  },
+  {
+    // Only the language switcher navigates to a different locale with an already localized URL.
+    files: ['src/components/LocaleSwitcher/index.tsx'],
+    rules: { 'no-restricted-imports': navigationRestrictions(['usePathname']) },
   },
   {
     files: ['src/components/SocialIcons.tsx'],

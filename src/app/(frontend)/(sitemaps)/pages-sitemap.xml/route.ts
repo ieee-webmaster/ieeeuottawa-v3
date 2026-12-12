@@ -1,9 +1,10 @@
+import { pagePath } from '@/routing/paths'
 import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { routing } from '@/i18n/routing'
-import { getAbsoluteUrl, prefixLocale } from '@/utilities/routes'
+import { getAbsoluteUrl, publicPath } from '@/utilities/routes'
 import {
   PUBLIC_CACHE_TAGS,
   PUBLIC_CACHE_VERSION,
@@ -40,11 +41,11 @@ const getPagesSitemap = unstable_cache(
 
     const defaultSitemap = routing.locales.flatMap((locale) => [
       {
-        loc: getAbsoluteUrl(prefixLocale('/search', locale)),
+        loc: getAbsoluteUrl(publicPath('/search', locale)),
         lastmod: dateFallback,
       },
       {
-        loc: getAbsoluteUrl(prefixLocale('/posts', locale)),
+        loc: getAbsoluteUrl(publicPath('/posts', locale)),
         lastmod: dateFallback,
       },
     ])
@@ -53,9 +54,7 @@ const getPagesSitemap = unstable_cache(
       .filter((page) => Boolean(page?.slug))
       .flatMap((page) =>
         routing.locales.map((locale) => ({
-          loc: getAbsoluteUrl(
-            prefixLocale(page.slug === 'home' ? '/' : `/${encodeURIComponent(page.slug)}`, locale),
-          ),
+          loc: getAbsoluteUrl(publicPath(pagePath(page.slug), locale)),
           lastmod: page.updatedAt || dateFallback,
         })),
       )

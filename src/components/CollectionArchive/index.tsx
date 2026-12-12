@@ -1,3 +1,4 @@
+import { postPath } from '@/routing/paths'
 import { cn } from '@/utilities/ui'
 import React from 'react'
 
@@ -16,7 +17,7 @@ export const CollectionArchive: React.FC<Props> = (props) => {
     <div className={cn(!bare && 'container', className)}>
       <div className="listing-grid">
         {posts.map((result) => {
-          const href = `/posts/${encodeURIComponent(result.slug)}`
+          const href = postPath(result.slug)
 
           return <Card key={href} doc={result} href={href} showCategories />
         })}

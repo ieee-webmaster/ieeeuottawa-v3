@@ -27,8 +27,7 @@ const displayFont = localFont({
   display: 'swap',
 })
 
-// Generate one static path per supported locale so Next.js pre-renders
-// /en/... and /fr/... (and any future locale) at build time.
+// Generate params for both internal routes, including the English rewrite destination.
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
 }

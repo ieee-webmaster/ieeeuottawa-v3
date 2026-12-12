@@ -6,7 +6,7 @@ import type { Config, Media } from '../payload-types'
 
 import { resolveContentPathFromDoc } from '@/routing/resolveContentPath'
 import { mergeOpenGraph } from './mergeOpenGraph'
-import { getAbsoluteUrl, prefixLocale } from './routes'
+import { getAbsoluteUrl, publicPath } from './routes'
 import {
   DEFAULT_OPEN_GRAPH_IMAGE,
   formatSiteTitle,
@@ -54,7 +54,7 @@ export const generateStaticMeta = (args: {
 
   const metaDescription = description || SITE_DESCRIPTION
   const metaTitle = formatSiteTitle(title)
-  const canonicalUrl = path ? getAbsoluteUrl(prefixLocale(path, locale)) : undefined
+  const canonicalUrl = path ? getAbsoluteUrl(publicPath(path, locale)) : undefined
   const ogImage = image || getDefaultOpenGraphImage()
 
   return {

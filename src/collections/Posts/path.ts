@@ -1,3 +1,5 @@
+import { postPath } from '@/routing/paths'
+
 export const resolvePostPath = (doc: unknown): string | null => {
   if (typeof doc !== 'object' || doc === null || !('slug' in doc)) {
     return null
@@ -8,5 +10,5 @@ export const resolvePostPath = (doc: unknown): string | null => {
     return null
   }
 
-  return `/posts/${encodeURIComponent(slug)}`
+  return postPath(slug)
 }

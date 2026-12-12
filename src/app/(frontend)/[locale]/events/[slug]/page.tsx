@@ -1,3 +1,4 @@
+import { eventPath } from '@/routing/paths'
 import { isPopulated } from '@/utilities/isPopulated'
 import { formatEventLocation } from '@/utilities/formatEventLocation'
 import type { Metadata } from 'next'
@@ -38,7 +39,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
   await connection()
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = '' } = await paramsPromise
-  const url = `/events/${encodeURIComponent(slug)}`
+  const url = eventPath(slug)
   const event = await queryEventBySlug(slug, locale)
   const t = await getTranslations({ locale, namespace: 'events' })
 

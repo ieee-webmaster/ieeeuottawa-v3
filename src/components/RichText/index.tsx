@@ -6,7 +6,6 @@ import {
 } from '@payloadcms/richtext-lexical'
 import {
   JSXConvertersFunction,
-  LinkJSXConverter,
   RichText as ConvertRichText,
 } from '@payloadcms/richtext-lexical/react'
 
@@ -21,6 +20,8 @@ import type {
 import { BannerBlock } from '@/blocks/Banner/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { resolveContentPathFromReference } from '@/routing/resolveContentPath'
+import { Link } from '@/i18n/navigation'
+import { isContentPath } from '@/utilities/routes'
 import { cn } from '@/utilities/ui'
 
 type NodeTypes =
@@ -31,16 +32,29 @@ const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) 
   ...defaultConverters,
   link: (args) => {
     const { node, nodesToJSX } = args
-    const reference = node.fields.linkType === 'internal' ? node.fields.doc : undefined
-    const href = reference
-      ? resolveContentPathFromReference(reference.relationTo, reference.value)
-      : null
-    if (node.fields.linkType === 'internal' && !href) {
-      return nodesToJSX({ nodes: node.children })
+    const internal = node.fields.linkType === 'internal'
+    const url = node.fields.url
+    if (!internal && (!url || !isContentPath(url))) {
+      const converter = defaultConverters.link
+      return typeof converter === 'function' ? converter(args) : converter
     }
 
-    const converter = LinkJSXConverter({ internalDocToHref: () => href ?? '' }).link
-    return typeof converter === 'function' ? converter(args) : converter
+    const reference = node.fields.doc
+    const href = internal
+      ? reference && resolveContentPathFromReference(reference.relationTo, reference.value)
+      : url
+    const children = nodesToJSX({ nodes: node.children })
+    if (!href) return children
+
+    return (
+      <Link
+        href={href}
+        target={node.fields.newTab ? '_blank' : undefined}
+        rel={node.fields.newTab ? 'noopener noreferrer' : undefined}
+      >
+        {children}
+      </Link>
+    )
   },
   blocks: {
     banner: ({ node }) => <BannerBlock className="col-start-2 mb-4" {...node.fields} />,

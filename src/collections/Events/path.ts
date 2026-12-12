@@ -1,3 +1,5 @@
+import { eventPath } from '@/routing/paths'
+
 export const resolveEventPath = (doc: unknown): string | null => {
   if (typeof doc !== 'object' || doc === null || !('slug' in doc)) {
     return null
@@ -8,5 +10,5 @@ export const resolveEventPath = (doc: unknown): string | null => {
     return null
   }
 
-  return `/events/${encodeURIComponent(slug)}`
+  return eventPath(slug)
 }

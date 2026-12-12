@@ -5,7 +5,7 @@ import {
 } from '@/routing/resolveContentPath'
 import { getCachedDocumentByID } from '@/utilities/getDocument'
 import { getCachedRedirects } from '@/utilities/getRedirects'
-import { prefixLocale } from '@/utilities/routes'
+import { publicPath } from '@/utilities/routes'
 import { notFound, redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 
@@ -45,12 +45,12 @@ export const PayloadRedirects = async ({ disableNotFound, url }: Props) => {
     const document = await getCachedDocumentByID(relationTo, String(id), locale)()
     const path = resolveContentPathFromDoc(relationTo, document)
     if (path) {
-      redirect(prefixLocale(path, locale))
+      redirect(publicPath(path, locale))
     }
   }
 
   const resolvedUrl = resolveRedirectUrl(redirectItem)
-  if (resolvedUrl) redirect(prefixLocale(resolvedUrl, locale))
+  if (resolvedUrl) redirect(publicPath(resolvedUrl, locale))
 
   notFound()
 }

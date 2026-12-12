@@ -14,7 +14,7 @@ import { beforeSyncWithSearch } from '@/search/beforeSync'
 import { resolveContentPathFromDoc } from '@/routing/resolveContentPath'
 
 import { resolveLocale } from '@/i18n/routing'
-import { getAbsoluteUrl, prefixLocale } from '@/utilities/routes'
+import { getAbsoluteUrl, publicPath } from '@/utilities/routes'
 import { formatSiteTitle } from '@/utilities/siteMetadata'
 
 const categoryBreadcrumbsSchema = z.array(z.object({ slug: z.string().nullish() }))
@@ -35,7 +35,7 @@ const generateURL: GenerateURL<Record<string, unknown>> = ({ collectionConfig, d
     return ''
   }
 
-  return getAbsoluteUrl(prefixLocale(path, resolveLocale(locale)))
+  return getAbsoluteUrl(publicPath(path, resolveLocale(locale)))
 }
 
 export const plugins: Plugin[] = [
