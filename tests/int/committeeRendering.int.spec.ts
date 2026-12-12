@@ -14,7 +14,7 @@ vi.mock('@/utilities/publicCms', () => ({
   getCachedCommitteeByYear: getCommittee,
   getCachedTeamByID: getTeam,
   getCachedTeamPositions: getPositions,
-  getCommitteeYears: async () => [],
+  getCommitteeYears: async () => [{ year: '2025' }, { year: '2026' }],
 }))
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
@@ -44,19 +44,17 @@ describe('committee relationship rendering', () => {
     },
   )
 
+  const page = (year: string) => CommitteePage({ params: Promise.resolve({ locale: 'en', year }) })
+  const spotlight = () =>
+    CommitteeTeamMembersBlock({ committee: 8, team: 12, blockType: 'committeeTeamMembers' })
+
   it.each([
-    [
-      'spotlight block',
-      () =>
-        CommitteeTeamMembersBlock({ committee: 8, team: 12, blockType: 'committeeTeamMembers' }),
-    ],
-    [
-      'committee archive',
-      () => CommitteePage({ params: Promise.resolve({ locale: 'en', year: '2026' }) }),
-    ],
+    ['spotlight block', spotlight, '2026', true],
+    ['current committee', page, '2026', true],
+    ['committee archive', page, '2025', false],
   ] as const)(
     'renders populated members in the %s alongside unpopulated relationships',
-    async (_name, component) => {
+    async (_name, component, year, showEmail) => {
       const team: Team = {
         id: 12,
         name: 'Robotics',
@@ -75,7 +73,7 @@ describe('committee relationship rendering', () => {
       }
       const committee: Committee = {
         id: 8,
-        Year: '2026',
+        Year: year,
         createdAt: '',
         updatedAt: '',
         teams: [
@@ -94,15 +92,15 @@ describe('committee relationship rendering', () => {
       getTeam.mockResolvedValue(team)
       getPositions.mockResolvedValue(team.positions ?? [])
 
-      render(await component())
+      render(await component(year))
 
       expect(screen.getByText('Surviving member')).toBeDefined()
       expect(screen.getByText('Workshop Lead')).toBeDefined()
       expect(screen.queryByText('coordinator')).toBeNull()
       expect(screen.queryByText('Unpopulated member role')).toBeNull()
-      expect(screen.getByRole('link', { name: 'emailMember' }).getAttribute('href')).toBe(
-        'mailto:team@example.test',
-      )
+      const email = screen.queryByRole('link', { name: 'emailMember' })
+      if (showEmail) expect(email?.getAttribute('href')).toBe('mailto:team@example.test')
+      else expect(email).toBeNull()
       expect(screen.getByRole('link', { name: 'linkedinProfile' }).getAttribute('href')).toBe(
         'https://example.test/profile',
       )
