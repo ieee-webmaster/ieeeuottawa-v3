@@ -24,7 +24,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 225 93% 16%;
+    --primary: var(--ieee-navy);
     --primary-foreground: 0 0% 100%;
 
     --secondary: 208 80% 45%;
@@ -50,7 +50,8 @@
     --warning: 34 89% 85%;
     --error: 10 100% 86%;
 
-    --ieee-blue: #03164f;
+    --ieee-navy: 225 93% 16%;
+    --ieee-blue: hsl(var(--ieee-navy));
     --site-header-height: 5rem;
     --brand-blue: 202 100% 30%;
     --brand-garnet: 349 100% 28%;
@@ -82,7 +83,7 @@
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 0, 0%, 15%, 0.8;
+    --border: 218 18% 23%;
     --input: 217.2 32.6% 17.5%;
     --ring: 212.7 26.8% 83.9%;
 
@@ -98,7 +99,7 @@
    * instead of needing per-block overrides.
    */
   [data-block-theme='dark'] {
-    --background: 225 93% 16%;
+    --background: var(--ieee-navy);
     --card: 225 60% 24%;
     --accent: 225 60% 24%;
     --interactive: 208 80% 72%;

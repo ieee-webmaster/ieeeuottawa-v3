@@ -1,6 +1,4 @@
 .hero {
-  --background: 225 93% 16%;
-
   isolation: isolate;
   overflow: hidden;
 }

@@ -141,7 +141,7 @@ export const DropdownItem: React.FC<DropdownItemProps> = ({ item, orientation, o
               setOpen(false)
               onNavigate?.()
             }}
-            className="block px-3 py-2 text-sm font-medium text-foreground hover:bg-card hover:text-primary"
+            className="block px-3 py-2 text-sm font-medium text-foreground hover:bg-foreground/10 focus-visible:bg-foreground/10"
             {...(entry.newTab ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
           >
             {entry.label}

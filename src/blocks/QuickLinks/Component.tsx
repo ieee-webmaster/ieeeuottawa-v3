@@ -39,7 +39,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                 className={cn(
                   'group relative flex flex-col gap-3 p-7 transition-colors duration-300 focus-within:ring-2 focus-within:ring-inset md:p-8',
                   // Use theme bg as tile bg so the gap-px reads as hairlines
-                  t === 'dark' && 'bg-[#03164f] hover:bg-[#04205f] focus-within:ring-white/80',
+                  t === 'dark' && 'bg-background hover:bg-card focus-within:ring-white/80',
                   t === 'accent' && 'bg-background hover:bg-primary/5 focus-within:ring-primary',
                   t === 'muted' &&
                     'bg-background hover:bg-foreground/[0.03] focus-within:ring-primary',
