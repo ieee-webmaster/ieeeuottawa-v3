@@ -102,15 +102,16 @@ it.each(['validation', 'request'])(
 )
 
 it.each([
-  { first: "o'neil", second: 'oneil' },
-  { first: 'answer', second: 'answer' },
-])('keeps answers across a reorder without IDs ($first, $second)', async ({ first, second }) => {
+  { id: true, first: 'Name', second: 'City' },
+  { id: false, first: "o'neil", second: 'oneil' },
+  { id: false, first: 'answer', second: 'answer' },
+])('keeps answers across a reorder ($first, $second, IDs: $id)', async ({ id, first, second }) => {
   const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
   vi.stubGlobal('fetch', post)
   const form = (names: string[]) =>
     formBlock({
       fields: names.map((label) => ({
-        id: null,
+        id: id ? label : null,
         blockType: 'text',
         name: label === 'Name' ? first : second,
         label,

@@ -28,14 +28,12 @@ describe('RBAC: id normalization', () => {
     })
   })
 
-  it.each(
-    [
-      [1, '1e0'],
-      [1, 1.5],
-    ].map((value) => ({ value })),
-  )('rejects malformed input atomically: $value', ({ value }) => {
-    expect(accessTagsSchema.safeParse(value).success).toBe(false)
-  })
+  it.each([true, [1, '1e0'], [1, 1.5]].map((value) => ({ value })))(
+    'rejects malformed input atomically: $value',
+    ({ value }) => {
+      expect(accessTagsSchema.safeParse(value).success).toBe(false)
+    },
+  )
 })
 
 const pageAccess = {
@@ -206,6 +204,15 @@ describe('RBAC: ensureFirstUserIsSuperAdmin', () => {
     await expect(ensureFirstUserIsSuperAdmin(args)).rejects.toMatchObject({ status: 403 })
   })
 
+  it('skips on non-create operations', async () => {
+    const data = { email: 'someone@example.com' }
+    const { args, find } = await buildArgs(0, data)
+    expect(await ensureFirstUserIsSuperAdmin({ ...args, operation: 'update' })).toEqual({
+      email: data.email,
+    })
+    expect(find).not.toHaveBeenCalled()
+  })
+
   it('refuses to promote without a transaction', async () => {
     const { args, find, execute } = await buildArgs(0, { email: 'first@example.com' })
     delete args.req.transactionID
@@ -284,6 +291,12 @@ describe('RBAC: loadRoles per-request cache', () => {
 
 describe('RBAC: globals', () => {
   const header = buildGlobalAccess({ globalSlug: 'header', baseAccess: undefined })
+  it('honors a global read denial from base access', async () => {
+    const { req } = await createRequest(null)
+    const access = buildGlobalAccess({ globalSlug: 'header', baseAccess: { read: () => false } })
+    expect(await access.read({ req })).toBe(false)
+  })
+
   it('denies update for unauthenticated requests', async () => {
     const { req } = await createRequest(null)
     expect(await header.update({ req })).toBe(false)
