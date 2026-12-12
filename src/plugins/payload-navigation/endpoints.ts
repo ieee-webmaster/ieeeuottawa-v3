@@ -33,10 +33,10 @@ export const collectScannableFields = (fields: Field[] | undefined): FieldDescri
       continue
     }
     if (field.type === 'tabs') {
-      for (const tab of field.tabs) {
-        // Named tabs store nested values; automatic navigation reads top-level fields.
-        if (!tabHasName(tab)) out.push(...collectScannableFields(tab.fields))
-      }
+      // Named tabs store nested values; automatic navigation reads top-level fields.
+      out.push(
+        ...field.tabs.flatMap((tab) => (tabHasName(tab) ? [] : collectScannableFields(tab.fields))),
+      )
       continue
     }
     if (!fieldAffectsData(field)) continue

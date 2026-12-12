@@ -58,6 +58,14 @@ const createMedia = (overrides: Partial<Media> = {}): Media => ({
 })
 
 describe('Payload responsive media', () => {
+  it('uses the original SVG even when stale raster sizes remain', () => {
+    const resource = createMedia({ url: '/logo.SVG?v=1' })
+    const markup = renderToStaticMarkup(React.createElement(ImageMedia, { resource }))
+    expect(markup).toContain('/logo.SVG')
+    expect(markup).not.toContain('srcSet')
+    expect(markup).not.toContain('.jpg')
+  })
+
   it('uses aspect-preserving Payload sizes and avoids the oversized original', () => {
     const image = getResponsiveImageData(createMedia())
 

@@ -52,10 +52,9 @@ it('allows one direct effect in an integration and rejects aliases and extra cal
   )
 }, 30000)
 
-it('keeps indexed access nullable under typecheck', () => {
-  const items: string[] = []
-  expectTypeOf(items[0]).toEqualTypeOf<string | undefined>()
-})
+// This is a compile-time check, not a runtime test.
+const items: string[] = []
+expectTypeOf(items[0]).toEqualTypeOf<string | undefined>()
 
 it('rejects untyped application files but permits the generated Payload import map', async () => {
   expect(await errors('src/components/Widget.jsx', 'export const Widget = () => null')).toContain(

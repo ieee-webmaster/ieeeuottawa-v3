@@ -9,6 +9,11 @@ vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }))
 
 const baseForm = { title: 'Registration', createdAt: '', updatedAt: '', submitButtonLabel: 'Send' }
 
+function submittedData(body: RequestInit['body']): unknown {
+  if (typeof body !== 'string') throw new Error('Expected a JSON form submission')
+  return JSON.parse(body)
+}
+
 afterEach(() => {
   cleanup()
   push.mockClear()
@@ -46,17 +51,15 @@ it('distinguishes missing and invalid email before submitting literal CMS field 
   fireEvent.change(email, { target: { value: 'test@example.org' } })
   fireEvent.click(send)
   await waitFor(() => expect(post).toHaveBeenCalledOnce())
-  expect(post.mock.calls[0]?.[1]?.body).toBe(
-    JSON.stringify({
-      form: 1,
-      submissionData: [
-        { field: 'contact.email', value: 'test@example.org' },
-        { field: 'count', value: '0' },
-        { field: 'title', value: 'IEEE' },
-        { field: 'notes', value: 'Hello' },
-      ],
-    }),
-  )
+  expect(submittedData(post.mock.calls[0]?.[1]?.body)).toEqual({
+    form: 1,
+    submissionData: [
+      { field: 'contact.email', value: 'test@example.org' },
+      { field: 'count', value: '0' },
+      { field: 'title', value: 'IEEE' },
+      { field: 'notes', value: 'Hello' },
+    ],
+  })
 })
 
 it.each(['validation', 'request'])(
@@ -118,15 +121,13 @@ it.each([
   expect(screen.getByDisplayValue('Alex')).toBe(screen.getByLabelText('Name'))
   fireEvent.click(screen.getByText('Send'))
   await waitFor(() => expect(post).toHaveBeenCalledOnce())
-  expect(post.mock.calls[0]?.[1]?.body).toBe(
-    JSON.stringify({
-      form: 1,
-      submissionData: [
-        { field: second, value: 'Ottawa' },
-        { field: first, value: 'Alex' },
-      ],
-    }),
-  )
+  expect(submittedData(post.mock.calls[0]?.[1]?.body)).toEqual({
+    form: 1,
+    submissionData: [
+      { field: second, value: 'Ottawa' },
+      { field: first, value: 'Alex' },
+    ],
+  })
 })
 
 it.each([true, false])(
@@ -159,9 +160,10 @@ it.each([true, false])(
       expect(post).not.toHaveBeenCalled()
       expect(screen.getByRole('alert').textContent).toBe('This field is required')
     } else {
-      expect(post.mock.calls[0]?.[1]?.body).toBe(
-        JSON.stringify({ form: 1, submissionData: [{ field: 'track', value: '' }] }),
-      )
+      expect(submittedData(post.mock.calls[0]?.[1]?.body)).toEqual({
+        form: 1,
+        submissionData: [{ field: 'track', value: '' }],
+      })
     }
   },
 )

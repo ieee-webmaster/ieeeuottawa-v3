@@ -36,6 +36,7 @@ vi.mock('@/components/Media', () => ({
 }))
 
 import { connection } from 'next/server'
+import { formatEventLocation } from '@/utilities/formatEventLocation'
 import EventPage from '@/app/(frontend)/[locale]/events/[slug]/page'
 
 const draft: DraftEvent = { id: 1, title: 'Draft event', slug: 'draft-event', _status: 'draft' }
@@ -56,14 +57,18 @@ describe('event rendering', () => {
     try {
       vi.setSystemTime(new Date('2030-01-01T11:59:59Z'))
       const view = render(await EventPage({ params }))
-      expect(screen.getByRole('link', { name: 'signUp' })).toBeDefined()
+      expect(screen.getByRole('link', { name: 'signUp' }).getAttribute('href')).toBe(
+        'https://example.test/signup',
+      )
       expect(screen.queryByRole('link', { name: 'viewMedia' })).toBeNull()
 
       vi.setSystemTime(new Date('2030-01-01T12:00:01Z'))
       view.rerender(await EventPage({ params }))
       expect(connection).toHaveBeenCalledTimes(2)
       expect(screen.queryByRole('link', { name: 'signUp' })).toBeNull()
-      expect(screen.getByRole('link', { name: 'viewMedia' })).toBeDefined()
+      expect(screen.getByRole('link', { name: 'viewMedia' }).getAttribute('href')).toBe(
+        'https://example.test/media',
+      )
     } finally {
       vi.useRealTimers()
     }
@@ -76,14 +81,19 @@ describe('event rendering', () => {
     expect(screen.getByText('IEEE uOttawa')).toBeDefined()
   })
 
+  it('removes only complete links and preserves surrounding text at every tested depth', () => {
+    for (let depth = 0; depth <= 32; depth++) {
+      const link = '[Map](https://maps.example/' + '('.repeat(depth) + 'room' + ')'.repeat(depth)
+      expect(formatEventLocation(`A ${link}) B`)).toBe('A Map B')
+      expect(formatEventLocation(`A ${link} B`)).toBe(`A ${link} B`)
+    }
+  })
+
   it.each([
     ['[Zoom](https://example.test/meeting) or STE 4026', 'Zoom or STE 4026'],
-    ['[Map](https://maps.example/?q=(45,-75))', 'Map'],
-    ['[Map](https://maps.example/?q=((45),(-75)))', 'Map'],
     ['([Map](https://maps.example/?q=(45,-75)))', '(Map)'],
     ['[Map](https://maps.example/?q=(45,-75))[Zoom](http://example.test/meeting)', 'MapZoom'],
     ['[Map](https://maps.example/?q=45\\),-75)', 'Map'],
-    ['[Map](https://maps.example/?q=(45,-75)', '[Map](https://maps.example/?q=(45,-75)'],
     ['STE 4026 (fourth floor)', 'STE 4026 (fourth floor)'],
   ])('shows the readable location for %s', async (location, expected) => {
     getEvent.mockResolvedValue({ ...draft, location })
