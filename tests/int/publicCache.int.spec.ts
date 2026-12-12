@@ -6,7 +6,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn() }))
 
 import { revalidatePublicCacheTags } from '@/hooks/revalidatePublicContent'
-import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
+import { PUBLIC_CACHE_TAGS as tags } from '@/utilities/publicCache'
 import { getCachedDocumentByID } from '@/utilities/getDocument'
 import { getCachedRedirects } from '@/utilities/getRedirects'
 import { getCachedPageBySlug } from '@/utilities/publicCms'
@@ -17,18 +17,9 @@ describe('public cache tags', () => {
   it('tracks content types that can be embedded in cached pages', async () => {
     await getCachedPageBySlug('about', 'en')
 
+    const { all, pages, committee, posts, events, media } = tags
     expect(registrations()).toEqual([
-      {
-        revalidate: 86400,
-        tags: [
-          PUBLIC_CACHE_TAGS.all,
-          PUBLIC_CACHE_TAGS.pages,
-          PUBLIC_CACHE_TAGS.committee,
-          PUBLIC_CACHE_TAGS.posts,
-          PUBLIC_CACHE_TAGS.events,
-          PUBLIC_CACHE_TAGS.media,
-        ],
-      },
+      { revalidate: 86400, tags: [all, pages, committee, posts, events, media] },
     ])
   })
 
@@ -36,23 +27,16 @@ describe('public cache tags', () => {
     getCachedRedirects()
     getCachedDocumentByID('posts', '42', 'fr')
     expect(registrations()[0]?.tags).toEqual(
-      expect.arrayContaining(['redirects', PUBLIC_CACHE_TAGS.pages, PUBLIC_CACHE_TAGS.posts]),
+      expect.arrayContaining(['redirects', tags.pages, tags.posts]),
     )
-    expect(registrations()[1]?.tags).toContain(PUBLIC_CACHE_TAGS.posts)
+    expect(registrations()[1]?.tags).toContain(tags.posts)
   })
 
-  it('revalidates only the explicitly requested tags', () => {
-    revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.posts])
-
-    expect(revalidateTag).toHaveBeenCalledOnce()
-    expect(revalidateTag).toHaveBeenCalledWith(PUBLIC_CACHE_TAGS.posts, { expire: 0 })
-    expect(revalidateTag).not.toHaveBeenCalledWith(PUBLIC_CACHE_TAGS.all, { expire: 0 })
-  })
-
-  it('supports an explicit full reset without revalidating duplicate tags', () => {
-    revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.all, PUBLIC_CACHE_TAGS.all])
-
-    expect(revalidateTag).toHaveBeenCalledOnce()
-    expect(revalidateTag).toHaveBeenCalledWith(PUBLIC_CACHE_TAGS.all, { expire: 0 })
+  it.each([
+    { input: [tags.posts], expected: tags.posts },
+    { input: [tags.all, tags.all], expected: tags.all },
+  ])('expires only $expected once for $input', ({ input, expected }) => {
+    revalidatePublicCacheTags(input)
+    expect(revalidateTag).toHaveBeenCalledExactlyOnceWith(expected, { expire: 0 })
   })
 })

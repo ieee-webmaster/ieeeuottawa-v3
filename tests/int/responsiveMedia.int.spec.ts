@@ -58,27 +58,14 @@ describe('Payload responsive media', () => {
   it('falls back to the original URL when legacy media has no generated sizes', () => {
     const image = getResponsiveImageData(createMedia({ sizes: undefined }))
 
-    expect(image).toMatchObject({
-      height: 4000,
-      width: 6000,
-    })
+    expect(image).toMatchObject({ height: 4000, width: 6000 })
     expect(image?.src).toContain('/hero.jpg')
     expect(image?.srcSet).toBeUndefined()
   })
 
   it('infers missing derivative heights from the original aspect ratio', () => {
-    const image = getResponsiveImageData(
-      createMedia({
-        sizes: {
-          small: {
-            height: null,
-            url: 'https://media.example.com/hero-900.webp',
-            width: 900,
-          },
-        },
-      }),
-    )
-
+    const small = { height: null, url: 'https://media.example.com/hero-900.webp', width: 900 }
+    const image = getResponsiveImageData(createMedia({ sizes: { small } }))
     expect(image?.height).toBe(600)
   })
 

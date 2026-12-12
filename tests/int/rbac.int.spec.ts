@@ -101,10 +101,10 @@ describe('RBAC: collection access', () => {
   })
 })
 
-describe('RBAC: tag permissions', () => {
+describe('RBAC: tag permissions and filters', () => {
   const role: RolePermission = {
     tagPermissions: [
-      { tag: 1, effect: 'allow', actions: ['update', 'delete'] },
+      { tag: 1, effect: 'allow', actions: ['update'] },
       {
         tag: { id: 2, name: 'Private', slug: 'private', createdAt: '', updatedAt: '' },
         effect: 'deny',
@@ -121,15 +121,6 @@ describe('RBAC: tag permissions', () => {
   it('denies when no allow rules match', () => {
     expect(canAccessTags([role], [99], 'update', false)).toBe(false)
   })
-})
-
-describe('RBAC: tag where filters', () => {
-  const role: RolePermission = {
-    tagPermissions: [
-      { tag: 1, effect: 'allow', actions: ['update'] },
-      { tag: 2, effect: 'deny', actions: ['update'] },
-    ],
-  }
 
   it('returns null when there are no rules and tags are not required', () => {
     expect(buildTagWhere('accessTags', [], 'update', false)).toBeNull()
@@ -315,45 +306,22 @@ describe('RBAC: globals', () => {
   })
 })
 
-describe('RBAC: rbacPlugin global walk', () => {
-  it('wraps only configured globals and lists them in the role editor', async () => {
-    const baseConfig = {
-      ...testConfig,
-      globals: [
-        { slug: 'header', access: { read: () => true }, fields: [] },
-        { slug: 'footer', access: { read: () => true }, fields: [] },
-        { slug: 'unmanaged', fields: [] },
-      ],
-    }
-    const plugin = rbacPlugin({
-      collections: ['pages'],
-      globals: ['header', 'footer'],
-    })
-    const result = await plugin(baseConfig)
-    const header = result.globals?.find((g) => g.slug === 'header')
-    const footer = result.globals?.find((g) => g.slug === 'footer')
-    const unmanaged = result.globals?.find((g) => g.slug === 'unmanaged')
+it('wraps only configured globals and lists them in the role editor', async () => {
+  const globals = ['header', 'footer', 'unmanaged'].map((slug) => ({ slug, fields: [] }))
+  const plugin = rbacPlugin({ collections: ['pages'], globals: ['header', 'footer'] })
+  const result = await plugin({ ...testConfig, globals })
+  const access = (slug: string) => result.globals?.find((g) => g.slug === slug)?.access
+  expect(access('header')?.update).toBeTypeOf('function')
+  expect(access('footer')?.update).toBeTypeOf('function')
+  expect(access('unmanaged')).toBeUndefined()
 
-    expect(typeof header?.access?.update).toBe('function')
-    expect(typeof footer?.access?.update).toBe('function')
-    expect(unmanaged?.access).toBeUndefined()
-
-    const roles = result.collections?.find((c) => c.slug === 'roles')
-    const collectionPermissions = roles?.fields.find(
-      (field) => fieldAffectsData(field) && field.name === 'collectionPermissions',
-    )
-    if (collectionPermissions?.type !== 'array') throw new Error('Missing collection permissions')
-    const collectionField = collectionPermissions.fields.find(
-      (field) => fieldAffectsData(field) && field.name === 'collection',
-    )
-    if (collectionField?.type !== 'select') throw new Error('Missing collection options')
-    const values = collectionField.options.map((option) =>
-      typeof option === 'string' ? option : option.value,
-    )
-
-    expect(values).toContain('pages')
-    expect(values).toContain('users')
-    expect(values).toContain('header')
-    expect(values).toContain('footer')
-  })
+  const roles = result.collections?.find((c) => c.slug === 'roles')
+  const permissions = roles?.fields.find(
+    (f) => f.type === 'array' && f.name === 'collectionPermissions',
+  )
+  if (permissions?.type !== 'array') throw new Error('Missing collection permissions')
+  const field = permissions.fields.find((f) => f.type === 'select' && f.name === 'collection')
+  if (field?.type !== 'select') throw new Error('Missing collection options')
+  const values = field.options.map((option) => (typeof option === 'string' ? option : option.value))
+  expect(values).toEqual(expect.arrayContaining(['pages', 'users', 'header', 'footer']))
 })

@@ -7,7 +7,7 @@ import type { Media } from '@/components/Media'
 type DraftEvent = NonNullable<Awaited<ReturnType<typeof getEventBySlug<true>>>>
 const { getEvent, media } = vi.hoisted(() => ({
   getEvent: vi.fn<() => Promise<DraftEvent>>(),
-  media: vi.fn<(props: ComponentProps<typeof Media>) => void>(),
+  media: vi.fn((_props: ComponentProps<typeof Media>) => null),
 }))
 
 vi.mock('@/utilities/publicCms', () => ({
@@ -28,12 +28,7 @@ vi.mock('@/components/RichText', () => ({ default: () => null }))
 vi.mock('@/utilities/generateMeta', () => ({ generateMeta: vi.fn() }))
 vi.mock('@/components/PayloadRedirects', () => ({ PayloadRedirects: () => null }))
 vi.mock('@/components/LivePreviewListener', () => ({ LivePreviewListener: () => null }))
-vi.mock('@/components/Media', () => ({
-  Media: (props: ComponentProps<typeof Media>) => {
-    media(props)
-    return createElement('div', { 'data-testid': 'event-media' })
-  },
-}))
+vi.mock('@/components/Media', () => ({ Media: media }))
 
 import { connection } from 'next/server'
 import { formatEventLocation } from '@/utilities/formatEventLocation'
