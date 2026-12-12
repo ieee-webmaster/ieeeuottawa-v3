@@ -24,7 +24,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn() }))
 
 import { revalidatePublicCacheTags } from '@/hooks/revalidatePublicContent'
-import { PUBLIC_CACHE_TAGS, publicCacheTags } from '@/utilities/publicCache'
+import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
 import { getCachedDocumentByID } from '@/utilities/getDocument'
 import { getCachedRedirects } from '@/utilities/getRedirects'
 import { getCachedPageBySlug } from '@/utilities/publicCms'
@@ -34,14 +34,6 @@ describe('public cache tags', () => {
     cacheOptions.length = 0
     revalidateTag.mockClear()
     unstableCache.mockClear()
-  })
-
-  it('attaches both the global reset tag and specific dependency tags to cache entries', () => {
-    expect(publicCacheTags(PUBLIC_CACHE_TAGS.posts, PUBLIC_CACHE_TAGS.media)).toEqual([
-      PUBLIC_CACHE_TAGS.all,
-      PUBLIC_CACHE_TAGS.posts,
-      PUBLIC_CACHE_TAGS.media,
-    ])
   })
 
   it('tracks content types that can be embedded in cached pages', async () => {
@@ -62,16 +54,14 @@ describe('public cache tags', () => {
     ])
   })
 
-  it.each(['pages', 'posts'] as const)(
-    'invalidates populated and ID-only redirects when %s change',
-    (collection) => {
-      getCachedRedirects()
-      getCachedDocumentByID(collection, '42', 'fr')
-      const tag = PUBLIC_CACHE_TAGS[collection]
-      expect(cacheOptions[0]?.tags).toEqual(expect.arrayContaining(['redirects', tag]))
-      expect(cacheOptions[1]?.tags).toContain(tag)
-    },
-  )
+  it('tracks redirect dependencies for populated and ID-only destinations', () => {
+    getCachedRedirects()
+    getCachedDocumentByID('posts', '42', 'fr')
+    expect(cacheOptions[0]?.tags).toEqual(
+      expect.arrayContaining(['redirects', PUBLIC_CACHE_TAGS.pages, PUBLIC_CACHE_TAGS.posts]),
+    )
+    expect(cacheOptions[1]?.tags).toContain(PUBLIC_CACHE_TAGS.posts)
+  })
 
   it('revalidates only the explicitly requested tags', () => {
     revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.posts])

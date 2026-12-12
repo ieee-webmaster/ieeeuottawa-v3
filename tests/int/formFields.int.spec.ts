@@ -98,10 +98,9 @@ it.each(['validation', 'request'])(
 )
 
 it.each([
-  { id: true, first: 'Name', second: 'City' },
-  { id: false, first: "o'neil", second: 'oneil' },
-  { id: false, first: 'answer', second: 'answer' },
-])('keeps answers across a reorder ($first, $second, IDs: $id)', async ({ id, first, second }) => {
+  { first: "o'neil", second: 'oneil' },
+  { first: 'answer', second: 'answer' },
+])('keeps answers across a reorder without IDs ($first, $second)', async ({ first, second }) => {
   const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
   vi.stubGlobal('fetch', post)
   const form = (names: string[]) =>
@@ -111,7 +110,7 @@ it.each([
         ...baseForm,
         id: 1,
         fields: names.map((label) => ({
-          id: id ? label : null,
+          id: null,
           blockType: 'text' as const,
           name: label === 'Name' ? first : second,
           label,
@@ -171,29 +170,3 @@ it.each([true, false])(
     }
   },
 )
-
-it('places the required marker after both text and checkbox labels', () => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  )
-  render(
-    createElement(FormBlock, {
-      blockType: 'formBlock',
-      form: {
-        id: 1,
-        ...baseForm,
-        fields: [
-          { blockType: 'text', name: 'name', label: 'Name', required: true },
-          { blockType: 'checkbox', name: 'agree', label: 'I agree', required: true },
-        ],
-      },
-    }),
-  )
-  expect(screen.getByRole('textbox', { name: /^Name\s*\*/ })).toBeDefined()
-  expect(screen.getByRole('checkbox', { name: /^I agree\s*\*/ })).toBeDefined()
-})

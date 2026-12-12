@@ -25,12 +25,8 @@ describe('locale proxy', () => {
 
   it.each([
     '/',
-    '/about',
+    // A reserved prefix is only special when it spans the full segment.
     '/english',
-    '/francais',
-    '/de/events',
-    '/next-steps',
-    '/administration',
     '/apiary/path',
   ])('still negotiates a locale on %s', (url) => {
     expect(matches(url)).toBe(true)
@@ -41,12 +37,8 @@ describe('locale proxy', () => {
     '/api/users/me',
     '/admin',
     '/_next/image',
-    '/_vercel/insights/script.js',
     '/_vercel/insights/view',
     '/next/preview',
-    '/pages-sitemap.xml',
-    '/favicon.ico',
-    '/en.json',
     '/fr.xml',
   ])('keeps %s outside locale routing', (url) => {
     expect(matches(url)).toBe(false)

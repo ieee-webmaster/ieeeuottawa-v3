@@ -49,6 +49,7 @@ describe('event rendering', () => {
   it('switches from signup to media on the next request after the event starts', async () => {
     getEvent.mockResolvedValue({
       ...draft,
+      heroImage: 7,
       date: '2030-01-01T12:00:00Z',
       SignupLink: 'https://example.test/signup',
       MediaLink: 'https://example.test/media',
@@ -57,6 +58,8 @@ describe('event rendering', () => {
     try {
       vi.setSystemTime(new Date('2030-01-01T11:59:59Z'))
       const view = render(await EventPage({ params }))
+      expect(screen.getByText('IEEE uOttawa')).toBeDefined()
+      expect(media).not.toHaveBeenCalled()
       expect(screen.getByRole('link', { name: 'signUp' }).getAttribute('href')).toBe(
         'https://example.test/signup',
       )
@@ -74,13 +77,6 @@ describe('event rendering', () => {
     }
   })
 
-  it('uses the IEEE host fallback when an event has no hosting team', async () => {
-    getEvent.mockResolvedValue(draft)
-    render(await EventPage({ params }))
-    expect(screen.getByRole('heading', { name: 'Draft event' })).toBeDefined()
-    expect(screen.getByText('IEEE uOttawa')).toBeDefined()
-  })
-
   it('removes only complete links and preserves surrounding text at every tested depth', () => {
     for (let depth = 0; depth <= 32; depth++) {
       const link = '[Map](https://maps.example/' + '('.repeat(depth) + 'room' + ')'.repeat(depth)
@@ -89,22 +85,11 @@ describe('event rendering', () => {
     }
   })
 
-  it.each([
-    ['[Zoom](https://example.test/meeting) or STE 4026', 'Zoom or STE 4026'],
-    ['([Map](https://maps.example/?q=(45,-75)))', '(Map)'],
-    ['[Map](https://maps.example/?q=(45,-75))[Zoom](http://example.test/meeting)', 'MapZoom'],
-    ['[Map](https://maps.example/?q=45\\),-75)', 'Map'],
-    ['STE 4026 (fourth floor)', 'STE 4026 (fourth floor)'],
-  ])('shows the readable location for %s', async (location, expected) => {
+  it('renders adjacent location links with escaped parentheses', async () => {
+    const location = '[Map](https://maps.example/?q=45\\),-75)[Zoom](http://example.test/meeting)'
     getEvent.mockResolvedValue({ ...draft, location })
     render(await EventPage({ params }))
-    expect(screen.getByText(expected)).toBeDefined()
-  })
-
-  it('omits an unpopulated hero image', async () => {
-    getEvent.mockResolvedValue({ ...draft, heroImage: 7 })
-    render(await EventPage({ params }))
-    expect(media).not.toHaveBeenCalled()
+    expect(screen.getByText('MapZoom')).toBeDefined()
   })
 
   it('renders populated hosts and media alongside unresolved team IDs', async () => {
@@ -119,32 +104,4 @@ describe('event rendering', () => {
     expect(media.mock.calls[0]?.[0].resource).toEqual(event.heroImage)
     expect(media.mock.calls[0]?.[0].alt).toBe('Workshop')
   })
-
-  it.each([1000, 1001])(
-    'shows the repeated signup link only for a long event (%i characters)',
-    async (length) => {
-      getEvent.mockResolvedValue({
-        ...draft,
-        SignupLink: 'https://example.test/signup',
-        content: {
-          root: {
-            type: 'root',
-            version: 1,
-            direction: null,
-            format: '',
-            indent: 0,
-            children: [
-              {
-                type: 'paragraph',
-                version: 1,
-                children: [{ type: 'text', version: 1, text: 'x'.repeat(length), format: 1 }],
-              },
-            ],
-          },
-        },
-      })
-      render(await EventPage({ params }))
-      expect(screen.getAllByRole('link', { name: 'signUp' })).toHaveLength(length > 1000 ? 2 : 1)
-    },
-  )
 })

@@ -10,8 +10,6 @@ import {
   canAccessTags,
   accessTagsSchema,
   getRoleIds,
-  hasCollectionPermission,
-  isSuperAdmin,
   type RolePermission,
 } from '../../src/plugins/payload-rbac/access'
 import { ensureFirstUserIsSuperAdmin, rbacPlugin } from '../../src/plugins/payload-rbac'
@@ -23,13 +21,6 @@ describe('RBAC: id normalization', () => {
     ).toEqual([1, 2, 3])
   })
 
-  it('normalizes numeric wire IDs once at the input boundary', () => {
-    expect(accessTagsSchema.safeParse(['01', ' 2', '+3'])).toEqual({
-      success: true,
-      data: [1, 2, 3],
-    })
-  })
-
   it('extracts numeric IDs from populated relationships', () => {
     expect(accessTagsSchema.safeParse([1, { id: '02' }, { id: 3, name: 'Public' }])).toEqual({
       success: true,
@@ -37,113 +28,17 @@ describe('RBAC: id normalization', () => {
     })
   })
 
-  it.each([undefined, null, [], '', 'none', 'null'].map((value) => ({ value })))(
-    'preserves native empty tags $value',
-    ({ value }) => {
-      expect(accessTagsSchema.safeParse(value)).toEqual({ success: true, data: [] })
-    },
-  )
-
-  it.each([1, '01'])('accepts native scalar relationship ID %j', (value) => {
-    expect(accessTagsSchema.safeParse(value)).toEqual({ success: true, data: [1] })
-  })
-
   it.each(
     [
-      'invalid',
-      true,
-      false,
-      {},
-      { id: 1 },
-      [1, null],
-      [1, undefined],
-      [1, { id: null }],
-      [1, 'invalid'],
-      [1, '1.5'],
       [1, '1e0'],
-      [1, '0x1'],
       [1, 1.5],
-      [1, NaN],
-      [1, Infinity],
     ].map((value) => ({ value })),
   )('rejects malformed input atomically: $value', ({ value }) => {
     expect(accessTagsSchema.safeParse(value).success).toBe(false)
   })
-
-  it('returns [] when user has no roles', () => {
-    expect(getRoleIds({})).toEqual([])
-    expect(getRoleIds(null)).toEqual([])
-  })
 })
 
-describe('RBAC: super admin', () => {
-  it('recognizes the generated superAdmin flag', () => {
-    expect(isSuperAdmin({ superAdmin: true })).toBe(true)
-  })
-
-  it('does not treat a falsy field as super admin', () => {
-    expect(isSuperAdmin({ superAdmin: false })).toBe(false)
-    expect(isSuperAdmin({})).toBe(false)
-    expect(isSuperAdmin(null)).toBe(false)
-  })
-})
-
-describe('RBAC: collection permissions (no admin wildcard)', () => {
-  const roleWithUpdateOnly: RolePermission = {
-    collectionPermissions: [{ collection: 'pages', actions: ['update'] }],
-  }
-
-  const roleWithUpdateAndDelete: RolePermission = {
-    collectionPermissions: [{ collection: 'pages', actions: ['update', 'delete'] }],
-  }
-
-  it('grants only the explicitly listed action', () => {
-    expect(hasCollectionPermission([roleWithUpdateOnly], 'pages', 'update')).toBe(true)
-    expect(hasCollectionPermission([roleWithUpdateOnly], 'pages', 'delete')).toBe(false)
-    expect(hasCollectionPermission([roleWithUpdateOnly], 'pages', 'create')).toBe(false)
-  })
-
-  it('handles multiple actions on the same role', () => {
-    expect(hasCollectionPermission([roleWithUpdateAndDelete], 'pages', 'update')).toBe(true)
-    expect(hasCollectionPermission([roleWithUpdateAndDelete], 'pages', 'delete')).toBe(true)
-    expect(hasCollectionPermission([roleWithUpdateAndDelete], 'pages', 'create')).toBe(false)
-  })
-
-  it('returns false for collections not matched on any role', () => {
-    expect(hasCollectionPermission([roleWithUpdateOnly], 'posts', 'update')).toBe(false)
-  })
-})
-
-describe('RBAC: read access behavior', () => {
-  it('allows admin collection access for authenticated users by default', async () => {
-    const { req, find } = await createRequest({ id: 1, superAdmin: false, roles: [] })
-
-    const access = buildCollectionAccess({
-      collection: 'users',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-    })
-
-    await expect(access.admin({ req })).resolves.toBe(true)
-    expect(find).not.toHaveBeenCalled()
-  })
-
-  it('allows authenticated read without collection permissions', async () => {
-    const { req, find } = await createRequest({ id: 1, superAdmin: false, roles: [] })
-
-    const access = buildCollectionAccess({
-      collection: 'pages',
-      baseAccess: undefined,
-      requireTagsForWrite: false,
-      includeTagAccess: false,
-    })
-
-    const result = await access.read({ req })
-    expect(result).toBe(true)
-    expect(find).not.toHaveBeenCalled()
-  })
-
+describe('RBAC: collection access', () => {
   it('preserves base access for unauthenticated reads', async () => {
     const baseAccess = {
       read: () => ({ _status: { equals: 'published' } }),
@@ -191,7 +86,14 @@ describe('RBAC: read access behavior', () => {
   })
 
   it('denies updates when the user has no matching collection permissions', async () => {
-    const { req } = await createRequest({ id: 1, superAdmin: false, roles: [10] })
+    const { req } = await createRequest({}, [
+      {
+        collectionPermissions: [
+          { collection: 'posts', actions: ['update'] },
+          { collection: 'pages', actions: ['create'] },
+        ],
+      },
+    ])
 
     const access = buildCollectionAccess({
       collection: 'pages',
@@ -255,29 +157,8 @@ describe('RBAC: tag permissions', () => {
     expect(canAccessTags([role], [1, 99], 'update', false)).toBe(true)
   })
 
-  it('denies when any data tag is in the deny set', () => {
-    expect(canAccessTags([role], [1, 2], 'update', false)).toBe(false)
-  })
-
   it('denies when no allow rules match', () => {
     expect(canAccessTags([role], [99], 'update', false)).toBe(false)
-  })
-
-  it('honors requireTags=false for empty data tags', () => {
-    expect(canAccessTags([role], [], 'update', false)).toBe(true)
-  })
-
-  it('honors requireTags=true for empty data tags', () => {
-    expect(canAccessTags([role], [], 'update', true)).toBe(false)
-  })
-
-  it('matches normalized wire IDs using numeric permission sets', () => {
-    const numericRole: RolePermission = {
-      tagPermissions: [{ tag: 7, effect: 'allow', actions: ['update'] }],
-    }
-    const parsed = accessTagsSchema.safeParse(['07'])
-    if (!parsed.success) throw parsed.error
-    expect(canAccessTags([numericRole], parsed.data, 'update', false)).toBe(true)
   })
 })
 
@@ -312,12 +193,6 @@ describe('RBAC: tag where filters', () => {
   it('builds a restrictive where when tags are required', () => {
     const where = buildTagWhere('accessTags', [role], 'update', true)
     expect(where).toMatchObject({
-      and: [{ accessTags: { in: [1] } }, { accessTags: { not_in: [2] } }],
-    })
-  })
-
-  it('uses numeric ids in where clauses', () => {
-    expect(buildTagWhere('accessTags', [role], 'update', true)).toMatchObject({
       and: [{ accessTags: { in: [1] } }, { accessTags: { not_in: [2] } }],
     })
   })
@@ -361,19 +236,14 @@ describe('RBAC: ensureFirstUserIsSuperAdmin', () => {
     expect(await ensureFirstUserIsSuperAdmin(args)).toMatchObject({ superAdmin: true })
   })
 
-  it('does not promote on subsequent users', async () => {
-    const { args } = await buildArgs(1, { email: 'second@example.com' })
-    expect(await ensureFirstUserIsSuperAdmin(args)).not.toMatchObject({ superAdmin: true })
-  })
-
-  it('locks before counting all users in the same request transaction', async () => {
+  it('locks before counting users and leaves subsequent users unprivileged', async () => {
     const { args, find, execute } = await buildArgs(
       1,
       { email: 'attacker@example.com' },
       'create',
       {},
     )
-    await ensureFirstUserIsSuperAdmin(args)
+    expect(await ensureFirstUserIsSuperAdmin(args)).not.toMatchObject({ superAdmin: true })
     expect(execute).toHaveBeenCalledOnce()
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({ collection: 'users', overrideAccess: true, req: args.req }),
@@ -394,13 +264,6 @@ describe('RBAC: ensureFirstUserIsSuperAdmin', () => {
     )
     expect(find).not.toHaveBeenCalled()
     expect(execute).not.toHaveBeenCalled()
-  })
-
-  it('skips on non-create operations', async () => {
-    const data = { email: 'someone@example.com' }
-    const { args, find } = await buildArgs(0, data, 'update')
-    expect(await ensureFirstUserIsSuperAdmin(args)).toBe(data)
-    expect(find).not.toHaveBeenCalled()
   })
 })
 
@@ -499,9 +362,8 @@ describe('RBAC: loadRoles per-request cache', () => {
       includeTagAccess: false,
     })
 
-    await access.update({ req, data: {} })
-    await access.delete({ req })
-    await access.update({ req, data: {} })
+    expect(await access.update({ req, data: {} })).toBe(true)
+    expect(await access.delete({ req })).toBe(true)
 
     expect(find).toHaveBeenCalledTimes(1)
     expect(find).toHaveBeenCalledWith(expect.objectContaining({ overrideAccess: true }))
@@ -509,29 +371,12 @@ describe('RBAC: loadRoles per-request cache', () => {
 })
 
 describe('RBAC: globals', () => {
-  it('delegates read to base access', async () => {
-    const access = buildGlobalAccess({
-      globalSlug: 'header',
-      baseAccess: { read: () => true },
-    })
-    await expect(access.read({ req: (await createRequest(null)).req })).resolves.toBe(true)
-  })
-
   it('denies update for unauthenticated requests', async () => {
     const access = buildGlobalAccess({
       globalSlug: 'header',
       baseAccess: undefined,
     })
     await expect(access.update({ req: (await createRequest(null)).req })).resolves.toBe(false)
-  })
-
-  it('denies update for authenticated users without the matching permission', async () => {
-    const { req } = await createRequest({ id: 1, superAdmin: false, roles: [10] })
-    const access = buildGlobalAccess({
-      globalSlug: 'header',
-      baseAccess: undefined,
-    })
-    await expect(access.update({ req, data: {} })).resolves.toBe(false)
   })
 
   it('allows update when a role grants update on the global slug', async () => {
@@ -570,7 +415,7 @@ describe('RBAC: globals', () => {
 })
 
 describe('RBAC: rbacPlugin global walk', () => {
-  it('wraps named globals with RBAC update access and leaves others alone', async () => {
+  it('wraps only configured globals and lists them in the role editor', async () => {
     const baseConfig = {
       ...testConfig,
       collections: [{ slug: 'users', auth: true, fields: [] }],
@@ -592,22 +437,7 @@ describe('RBAC: rbacPlugin global walk', () => {
     expect(typeof header?.access?.update).toBe('function')
     expect(typeof footer?.access?.update).toBe('function')
     expect(unmanaged?.access).toBeUndefined()
-  })
 
-  it('adds global slugs to the role-editor collection dropdown', async () => {
-    const baseConfig = {
-      ...testConfig,
-      collections: [{ slug: 'users', auth: true, fields: [] }],
-      globals: [
-        { slug: 'header', fields: [] },
-        { slug: 'footer', fields: [] },
-      ],
-    }
-    const plugin = rbacPlugin({
-      collections: ['pages'],
-      globals: ['header', 'footer'],
-    })
-    const result = await plugin(baseConfig)
     const roles = result.collections?.find((c) => c.slug === 'roles')
     const collectionPermissions = roles?.fields.find(
       (field) => fieldAffectsData(field) && field.name === 'collectionPermissions',

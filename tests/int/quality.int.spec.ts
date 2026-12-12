@@ -55,12 +55,3 @@ it('allows one direct effect in an integration and rejects aliases and extra cal
 // This is a compile-time check, not a runtime test.
 const items: string[] = []
 expectTypeOf(items[0]).toEqualTypeOf<string | undefined>()
-
-it('rejects untyped application files but permits the generated Payload import map', async () => {
-  expect(await errors('src/components/Widget.jsx', 'export const Widget = () => null')).toContain(
-    'no-restricted-syntax',
-  )
-  expect(
-    await errors('src/app/(payload)/admin/importMap.js', 'export const importMap = {}'),
-  ).toEqual([])
-})

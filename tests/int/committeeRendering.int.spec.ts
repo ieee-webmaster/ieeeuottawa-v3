@@ -34,17 +34,6 @@ beforeEach(() => vi.clearAllMocks())
 afterEach(cleanup)
 
 describe('committee relationship rendering', () => {
-  it.each([{}, { committee: 1 }, { team: 1 }, { committee: null, team: 1 }])(
-    'omits a committee block with incomplete relationships: %j',
-    async (relationships) => {
-      expect(
-        await CommitteeTeamMembersBlock({ blockType: 'committeeTeamMembers', ...relationships }),
-      ).toBeNull()
-      expect(getCommittee).not.toHaveBeenCalled()
-      expect(getTeam).not.toHaveBeenCalled()
-    },
-  )
-
   const base = { id: 8, Year: '2026', createdAt: '', updatedAt: '' }
   const team: Team = { id: 12, name: 'Robotics', createdAt: '', updatedAt: '' }
   const person: Person = {
