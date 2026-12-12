@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+  <rect width="600" height="400" fill="#f6f6f6"/>
+  <rect x="20" y="20" width="560" height="360" rx="18" fill="white" stroke="#d6d6d6"/>
+  <text x="44" y="70" font-family="Arial,sans-serif" font-size="28" fill="#222">Mosaic</text>
+  <path fill="#172641" d="M44 100h302v252H44z"/>
+  <path fill="#24699c" d="M358 100h198v120H358z"/>
+  <path fill="#e6ebf1" d="M358 232h198v120H358z"/>
+  <path stroke="white" stroke-width="9" d="M64 296h128M64 320h214M380 187h96"/>
+  <path stroke="#172641" stroke-width="9" d="M380 318h120"/>
+</svg>

@@ -86,7 +86,12 @@ const PopulatedFormBlock = ({
   return (
     <div className="container lg:max-w-[48rem]">
       {enableIntro && introContent && !hasSubmitted && (
-        <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} />
+        <RichText
+          className="mb-8 lg:mb-12"
+          editPath="introContent"
+          data={introContent}
+          enableGutter={false}
+        />
       )}
       <div className="rounded border border-border p-4 sm:p-6">
         <FormProvider {...formMethods}>

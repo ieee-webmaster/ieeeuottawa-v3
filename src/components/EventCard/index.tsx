@@ -8,10 +8,11 @@ import type { EventListItem } from '@/utilities/publicCms'
 
 type Props = {
   event: EventListItem
+  portrait?: boolean
   locale: Locale
 }
 
-export const EventCard = ({ event, locale }: Props) => {
+export const EventCard = ({ event, locale, portrait }: Props) => {
   const heroMedia = isPopulated(event.heroImage) ? event.heroImage : null
   const eventDate = new Date(event.date)
   const validDate = !Number.isNaN(eventDate.valueOf())
@@ -20,7 +21,13 @@ export const EventCard = ({ event, locale }: Props) => {
     <article className="min-w-0">
       <Link href={`/events/${encodeURIComponent(event.slug)}`} className="listing-card">
         {heroMedia && (
-          <div className="relative aspect-square overflow-hidden bg-muted">
+          <div
+            className={
+              portrait
+                ? 'relative aspect-[4/5] overflow-hidden'
+                : 'relative aspect-square overflow-hidden bg-muted'
+            }
+          >
             <Media
               fill
               htmlElement={null}

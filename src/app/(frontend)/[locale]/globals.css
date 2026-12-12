@@ -224,3 +224,151 @@ html[data-theme='dark'],
 html[data-theme='light'] {
   opacity: initial;
 }
+
+/* Page palettes stay inside the article. Nested dark surfaces supply their own text colours. */
+[data-palette='iris'] {
+  --ieee-navy: 265 58% 19%;
+  --brand-blue: 266 57% 42%;
+  --brand-garnet: 321 61% 34%;
+  --page-tint: 267 55% 96%;
+}
+[data-palette='tide'] {
+  --ieee-navy: 193 69% 13%;
+  --brand-blue: 177 84% 23%;
+  --brand-garnet: 201 78% 27%;
+  --page-tint: 174 48% 94%;
+}
+[data-palette='ember'] {
+  --ieee-navy: 343 51% 16%;
+  --brand-blue: 14 72% 35%;
+  --brand-garnet: 343 65% 32%;
+  --page-tint: 25 64% 95%;
+}
+[data-palette='grape'] {
+  --ieee-navy: 286 64% 23%;
+  --brand-blue: 288 60% 32%;
+  --brand-garnet: 309 49% 32%;
+  --page-tint: 291 58% 94%;
+}
+[data-palette='blueprint'] {
+  --ieee-navy: 207 72% 18%;
+  --brand-blue: 215 65% 41%;
+  --brand-garnet: 214 68% 35%;
+  --page-tint: 45 28% 93%;
+}
+[data-palette='circuit'] {
+  --ieee-navy: 220 10% 10%;
+  --brand-blue: 353 73% 42%;
+  --brand-garnet: 352 79% 34%;
+  --page-tint: 350 27% 95%;
+}
+[data-palette='spectrum'] {
+  --ieee-navy: 268 53% 17%;
+  --brand-blue: 203 80% 34%;
+  --brand-garnet: 268 51% 28%;
+  --page-tint: 203 57% 94%;
+}
+:root:not([data-theme='dark']) [data-palette]:not([data-palette='ieee']) {
+  --primary: var(--brand-blue);
+  --muted: var(--page-tint);
+  --interactive: var(--brand-blue);
+}
+[data-palette]:not([data-palette='ieee']) [data-block-theme='dark'] {
+  --card: var(--ieee-navy);
+  --muted-foreground: 0 0% 87%;
+}
+[data-palette]:not([data-palette='ieee']) [data-block-theme='accent'] {
+  --card: var(--brand-blue);
+}
+
+[data-width='reading'] > [data-block-theme] > .container {
+  max-width: 54rem;
+}
+[data-width='wide'] > [data-block-theme] > .container {
+  max-width: 112rem;
+}
+[data-spacing='compact'] > [data-block-theme] {
+  padding-block: clamp(1.25rem, 2vw, 2rem);
+}
+[data-spacing='generous'] > [data-block-theme] {
+  padding-block: clamp(4rem, 8vw, 9rem);
+}
+[data-texture='dots'] > [data-block-theme] {
+  background-image: radial-gradient(hsl(var(--foreground) / 0.11) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+[data-texture='grid'] > [data-block-theme] {
+  background-image:
+    linear-gradient(hsl(var(--foreground) / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--foreground) / 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+[data-headlines='editorial'] :is(h1, .section-title, blockquote) {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+[data-headlines='editorial'] h1 {
+  font-size: clamp(2.5rem, 4.6vw, 5rem);
+  line-height: 1;
+}
+[data-headlines='poster'] :is(h1, .section-title) {
+  font-family: 'Arial Black', system-ui, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+}
+[data-headlines='mono'] :is(h1, .section-title) {
+  font-family: ui-monospace, 'Liberation Mono', monospace;
+  letter-spacing: -0.045em;
+}
+[data-headlines] :is(h1, h2, h3, h4) {
+  overflow-wrap: anywhere;
+}
+.printed-schedule {
+  border-block: 1px solid hsl(var(--foreground) / 0.22);
+}
+.printed-schedule li {
+  padding-block: 1.25rem;
+}
+.printed-schedule li + li {
+  border-top: 1px solid hsl(var(--foreground) / 0.18);
+}
+.printed-schedule li > span {
+  display: none;
+}
+
+/* Keep a single Lexical tree so inline paths and reading order survive a layout switch. */
+.page-introduction .page-copy h1 {
+  font-size: clamp(2.75rem, 5.5vw, 5.75rem);
+  line-height: 1.03;
+}
+[data-block-theme='dark'] .page-introduction .page-copy :is(h1, p) {
+  color: white;
+}
+@media (min-width: 64rem) {
+  .page-introduction:has(.payload-richtext > h1:first-child + *) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    column-gap: clamp(2rem, 6vw, 7rem);
+  }
+  .page-introduction:has(.payload-richtext > h1:first-child + *)
+    :is(.page-copy, .payload-richtext) {
+    display: contents;
+  }
+  .page-introduction:has(.payload-richtext > h1:first-child + *)
+    .payload-richtext
+    > h1:first-child {
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .page-introduction:has(.payload-richtext > h1:first-child + *)
+    :is(.payload-richtext > :not(:first-child), .page-copy + div) {
+    grid-column: 2;
+    align-self: start;
+  }
+  .page-introduction .payload-richtext > h1:first-child + p {
+    margin-top: 0;
+  }
+}

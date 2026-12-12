@@ -7,6 +7,7 @@ import type { MediaSizesPreset } from './sizes'
 export interface Props {
   alt?: string
   className?: string
+  editPath?: string
   fill?: boolean
   htmlElement?: ElementType | null
   pictureClassName?: string

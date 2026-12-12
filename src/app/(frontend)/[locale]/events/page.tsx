@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Config } from '@/payload-types'
 import { SectionShell } from '@/blocks/_shared'
-import { EventCard } from './_components/EventCard'
+import { EventCard } from '@/components/EventCard'
 import { generateStaticMeta } from '@/utilities/generateMeta'
 import { getCachedEventList, type EventListItem } from '@/utilities/publicCms'
 

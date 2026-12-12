@@ -175,6 +175,14 @@ export interface UserAuthOperations {
 export interface Page {
   id: number;
   title: string;
+  /**
+   * Applies to the hero and sections in both languages. Site navigation stays in IEEE colours.
+   */
+  palette?: ('ieee' | 'iris' | 'grape' | 'blueprint' | 'circuit' | 'spectrum' | 'tide' | 'ember') | null;
+  /**
+   * Heading style for this page in both languages.
+   */
+  headlineStyle?: ('standard' | 'editorial' | 'poster' | 'mono') | null;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact' | 'affinityGroup';
     richText?: {
@@ -220,6 +228,11 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Use a heading followed by a short paragraph. Columns stack on phones.
+     */
+    introLayout?: ('classic' | 'split' | 'band') | null;
+    composition?: ('classic' | 'poster' | 'cover') | null;
     logo?: (number | null) | Media;
     media?: (number | null) | Media;
     /**
@@ -275,6 +288,12 @@ export interface Page {
     | LogoGridBlock
     | CTABandBlock
     | GalleryBlock
+    | EventsFeedBlock
+    | StatisticsBlock
+    | TimelineBlock
+    | ScheduleBlock
+    | TestimonialsBlock
+    | MosaicBlock
   )[];
   meta?: {
     title?: string | null;
@@ -885,6 +904,9 @@ export interface AccordionBlock {
     };
     id?: string | null;
   }[];
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'accordion';
@@ -1156,9 +1178,16 @@ export interface SplitSectionBlock {
       }[]
     | null;
   media?: (number | null) | Media;
+  /**
+   * The text panel overlaps the edge of the media on large screens.
+   */
+  layout?: ('split' | 'overlap') | null;
   mediaPosition: 'left' | 'right';
   mediaAspect: 'portrait' | 'square' | 'landscape' | 'wide';
   theme: 'default' | 'muted' | 'accent' | 'dark';
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'splitSection';
@@ -1171,7 +1200,11 @@ export interface CardGridBlock {
   eyebrow?: string | null;
   title: string;
   description?: string | null;
-  columns: '2' | '3' | '4';
+  /**
+   * The first card takes the larger column. Remaining cards stack beside it.
+   */
+  layout?: ('grid' | 'lead') | null;
+  columns?: ('2' | '3' | '4') | null;
   theme: 'default' | 'muted' | 'accent' | 'dark';
   cards: {
     kicker?: string | null;
@@ -1200,6 +1233,10 @@ export interface CardGridBlock {
     };
     id?: string | null;
   }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'cardGrid';
@@ -1280,6 +1317,10 @@ export interface QuickLinksBlock {
     };
     id?: string | null;
   }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'quickLinks';
@@ -1320,6 +1361,9 @@ export interface LogoGridBlock {
     };
     id?: string | null;
   }[];
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'logoGrid';
@@ -1362,6 +1406,9 @@ export interface CTABandBlock {
     | null;
   alignment: 'left' | 'center';
   theme: 'default' | 'muted' | 'accent' | 'dark';
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'ctaBand';
@@ -1374,7 +1421,7 @@ export interface GalleryBlock {
   eyebrow?: string | null;
   title: string;
   description?: string | null;
-  layout: 'grid' | 'featureMix';
+  layout: 'grid' | 'featureMix' | 'cinematic';
   theme: 'default' | 'muted' | 'accent' | 'dark';
   items: {
     media: number | Media;
@@ -1401,9 +1448,193 @@ export interface GalleryBlock {
     };
     id?: string | null;
   }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'gallery';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "EventsFeedBlock".
+ */
+export interface EventsFeedBlock {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+  /**
+   * Include events hosted or co-hosted by this team. Leave blank for all teams.
+   */
+  team?: (number | null) | Team;
+  period: 'upcoming' | 'automatic' | 'past';
+  limit: number;
+  variant: 'list' | 'feature' | 'posters';
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'eventsFeed';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatisticsBlock".
+ */
+export interface StatisticsBlock {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+  layout: 'grid' | 'rows';
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  items: {
+    /**
+     * Include any units or symbols, such as 250+ or 95%.
+     */
+    value: string;
+    label: string;
+    description?: string | null;
+    id?: string | null;
+  }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'statistics';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TimelineBlock".
+ */
+export interface TimelineBlock {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+  layout: 'vertical' | 'steps' | 'schedule';
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  items: {
+    /**
+     * A date, time range, or stage label.
+     */
+    date: string;
+    title: string;
+    description?: string | null;
+    id?: string | null;
+  }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'timeline';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ScheduleBlock".
+ */
+export interface ScheduleBlock {
+  title: string;
+  description?: string | null;
+  /**
+   * Shown for sessions without their own room.
+   */
+  location?: string | null;
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  /**
+   * Sessions appear in the order entered. Use the same day label to group sessions.
+   */
+  sessions: {
+    day: string;
+    time: string;
+    title: string;
+    room?: string | null;
+    speaker?: string | null;
+    id?: string | null;
+  }[];
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'schedule';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock".
+ */
+export interface TestimonialsBlock {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+  layout: 'grid' | 'spotlight';
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  items: {
+    quote: string;
+    author: string;
+    role?: string | null;
+    id?: string | null;
+  }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonials';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MosaicBlock".
+ */
+export interface MosaicBlock {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+  layout: 'feature' | 'pairs' | 'equal';
+  theme: 'default' | 'muted' | 'accent' | 'dark';
+  items: {
+    kicker?: string | null;
+    title: string;
+    description?: string | null;
+    surface: 'ink' | 'accent' | 'paper';
+    /**
+     * Optional full-panel image. Text appears over a dark gradient.
+     */
+    media?: (number | null) | Media;
+    enableLink?: boolean | null;
+    link?: {
+      type?: ('reference' | 'custom') | null;
+      newTab?: boolean | null;
+      reference?:
+        | ({
+            relationTo: 'pages';
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: 'posts';
+            value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'events';
+            value: number | Event;
+          } | null);
+      url?: string | null;
+      label: string;
+    };
+    id?: string | null;
+  }[];
+  headingLayout?: ('left' | 'center' | 'split') | null;
+  sectionWidth?: ('reading' | 'standard' | 'wide') | null;
+  spacing?: ('compact' | 'standard' | 'generous') | null;
+  texture?: ('none' | 'dots' | 'grid') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'mosaic';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1812,6 +2043,8 @@ export interface PayloadMigration {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
+  palette?: T;
+  headlineStyle?: T;
   hero?:
     | T
     | {
@@ -1832,6 +2065,8 @@ export interface PagesSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+        introLayout?: T;
+        composition?: T;
         logo?: T;
         media?: T;
         showCircuits?: T;
@@ -1871,6 +2106,12 @@ export interface PagesSelect<T extends boolean = true> {
         logoGrid?: T | LogoGridBlockSelect<T>;
         ctaBand?: T | CTABandBlockSelect<T>;
         gallery?: T | GalleryBlockSelect<T>;
+        eventsFeed?: T | EventsFeedBlockSelect<T>;
+        statistics?: T | StatisticsBlockSelect<T>;
+        timeline?: T | TimelineBlockSelect<T>;
+        schedule?: T | ScheduleBlockSelect<T>;
+        testimonials?: T | TestimonialsBlockSelect<T>;
+        mosaic?: T | MosaicBlockSelect<T>;
       };
   meta?:
     | T
@@ -1976,6 +2217,9 @@ export interface AccordionBlockSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }
@@ -2024,9 +2268,13 @@ export interface SplitSectionBlockSelect<T extends boolean = true> {
         id?: T;
       };
   media?: T;
+  layout?: T;
   mediaPosition?: T;
   mediaAspect?: T;
   theme?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }
@@ -2038,6 +2286,7 @@ export interface CardGridBlockSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;
   description?: T;
+  layout?: T;
   columns?: T;
   theme?: T;
   cards?:
@@ -2059,6 +2308,10 @@ export interface CardGridBlockSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }
@@ -2098,6 +2351,10 @@ export interface QuickLinksBlockSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }
@@ -2129,6 +2386,9 @@ export interface LogoGridBlockSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }
@@ -2157,6 +2417,9 @@ export interface CTABandBlockSelect<T extends boolean = true> {
       };
   alignment?: T;
   theme?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }
@@ -2187,6 +2450,166 @@ export interface GalleryBlockSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "EventsFeedBlock_select".
+ */
+export interface EventsFeedBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  team?: T;
+  period?: T;
+  limit?: T;
+  variant?: T;
+  theme?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatisticsBlock_select".
+ */
+export interface StatisticsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  layout?: T;
+  theme?: T;
+  items?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        description?: T;
+        id?: T;
+      };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TimelineBlock_select".
+ */
+export interface TimelineBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  layout?: T;
+  theme?: T;
+  items?:
+    | T
+    | {
+        date?: T;
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ScheduleBlock_select".
+ */
+export interface ScheduleBlockSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  location?: T;
+  theme?: T;
+  sessions?:
+    | T
+    | {
+        day?: T;
+        time?: T;
+        title?: T;
+        room?: T;
+        speaker?: T;
+        id?: T;
+      };
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock_select".
+ */
+export interface TestimonialsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  layout?: T;
+  theme?: T;
+  items?:
+    | T
+    | {
+        quote?: T;
+        author?: T;
+        role?: T;
+        id?: T;
+      };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MosaicBlock_select".
+ */
+export interface MosaicBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  layout?: T;
+  theme?: T;
+  items?:
+    | T
+    | {
+        kicker?: T;
+        title?: T;
+        description?: T;
+        surface?: T;
+        media?: T;
+        enableLink?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  headingLayout?: T;
+  sectionWidth?: T;
+  spacing?: T;
+  texture?: T;
   id?: T;
   blockName?: T;
 }

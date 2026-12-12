@@ -35,6 +35,7 @@ export const MediaBlock: React.FC<Props> = (props) => {
       {(resource || staticImage) && (
         <Media
           imgClassName={cn('block h-auto max-w-full', imgClassName)}
+          editPath="media"
           resource={resource}
           src={staticImage}
         />

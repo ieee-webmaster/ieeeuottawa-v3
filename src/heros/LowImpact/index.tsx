@@ -10,6 +10,7 @@ import { SectionShell } from '@/blocks/_shared'
 type LowImpactHeroType =
   | {
       children?: React.ReactNode
+      introLayout?: never
       links?: never
       richText?: never
     }
@@ -18,17 +19,32 @@ type LowImpactHeroType =
       richText?: Page['hero']['richText']
     })
 
-export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, links, richText }) => {
+export const LowImpactHero: React.FC<LowImpactHeroType> = ({
+  children,
+  links,
+  richText,
+  introLayout,
+}) => {
+  const split = introLayout === 'split' || introLayout === 'band'
   return (
-    <SectionShell theme="default">
+    <SectionShell
+      theme={introLayout === 'band' ? 'dark' : 'default'}
+      innerClassName={split ? 'page-introduction' : undefined}
+    >
       <div className="page-copy space-y-4 [&_h1]:mb-4">
         {children ??
-          (richText && <RichText className="mx-0" data={richText} enableGutter={false} />)}
+          (richText && (
+            <RichText className="mx-0" editPath="richText" data={richText} enableGutter={false} />
+          ))}
       </div>
       {Array.isArray(links) && links.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-3">
-          {keyedRows(links).map(({ row: { link }, key }) => (
-            <CMSLink key={key} {...link} />
+          {keyedRows(links).map(({ row: { link, id }, key }, index) => (
+            <CMSLink
+              key={key}
+              editLabel={{ path: `links.${index}.link.label`, rowID: id }}
+              {...link}
+            />
           ))}
         </div>
       )}

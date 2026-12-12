@@ -84,3 +84,57 @@ export const Eyebrow: React.FC<EyebrowProps> = ({
     </span>
   )
 }
+
+type SectionHeadingProps = {
+  theme: BlockTheme
+  title?: string | null
+  description?: string | null
+  eyebrow?: string | null
+  headingLayout?: 'left' | 'center' | 'split' | null
+}
+
+export function SectionHeading({
+  theme,
+  title,
+  description,
+  eyebrow,
+  headingLayout,
+}: SectionHeadingProps) {
+  if (!title && !description && !eyebrow) return null
+  const split = headingLayout === 'split' && !!description && !!(eyebrow || title)
+  return (
+    <header
+      className={cn(
+        'mb-8',
+        split ? 'grid items-end gap-4 lg:grid-cols-2 lg:gap-12' : 'max-w-3xl space-y-3',
+        headingLayout === 'center' && 'mx-auto text-center',
+      )}
+    >
+      {(eyebrow || title) && (
+        <div className="space-y-3">
+          {eyebrow && (
+            <Eyebrow theme={theme} withRule={headingLayout !== 'center'}>
+              <span data-edit-field="eyebrow">{eyebrow}</span>
+            </Eyebrow>
+          )}
+          {title && (
+            <h2 className="section-title" data-edit-field="title">
+              {title}
+            </h2>
+          )}
+        </div>
+      )}
+      {description && (
+        <p
+          className={cn(
+            'section-copy whitespace-pre-line',
+            headingLayout === 'center' && 'mx-auto',
+          )}
+          data-edit-field="description"
+        >
+          {description}
+        </p>
+      )}
+    </header>
+  )
+}

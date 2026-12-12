@@ -21,9 +21,19 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-16">
         <header className="lg:col-span-5">
           <div className="space-y-3 lg:sticky lg:top-24">
-            {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
-            <h2 className="section-title">{title}</h2>
-            {description ? <p className="max-w-md section-copy">{description}</p> : null}
+            {eyebrow ? (
+              <Eyebrow theme={t}>
+                <span data-edit-field="eyebrow">{eyebrow}</span>
+              </Eyebrow>
+            ) : null}
+            <h2 data-edit-field="title" className="section-title">
+              {title}
+            </h2>
+            {description ? (
+              <p data-edit-field="description" className="max-w-md section-copy">
+                {description}
+              </p>
+            ) : null}
           </div>
         </header>
 
@@ -31,8 +41,12 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
           <div className="lg:col-span-7">
             <div className={cn('h-px w-full', themeRule[t])} />
             <ul role="list">
-              {keyedRows(items).map(({ row: item, key }) => (
-                <li key={key} className={cn('border-b', themeBorderClass(t))}>
+              {keyedRows(items).map(({ row: item, key }, index) => (
+                <li
+                  key={key}
+                  data-edit-row={item.id}
+                  className={cn('border-b', themeBorderClass(t))}
+                >
                   <details className="group">
                     <summary
                       className={cn(
@@ -40,7 +54,10 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
                         t === 'dark' ? 'hover:bg-white/[0.03]' : 'hover:bg-foreground/[0.02]',
                       )}
                     >
-                      <span className="font-display text-balance text-lg font-medium leading-snug tracking-tight md:text-xl">
+                      <span
+                        data-edit-field={`items.${index}.question`}
+                        className="font-display text-balance text-lg font-medium leading-snug tracking-tight md:text-xl"
+                      >
                         {item.question}
                       </span>
                       <span
@@ -56,6 +73,7 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 pb-8">
                       <RichText
                         className="section-copy mx-0 max-w-prose"
+                        editPath={`items.${index}.answer`}
                         data={item.answer}
                         enableGutter={false}
                       />

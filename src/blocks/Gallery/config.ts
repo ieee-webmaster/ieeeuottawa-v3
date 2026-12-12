@@ -38,6 +38,10 @@ export const Gallery: Block = {
               label: 'Feature Mix',
               value: 'featureMix',
             },
+            {
+              label: 'Cinematic overlay',
+              value: 'cinematic',
+            },
           ],
           required: true,
         },

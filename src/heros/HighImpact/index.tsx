@@ -61,6 +61,7 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
             pictureClassName={styles.picture}
             videoClassName={styles.imageElement}
             priority
+            editPath="media"
             resource={image}
             sizes={
               imageLayout === 'background'
@@ -77,12 +78,20 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
         </>
       )}
       <div className={cn('container', styles.content)}>
-        {richText && <RichText className={styles.copy} data={richText} enableGutter={false} />}
+        {richText && (
+          <RichText
+            className={styles.copy}
+            editPath="richText"
+            data={richText}
+            enableGutter={false}
+          />
+        )}
         {links && links.length > 0 && (
           <ul className={styles.actions}>
-            {keyedRows(links).map(({ row: { link }, key }, index) => (
+            {keyedRows(links).map(({ row: { link, id }, key }, index) => (
               <li key={key}>
                 <CMSLink
+                  editLabel={{ path: `links.${index}.link.label`, rowID: id }}
                   {...link}
                   size="lg"
                   className={cn(

@@ -1,3 +1,4 @@
+import { textPaths } from '@/components/VisualEditor/richText'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import {
   DefaultNodeTypes,
@@ -59,16 +60,18 @@ const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) 
 })
 
 type Props = {
+  editPath?: string
   data: DefaultTypedEditorState
   enableGutter?: boolean
   enableProse?: boolean
 } & React.HTMLAttributes<HTMLDivElement>
 
 export default function RichText(props: Props) {
-  const { className, enableProse = true, enableGutter = true, ...rest } = props
+  const { editPath, className, enableProse = true, enableGutter = true, ...rest } = props
+  const converters = editPath ? editableConverters(rest.data?.root) : jsxConverters
   return (
-    <ConvertRichText
-      converters={jsxConverters}
+    <div
+      data-edit-rich={editPath}
       className={cn(
         'payload-richtext',
         {
@@ -78,7 +81,24 @@ export default function RichText(props: Props) {
         },
         className,
       )}
-      {...rest}
-    />
+    >
+      <ConvertRichText disableContainer converters={converters} {...rest} />
+    </div>
   )
+}
+
+function editableConverters(root: unknown) {
+  const paths = textPaths(root)
+  const converters: JSXConvertersFunction<NodeTypes> = (args) => {
+    const defaults = jsxConverters(args)
+    return {
+      ...defaults,
+      text: (props) => {
+        const convert = args.defaultConverters.text
+        const text = typeof convert === 'function' ? convert(props) : convert
+        return <span data-edit-run={paths.get(props.node)}>{text}</span>
+      },
+    }
+  }
+  return converters
 }

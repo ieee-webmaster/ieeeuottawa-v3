@@ -12,6 +12,8 @@ This is the official website of the IEEE uOttawa Student Branch. It serves as a 
 - In production, Payload uses Neon (a Postgres-based cloud database) to store all of the content for the website, and Vercel Blob Storage to store all of the media assets. Both of these services are integrated into Vercel and were automatically set up when the project was deployed. **Please ensure a proper backup exists before making any destructive changes to the production database or blob storage, as data loss can occur.**
 - For local development, every developer can run their own instance of the database and the [Vercel Blob Emulator](https://github.com/payloadcms/vercel-blob-emulator) using Docker. This creates a distinct environment where changes won't affect what is currently deployed. Setup instructions are explained in [Getting Started](#getting-started).
 
+For visual editing, section recipes and local demo setup, see [Building a page in Payload](./docs/PAGE_BUILDER.md).
+
 ## Useful links 🔗
 
 Github:
