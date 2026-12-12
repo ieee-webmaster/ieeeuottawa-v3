@@ -1,3 +1,15 @@
+import { Mosaic } from '@/blocks/Mosaic/config'
+import { Statistics } from '@/blocks/Statistics/config'
+import { Timeline } from '@/blocks/Timeline/config'
+import { Testimonials } from '@/blocks/Testimonials/config'
+import { EventsFeed } from '@/blocks/EventsFeed/config'
+import {
+  headlineStyle,
+  palette,
+  sectionSpec,
+  withPresentation,
+  withHeading,
+} from '@/blocks/presentation'
 import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '@/access/authenticated'
@@ -29,6 +41,28 @@ import {
   OverviewField,
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
+
+const pageBlocks = [
+  CallToAction,
+  Content,
+  MediaBlock,
+  Archive,
+  withPresentation(Accordion),
+  FormBlock,
+  Banner,
+  withPresentation(SplitSection),
+  withHeading(CardGrid),
+  CommitteeTeamMembers,
+  withHeading(QuickLinks),
+  withPresentation(LogoGrid),
+  withPresentation(CTABand),
+  withHeading(Gallery),
+  withPresentation(EventsFeed),
+  withHeading(Statistics),
+  withHeading(Timeline),
+  withHeading(Testimonials),
+  withHeading(Mosaic),
+]
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
@@ -71,10 +105,31 @@ export const Pages: CollectionConfig<'pages'> = {
       localized: true,
     },
     {
+      name: 'visualEditor',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: {
+            path: '@/components/VisualEditor#VisualEditor',
+            clientProps: {
+              sections: pageBlocks.map(sectionSpec),
+              heroSpec: sectionSpec({
+                slug: 'hero',
+                fields: hero.fields,
+                labels: { singular: 'Hero', plural: 'Heroes' },
+              }),
+              pageChoices: sectionSpec({ slug: 'page', fields: [palette, headlineStyle] }).choices,
+            },
+          },
+        },
+      },
+    },
+    {
       type: 'tabs',
+      admin: { className: 'page-editor-tabs' },
       tabs: [
         {
-          fields: [hero],
+          fields: [{ type: 'row', fields: [palette, headlineStyle] }, hero],
           label: 'Hero',
         },
         {
@@ -82,22 +137,7 @@ export const Pages: CollectionConfig<'pages'> = {
             {
               name: 'layout',
               type: 'blocks',
-              blocks: [
-                CallToAction,
-                Content,
-                MediaBlock,
-                Archive,
-                Accordion,
-                FormBlock,
-                Banner,
-                SplitSection,
-                CardGrid,
-                CommitteeTeamMembers,
-                QuickLinks,
-                LogoGrid,
-                CTABand,
-                Gallery,
-              ],
+              blocks: pageBlocks,
               required: true,
               localized: true,
               admin: {

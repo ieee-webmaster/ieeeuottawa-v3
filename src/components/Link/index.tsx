@@ -9,6 +9,7 @@ type CMSLinkType = {
   appearance?: 'inline' | ButtonProps['variant']
   children?: React.ReactNode
   className?: string
+  editLabel?: { path: string; rowID?: string | null }
   label?: string | null
   newTab?: boolean | null
   onClick?: () => void
@@ -25,6 +26,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
     children,
     className,
     label,
+    editLabel,
     newTab,
     onClick,
     reference,
@@ -39,13 +41,21 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
 
   if (!href) return null
 
+  const caption =
+    editLabel && label ? (
+      <span data-edit-field={editLabel.path} data-edit-row={editLabel.rowID}>
+        {label}
+      </span>
+    ) : (
+      label
+    )
   const size = appearance === 'link' ? 'clear' : sizeFromProps
   const newTabProps = newTab ? { rel: 'noopener noreferrer', target: '_blank' } : {}
 
   if (appearance === 'inline') {
     return (
       <Link className={cn(className)} href={href} onClick={onClick} {...newTabProps}>
-        {label}
+        {caption}
         {children}
       </Link>
     )
@@ -54,7 +64,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   return (
     <Button asChild className={className} size={size} variant={appearance}>
       <Link className={cn(className)} href={href} onClick={onClick} {...newTabProps}>
-        {label}
+        {caption}
         {children}
       </Link>
     </Button>

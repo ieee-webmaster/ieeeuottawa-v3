@@ -43,7 +43,12 @@ export const ArchiveBlock: React.FC<ArchiveBlockProps> = async (props) => {
     <div className="my-12 md:my-16" id={id ? `block-${id}` : undefined}>
       {introContent && (
         <div className="container mb-8">
-          <RichText className="ms-0 max-w-[48rem]" data={introContent} enableGutter={false} />
+          <RichText
+            className="ms-0 max-w-[48rem]"
+            editPath="introContent"
+            data={introContent}
+            enableGutter={false}
+          />
         </div>
       )}
       <CollectionArchive posts={posts} />

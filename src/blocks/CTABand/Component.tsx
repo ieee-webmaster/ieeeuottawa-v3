@@ -27,12 +27,23 @@ export const CTABandBlock: React.FC<CTABandBlockProps> = ({
         )}
       >
         <div className={cn('space-y-3', centered ? 'max-w-2xl' : 'md:col-span-7 lg:col-span-8')}>
-          {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
+          {eyebrow ? (
+            <Eyebrow theme={t}>
+              <span data-edit-field="eyebrow">{eyebrow}</span>
+            </Eyebrow>
+          ) : null}
 
-          <h2 className="section-title">{title}</h2>
+          <h2 data-edit-field="title" className="section-title">
+            {title}
+          </h2>
 
           {description ? (
-            <p className={cn('section-copy max-w-xl', centered && 'mx-auto')}>{description}</p>
+            <p
+              data-edit-field="description"
+              className={cn('section-copy max-w-xl', centered && 'mx-auto')}
+            >
+              {description}
+            </p>
           ) : null}
         </div>
 
@@ -43,8 +54,13 @@ export const CTABandBlock: React.FC<CTABandBlockProps> = ({
               centered ? 'justify-center' : 'md:col-span-5 md:justify-end lg:col-span-4',
             )}
           >
-            {keyedRows(links).map(({ row: { link }, key }) => (
-              <CMSLink key={key} size="lg" {...link} />
+            {keyedRows(links).map(({ row: { link, id }, key }, index) => (
+              <CMSLink
+                key={key}
+                size="lg"
+                editLabel={{ path: `links.${index}.link.label`, rowID: id }}
+                {...link}
+              />
             ))}
           </div>
         ) : null}

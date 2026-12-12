@@ -4,7 +4,7 @@
 
 /* Follow the current page's hero directly, including during client navigation. */
 .header[data-scrolled='false'][data-menu-open='false']:has(
-    ~ article > :global(.hero-header-overlay)
+    ~ article > [data-section-type='hero'] > :global(.hero-header-overlay)
   ) {
   --background: var(--ieee-navy);
   --foreground: 0 0% 100%;
@@ -19,7 +19,7 @@
 }
 
 .header[data-scrolled='false'][data-menu-open='false']:has(
-    ~ article > :global(.hero-header-overlay)
+    ~ article > [data-section-type='hero'] > :global(.hero-header-overlay)
   )
   :is(.logo, .socialIcons a)
   > img:first-of-type {
@@ -27,7 +27,7 @@
 }
 
 .header[data-scrolled='false'][data-menu-open='false']:has(
-    ~ article > :global(.hero-header-overlay)
+    ~ article > [data-section-type='hero'] > :global(.hero-header-overlay)
   )
   :is(.logo, .socialIcons a)
   > img:last-of-type {

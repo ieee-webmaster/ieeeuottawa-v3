@@ -21,6 +21,7 @@ export const BannerBlock: React.FC<Props> = ({ className, content, style }) => {
       >
         <RichText
           className="min-w-0 break-words"
+          editPath="content"
           data={content}
           enableGutter={false}
           enableProse={false}

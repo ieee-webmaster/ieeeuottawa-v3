@@ -52,8 +52,13 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
         )}
       >
         <header className={cn('space-y-3', featured ? 'md:shrink-0 md:max-w-xs' : 'mb-10')}>
-          {eyebrow && <Eyebrow theme={t}>{eyebrow}</Eyebrow>}
+          {eyebrow && (
+            <Eyebrow theme={t}>
+              <span data-edit-field="eyebrow">{eyebrow}</span>
+            </Eyebrow>
+          )}
           <h2
+            data-edit-field="title"
             className={
               singleLogo
                 ? 'text-balance font-mono text-xs font-medium md:text-sm'
@@ -65,7 +70,10 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
             {title}
           </h2>
           {description && (
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            <p
+              data-edit-field="description"
+              className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground"
+            >
               {description}
             </p>
           )}
@@ -79,13 +87,14 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
                 : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4',
           )}
         >
-          {keyedRows(items).map(({ row: item, key }) => {
+          {keyedRows(items).map(({ row: item, key }, index) => {
             const hasLogo = isPopulated(item.logo)
             const linkLabel = getLinkLabel(item)
             const content = (
               <>
                 {hasLogo ? (
                   <Media
+                    editPath={`items.${index}.logo`}
                     resource={item.logo}
                     alt={item.name}
                     sizesPreset={singleLogo ? 'half' : 'quarter'}
@@ -94,13 +103,23 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
                     imgClassName="h-12 w-full object-contain"
                   />
                 ) : (
-                  <span className="font-display text-xl">{item.name}</span>
+                  <span data-edit-field={`items.${index}.name`} className="font-display text-xl">
+                    {item.name}
+                  </span>
                 )}
                 {hasLogo && (!featured || item.description || linkLabel) && (
-                  <span className="mt-3 block font-display text-xl">{item.name}</span>
+                  <span
+                    data-edit-field={`items.${index}.name`}
+                    className="mt-3 block font-display text-xl"
+                  >
+                    {item.name}
+                  </span>
                 )}
                 {item.description && (
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  <p
+                    data-edit-field={`items.${index}.description`}
+                    className="mt-3 text-sm leading-relaxed text-muted-foreground"
+                  >
                     {item.description}
                   </p>
                 )}
@@ -113,7 +132,11 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
               </>
             )
             return (
-              <li key={key} className={cn(featured && !singleLogo && 'w-64 max-w-full')}>
+              <li
+                key={key}
+                data-edit-row={item.id}
+                className={cn(featured && !singleLogo && 'w-64 max-w-full')}
+              >
                 {item.enableLink ? (
                   <CMSLink
                     {...item.link}

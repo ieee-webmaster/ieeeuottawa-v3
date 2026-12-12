@@ -37,13 +37,22 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { hero, layout } = page
 
   return (
-    <article>
+    <article
+      data-palette={page.palette}
+      data-headlines={page.headlineStyle}
+      data-page-id={page.id}
+      data-page-locale={locale}
+    >
       {/* Allows redirects for valid pages too */}
       <PayloadRedirects disableNotFound url={url} />
 
       {draft && <LivePreviewListener />}
 
-      {hero && <RenderHero {...hero} isHomePage={slug === 'home'} />}
+      {hero && hero.type !== 'none' && (
+        <div data-section-id="hero" data-section-type="hero">
+          <RenderHero {...hero} isHomePage={slug === 'home'} />
+        </div>
+      )}
       {layout && <RenderBlocks blocks={layout} />}
     </article>
   )

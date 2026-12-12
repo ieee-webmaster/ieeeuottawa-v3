@@ -1,0 +1,102 @@
+.visual-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 20px;
+  color: var(--theme-elevation-600);
+  font-size: 13px;
+  span {
+    flex: 1 1 210px;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    background: var(--theme-text);
+    color: var(--theme-bg);
+    border: 0;
+    border-radius: var(--style-radius-m);
+    cursor: pointer;
+    font-weight: 500;
+    &:hover {
+      opacity: 0.85;
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    &[aria-pressed='true'] {
+      background: #165bb6;
+      color: white;
+    }
+  }
+}
+.page-editor-tabs [id^='layout-row-'] {
+  scroll-margin-top: 110px;
+}
+.visual-starters {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--style-radius-m);
+  border: 1px solid var(--theme-elevation-150);
+  summary {
+    color: var(--theme-text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px;
+    text-align: left;
+    color: var(--theme-text);
+    background: var(--theme-elevation-50);
+    &:hover {
+      background: var(--theme-elevation-100);
+    }
+    span {
+      font-weight: 400;
+      color: var(--theme-elevation-700);
+    }
+  }
+}
+.starter-settings {
+  display: grid;
+  gap: 12px;
+  label {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+    color: var(--theme-text);
+  }
+  input {
+    min-width: 0;
+    width: 100%;
+    background: var(--theme-input-bg);
+    color: var(--theme-text);
+    border: 1px solid var(--theme-elevation-200);
+    border-radius: var(--style-radius-m);
+    padding: 9px;
+  }
+  fieldset {
+    min-width: 0;
+    padding: 8px 12px 12px;
+    border: 1px solid var(--theme-elevation-150);
+  }
+  .starter-actions {
+    display: flex;
+    gap: 8px;
+    button {
+      justify-content: center;
+    }
+    button:last-child {
+      background: var(--theme-text);
+      color: var(--theme-bg);
+    }
+  }
+}

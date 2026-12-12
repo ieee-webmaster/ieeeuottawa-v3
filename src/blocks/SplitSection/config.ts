@@ -53,6 +53,18 @@ export const SplitSection: Block = {
       relationTo: 'media',
     },
     {
+      name: 'layout',
+      type: 'select',
+      defaultValue: 'split',
+      options: [
+        { label: 'Side by side', value: 'split' },
+        { label: 'Overlapping panel', value: 'overlap' },
+      ],
+      admin: {
+        description: 'The text panel overlaps the edge of the media on large screens.',
+      },
+    },
+    {
       type: 'row',
       fields: [
         {

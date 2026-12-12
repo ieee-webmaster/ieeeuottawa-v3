@@ -1,5 +1,9 @@
+import { MosaicBlock } from '@/blocks/Mosaic/Component'
+import { EventsFeedBlock } from '@/blocks/EventsFeed/Component'
+import { TestimonialsBlock } from '@/blocks/Testimonials/Component'
+import { TimelineBlock } from '@/blocks/Timeline/Component'
+import { StatisticsBlock } from '@/blocks/Statistics/Component'
 import { keyedRows } from '@/utilities/keyedRows'
-import { Fragment } from 'react'
 
 import type { Page } from '@/payload-types'
 
@@ -52,6 +56,16 @@ const renderBlock = (block: Page['layout'][number]) => {
       return <QuickLinksBlock {...block} />
     case 'splitSection':
       return <SplitSectionBlock {...block} />
+    case 'mosaic':
+      return <MosaicBlock {...block} />
+    case 'statistics':
+      return <StatisticsBlock {...block} />
+    case 'timeline':
+      return <TimelineBlock {...block} />
+    case 'testimonials':
+      return <TestimonialsBlock {...block} />
+    case 'eventsFeed':
+      return <EventsFeedBlock {...block} />
     default: {
       const unsupported: never = block
       throw new Error(`Unsupported block: ${unsupported}`)
@@ -65,12 +79,18 @@ export const RenderBlocks = ({ blocks }: { blocks: Page['layout'] }) => (
   <>
     {keyedRows(blocks).map(({ row: block, key }) => {
       const content = renderBlock(block)
-      return blocksNeedingOuterSpacing.has(block.blockType) ? (
-        <div className="my-12 md:my-16" key={key}>
+      return (
+        <div
+          key={key}
+          data-section-id={block.id}
+          data-section-type={block.blockType}
+          data-width={'sectionWidth' in block ? block.sectionWidth : undefined}
+          data-spacing={'spacing' in block ? block.spacing : undefined}
+          data-texture={'texture' in block ? block.texture : undefined}
+          className={blocksNeedingOuterSpacing.has(block.blockType) ? 'my-12 md:my-16' : undefined}
+        >
           {content}
         </div>
-      ) : (
-        <Fragment key={key}>{content}</Fragment>
       )
     })}
   </>

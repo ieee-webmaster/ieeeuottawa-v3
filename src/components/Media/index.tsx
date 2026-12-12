@@ -16,6 +16,8 @@ export const Media: React.FC<Props> = (props) => {
       {...(htmlElement !== null
         ? {
             className,
+            'data-edit-media': props.editPath,
+            'data-media-id': typeof resource === 'object' ? resource?.id : undefined,
           }
         : {})}
     >

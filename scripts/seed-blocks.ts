@@ -125,6 +125,7 @@ async function seedBlocksDemo() {
     collection: 'pages',
     data: {
       title: 'Blocks demo',
+      palette: 'blueprint',
       slug: 'blocks-demo',
       _status: 'published',
       hero: {
@@ -133,6 +134,7 @@ async function seedBlocksDemo() {
       layout: [
         {
           blockType: 'splitSection',
+          layout: 'overlap',
           theme: 'default',
           eyebrow: 'Initiative',
           title: 'Engineering at the boundary of theory and practice',
@@ -149,6 +151,8 @@ async function seedBlocksDemo() {
         },
         {
           blockType: 'cardGrid',
+          layout: 'lead',
+          headingLayout: 'split',
           theme: 'muted',
           eyebrow: 'Programs',
           title: 'Programs at a glance',
@@ -268,7 +272,7 @@ async function seedBlocksDemo() {
           eyebrow: 'Lookbook',
           title: 'From the archives',
           description: 'Selected moments from past events, workshops, and the annual symposium.',
-          layout: 'featureMix',
+          layout: 'cinematic',
           items: [
             {
               media: m1.id,
@@ -280,6 +284,81 @@ async function seedBlocksDemo() {
             { media: m3.id, caption: 'Workshop - embedded systems' },
             { media: m1.id, caption: 'Hackathon kickoff' },
             { media: m2.id, caption: 'WIE panel' },
+          ],
+        },
+        {
+          blockType: 'statistics',
+          layout: 'grid',
+          theme: 'muted',
+          spacing: 'compact',
+          items: [
+            { value: '3', label: 'Build stations' },
+            { value: '90 min', label: 'Workshop length' },
+            { value: '12', label: 'Places per session' },
+          ],
+        },
+        {
+          blockType: 'mosaic',
+          layout: 'feature',
+          theme: 'default',
+          title: 'Build your first radio',
+          eyebrow: 'Workshop preview',
+          description: 'Follow a signal from a coil of wire to a working speaker.',
+          headingLayout: 'split',
+          items: [
+            {
+              surface: 'ink',
+              media: m2.id,
+              kicker: '01 / AM',
+              title: 'Find a frequency',
+              description: 'Wind a coil and hear the difference a single turn makes.',
+            },
+            {
+              surface: 'accent',
+              kicker: '02 / PCB',
+              title: 'Make it permanent',
+              description: 'Solder the receiver onto its own board.',
+            },
+            {
+              surface: 'paper',
+              kicker: '03 / Audio',
+              title: 'Turn it up',
+              description: 'Add an amplifier and test your speaker.',
+            },
+          ],
+        },
+        {
+          blockType: 'timeline',
+          theme: 'accent',
+          layout: 'schedule',
+          sectionWidth: 'reading',
+          texture: 'dots',
+          title: 'Workshop schedule',
+          items: [
+            { date: '17:00', title: 'Meet your partner' },
+            { date: '17:30', title: 'Assemble the receiver' },
+            { date: '18:15', title: 'Test your circuit' },
+          ],
+        },
+        {
+          blockType: 'eventsFeed',
+          theme: 'default',
+          variant: 'feature',
+          period: 'upcoming',
+          limit: 3,
+        },
+        {
+          blockType: 'testimonials',
+          theme: 'dark',
+          texture: 'grid',
+          layout: 'spotlight',
+          items: [
+            {
+              quote:
+                'At first I thought the static was a mistake. Then I heard the weather forecast.',
+              author: 'Sample participant',
+              role: 'Fictional workshop example',
+            },
           ],
         },
         {

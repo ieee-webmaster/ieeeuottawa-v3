@@ -15,15 +15,16 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
       {richText && (
         <RichText
           className="page-copy mx-0 space-y-4 [&_h1]:mb-4"
+          editPath="richText"
           data={richText}
           enableGutter={false}
         />
       )}
       {Array.isArray(links) && links.length > 0 && (
         <ul className="mt-6 flex flex-wrap gap-3">
-          {keyedRows(links).map(({ row: { link }, key }) => (
+          {keyedRows(links).map(({ row: { link, id }, key }, index) => (
             <li key={key}>
-              <CMSLink {...link} />
+              <CMSLink editLabel={{ path: `links.${index}.link.label`, rowID: id }} {...link} />
             </li>
           ))}
         </ul>
@@ -31,6 +32,7 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
       {isPopulated(media) && (
         <figure className="mt-8">
           <Media
+            editPath="media"
             resource={media}
             priority
             imgClassName="block h-auto w-full"

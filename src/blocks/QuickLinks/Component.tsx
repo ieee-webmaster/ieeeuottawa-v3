@@ -6,11 +6,12 @@ import type { QuickLinksBlock as QuickLinksBlockProps } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeKickerText, themeRule } from '@/blocks/_shared'
+import { SectionHeading, SectionShell, themeKickerText, themeRule } from '@/blocks/_shared'
 
 export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
   description,
   eyebrow,
+  headingLayout,
   links,
   style = 'cards',
   theme,
@@ -20,20 +21,17 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
 
   return (
     <SectionShell theme={t}>
-      <header className="mb-8 max-w-3xl space-y-3">
-        {eyebrow && <Eyebrow theme={t}>{eyebrow}</Eyebrow>}
-        <h2 className="section-title">{title}</h2>
-        {description && <p className="section-copy">{description}</p>}
-      </header>
+      <SectionHeading theme={t} {...{ title, eyebrow, description, headingLayout }} />
 
       <div className={cn('h-px w-full', themeRule[t])} />
 
       {links?.length > 0 ? (
         style === 'cards' ? (
           <div className="grid gap-px bg-foreground/10 pt-px md:grid-cols-2 lg:grid-cols-3">
-            {keyedRows(links).map(({ row: item, key }) => (
+            {keyedRows(links).map(({ row: item, key }, index) => (
               <article
                 key={key}
+                data-edit-row={item.id}
                 className={cn(
                   'group relative flex min-w-0 flex-col gap-2 p-5 transition-colors duration-300 focus-within:ring-2 focus-within:ring-inset md:p-8',
                   // Use theme bg as tile bg so the gap-px reads as hairlines
@@ -46,7 +44,10 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                 )}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <h3 className="card-title transition-colors group-hover:text-primary">
+                  <h3
+                    data-edit-field={`links.${index}.title`}
+                    className="card-title transition-colors group-hover:text-primary"
+                  >
                     {item.title}
                   </h3>
                   <ArrowUpRight
@@ -58,7 +59,11 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                   />
                 </div>
 
-                {item.description ? <p className="section-copy">{item.description}</p> : null}
+                {item.description ? (
+                  <p data-edit-field={`links.${index}.description`} className="section-copy">
+                    {item.description}
+                  </p>
+                ) : null}
 
                 <CMSLink
                   {...item.link}
@@ -76,9 +81,10 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
             role="list"
             className={cn('divide-y', t === 'dark' ? 'divide-white/20' : 'divide-foreground/20')}
           >
-            {keyedRows(links).map(({ row: item, key }) => (
+            {keyedRows(links).map(({ row: item, key }, index) => (
               <li
                 key={key}
+                data-edit-row={item.id}
                 className={cn(
                   'group relative transition-shadow focus-within:ring-2 focus-within:ring-inset',
                   t === 'dark' ? 'focus-within:ring-white/80' : 'focus-within:ring-primary',
@@ -101,10 +107,17 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                   )}
                 >
                   <div className="space-y-1.5">
-                    <h3 className="break-words text-balance font-display text-lg font-medium leading-snug transition-colors group-hover:text-primary md:text-xl">
+                    <h3
+                      data-edit-field={`links.${index}.title`}
+                      className="break-words text-balance font-display text-lg font-medium leading-snug transition-colors group-hover:text-primary md:text-xl"
+                    >
                       {item.title}
                     </h3>
-                    {item.description ? <p className="section-copy">{item.description}</p> : null}
+                    {item.description ? (
+                      <p data-edit-field={`links.${index}.description`} className="section-copy">
+                        {item.description}
+                      </p>
+                    ) : null}
                   </div>
                   <ArrowUpRight
                     aria-hidden="true"

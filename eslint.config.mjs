@@ -9,6 +9,7 @@ const integrations = [
   'src/providers/Theme/index.tsx',
   'src/blocks/Form/Component.tsx',
   'src/hooks/useAdminData.ts',
+  'src/components/VisualEditor/index.tsx',
   'src/hooks/useTimeout.ts',
 ]
 /** @type {import('eslint').Rule.RuleModule} */

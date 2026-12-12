@@ -56,10 +56,23 @@ export const CardGrid: Block = {
       type: 'textarea',
     },
     {
+      name: 'layout',
+      type: 'select',
+      defaultValue: 'grid',
+      options: [
+        { label: 'Grid', value: 'grid' },
+        { label: 'Asymmetric lead', value: 'lead' },
+      ],
+      admin: {
+        description: 'The first card takes the larger column. Remaining cards stack beside it.',
+      },
+    },
+    {
       type: 'row',
       fields: [
         {
           name: 'columns',
+          admin: { condition: (_data, siblingData) => siblingData?.layout !== 'lead' },
           type: 'select',
           defaultValue: '3',
           options: [

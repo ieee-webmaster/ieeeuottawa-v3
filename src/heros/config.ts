@@ -1,4 +1,4 @@
-import type { Field, GroupField } from 'payload'
+import type { GroupField } from 'payload'
 
 import {
   FixedToolbarFeature,
@@ -53,7 +53,7 @@ const imageFraming = (name: 'desktop' | 'mobile', label: string): GroupField => 
   ],
 })
 
-export const hero: Field = {
+export const hero: GroupField = {
   name: 'hero',
   type: 'group',
   fields: [
@@ -107,6 +107,17 @@ export const hero: Field = {
         maxRows: 4,
       },
     }),
+    {
+      name: 'composition',
+      type: 'select',
+      defaultValue: 'classic',
+      options: [
+        { label: 'Classic', value: 'classic' },
+        { label: 'Poster', value: 'poster' },
+        { label: 'Magazine cover', value: 'cover' },
+      ],
+      admin: { condition: (_, { type } = {}) => type === 'affinityGroup' },
+    },
     {
       name: 'logo',
       type: 'upload',
