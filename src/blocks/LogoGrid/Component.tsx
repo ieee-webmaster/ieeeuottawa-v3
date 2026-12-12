@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -48,7 +49,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
               : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4',
           )}
         >
-          {items?.map((item, index) => {
+          {keyedRows(items).map(({ row: item, key }) => {
             const hasLogo = isPopulated(item.logo)
             const linkLabel = item.link?.label?.trim()
             const distinctLinkLabel =
@@ -84,7 +85,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
               </>
             )
             return (
-              <li key={item.id ?? index} className={cn(featured && 'w-64 max-w-full')}>
+              <li key={key} className={cn(featured && 'w-64 max-w-full')}>
                 {item.enableLink ? (
                   <CMSLink
                     {...item.link}

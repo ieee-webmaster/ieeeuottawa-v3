@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React, { type CSSProperties } from 'react'
 import { ArrowRight } from 'lucide-react'
@@ -75,8 +76,8 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
         {richText && <RichText className={styles.copy} data={richText} enableGutter={false} />}
         {links && links.length > 0 && (
           <ul className={styles.actions}>
-            {links.map(({ id, link }, index) => (
-              <li key={id ?? index}>
+            {keyedRows(links).map(({ row: { link }, key }, index) => (
+              <li key={key}>
                 <CMSLink
                   {...link}
                   size="lg"

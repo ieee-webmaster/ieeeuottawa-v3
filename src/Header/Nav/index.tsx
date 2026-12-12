@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -26,8 +27,7 @@ export const HeaderNav: React.FC<Props> = ({ items, orientation = 'horizontal', 
       )}
       aria-label={t('primary')}
     >
-      {items.map((item) => {
-        const key = item.id ?? (item.kind === 'link' ? item.href : item.label)
+      {keyedRows(items).map(({ row: item, key }) => {
         if (item.kind === 'dropdown') {
           return (
             <DropdownItem key={key} item={item} orientation={orientation} onNavigate={onNavigate} />

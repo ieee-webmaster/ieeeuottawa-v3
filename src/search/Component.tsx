@@ -15,12 +15,16 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
   const [draft, setDraft] = useState({
     route: initialValue,
     text: initialValue,
-    requested: initialValue,
+    pending: new Array<string>(),
   })
   if (draft.route !== initialValue) {
     // A response to our own navigation can arrive after the next keystroke.
-    const text = draft.requested === initialValue ? draft.text : initialValue
-    setDraft({ route: initialValue, text, requested: initialValue })
+    const match = draft.pending.lastIndexOf(initialValue)
+    setDraft({
+      route: initialValue,
+      text: match < 0 ? initialValue : draft.text,
+      pending: match < 0 ? [] : draft.pending.slice(match + 1),
+    })
   }
   const value = draft.text
   const router = useRouter()
@@ -32,8 +36,8 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
     cancel()
     const query = nextValue.trim()
     const current = new URLSearchParams(window.location.search).get('q')?.trim() ?? ''
-    if (query === current && draft.requested === query) return
-    setDraft((previous) => ({ ...previous, requested: query }))
+    if (query === current && (draft.pending.at(-1) ?? draft.route) === query) return
+    setDraft((previous) => ({ ...previous, pending: [...previous.pending, query] }))
     router.replace(`/search${query ? `?q=${encodeURIComponent(query)}` : ''}`)
   }
 

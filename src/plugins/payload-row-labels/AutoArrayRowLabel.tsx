@@ -137,11 +137,15 @@ export const AutoArrayRowLabel: React.FC<AutoArrayRowLabelProps> = ({
   const url = lookup
     ? `${apiRoute}/${encodeURIComponent(lookup.relationTo)}/${encodeURIComponent(lookup.id)}?${search.toString()}`
     : null
-  const { data } = useAdminData(url, recordSchema)
+  const { data, retry } = useAdminData(url, recordSchema)
   const remoteLabel = getLocalizedLabel(data?.[lookup?.labelField ?? 'id'], locale)
 
   const activePrefix = lookup?.fallbackPrefix ?? fallbackPrefix
   const fallback = `${activePrefix} ${String((rowNumber ?? 0) + 1).padStart(2, '0')}`
 
-  return <div>{directLabel ?? remoteLabel ?? fallback}</div>
+  return (
+    <div title={retry ? 'Could not load the linked label' : undefined}>
+      {directLabel ?? remoteLabel ?? fallback}
+    </div>
+  )
 }

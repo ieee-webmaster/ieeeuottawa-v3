@@ -1,5 +1,3 @@
-export type AutoOrder = 'asc' | 'desc'
-
 export type ResolvedLeafLink = {
   id?: string | null
   href: string

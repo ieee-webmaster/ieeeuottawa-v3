@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 
@@ -20,8 +21,8 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
       )}
       {Array.isArray(links) && links.length > 0 && (
         <ul className="mt-6 flex flex-wrap gap-3">
-          {links.map(({ id, link }, i) => (
-            <li key={id ?? i}>
+          {keyedRows(links).map(({ row: { link }, key }) => (
+            <li key={key}>
               <CMSLink {...link} />
             </li>
           ))}

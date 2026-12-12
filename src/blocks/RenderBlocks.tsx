@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { Fragment } from 'react'
 
 import type { Page } from '@/payload-types'
@@ -58,9 +59,8 @@ const blocksNeedingOuterSpacing = new Set(['cta', 'formBlock', 'mediaBlock'])
 
 export const RenderBlocks = ({ blocks }: { blocks: Page['layout'] }) => (
   <>
-    {blocks.map((block, index) => {
+    {keyedRows(blocks).map(({ row: block, key }) => {
       const content = renderBlock(block)
-      const key = block.id ?? index
       return blocksNeedingOuterSpacing.has(block.blockType) ? (
         <div className="my-16" key={key}>
           {content}

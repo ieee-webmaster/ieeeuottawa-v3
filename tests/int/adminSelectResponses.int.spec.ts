@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement, type ComponentProps } from 'react'
 import type { SelectInput } from '@payloadcms/ui'
 import { AutoFieldSelect } from '@/plugins/payload-navigation/components/AutoFieldSelect'
@@ -196,6 +196,24 @@ describe.each(selects)('$name dependent options', (select) => {
       expect(screen.getByRole('combobox').hasAttribute('disabled')).toBe(true)
     },
   )
+
+  it('distinguishes failed requests from empty options and supports retry', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+        .mockResolvedValueOnce(Response.json(select.nextBody)),
+    )
+    await act(async () => {
+      render(select.render())
+    })
+    expect(screen.getByRole('alert')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByText(select.nextLabel)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(setValue).not.toHaveBeenCalled()
+  })
 
   it('discards old responses after the sibling changes', async () => {
     let completeFirst: (response: Response) => void = () => {

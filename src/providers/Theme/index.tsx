@@ -5,11 +5,18 @@ import type { Theme, ThemeContextType, ThemePreference } from './types'
 import { themeIsValid } from './types'
 import { themeLocalStorageKey, darkModeQuery } from './shared'
 
+let fallback: ThemePreference | undefined
+
 function subscribe(update: () => void) {
-  window.addEventListener('storage', update)
+  function onStorage(event: StorageEvent) {
+    if (event.key !== null && event.key !== themeLocalStorageKey) return
+    fallback = undefined
+    update()
+  }
+  window.addEventListener('storage', onStorage)
   window.addEventListener('themechange', update)
   return () => {
-    window.removeEventListener('storage', update)
+    window.removeEventListener('storage', onStorage)
     window.removeEventListener('themechange', update)
   }
 }
@@ -21,13 +28,23 @@ function subscribeSystem(update: () => void) {
 }
 
 function getPreference(): ThemePreference {
-  const stored = window.localStorage.getItem(themeLocalStorageKey)
-  return themeIsValid(stored) ? stored : 'auto'
+  if (fallback) return fallback
+  try {
+    const stored = window.localStorage.getItem(themeLocalStorageKey)
+    return themeIsValid(stored) ? stored : 'auto'
+  } catch {
+    return 'auto'
+  }
 }
 
 function setTheme(theme: Theme | null) {
-  if (theme === null) window.localStorage.removeItem(themeLocalStorageKey)
-  else window.localStorage.setItem(themeLocalStorageKey, theme)
+  try {
+    if (theme === null) window.localStorage.removeItem(themeLocalStorageKey)
+    else window.localStorage.setItem(themeLocalStorageKey, theme)
+    fallback = undefined
+  } catch {
+    fallback = theme ?? 'auto'
+  }
   window.dispatchEvent(new Event('themechange'))
 }
 

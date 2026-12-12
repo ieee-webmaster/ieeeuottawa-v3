@@ -4,6 +4,7 @@ import { ThemeProvider, useTheme } from '@/providers/Theme'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   localStorage.clear()
   delete document.documentElement.dataset.theme
@@ -30,4 +31,19 @@ it('follows the system until an explicit preference is set and responds to other
   })
   expect(result.current.preference).toBe('auto')
   expect(root.dataset.theme).toBe('dark')
+})
+
+it('uses the system and accepts an in-memory override when storage is blocked', () => {
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }))
+  for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+    vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+  }
+  const { result } = renderHook(useTheme, { wrapper: ThemeProvider })
+  expect(result.current.theme).toBe('dark')
+  act(() => result.current.setTheme('light'))
+  expect(result.current.theme).toBe('light')
+  act(() => result.current.setTheme(null))
+  expect(result.current.theme).toBe('dark')
 })

@@ -1,36 +1,25 @@
 import type { CollectionAfterReadHook } from 'payload'
-import type { Post, User } from '@/payload-types'
+import type { Post } from '@/payload-types'
 
-// The `user` collection has access control locked so that users are not publicly accessible
-// This means that we need to populate the authors manually here to protect user privacy
-// GraphQL will not return mutated user data that differs from the underlying schema
-// So we use an alternative `populatedAuthors` field to populate the user data, hidden from the admin UI
 export const populateAuthors = (async ({ doc, req }) => {
-  if (doc.authors) {
-    const authorDocs: Pick<User, 'id' | 'name'>[] = []
+  const ids = doc.authors?.map((author) => (typeof author === 'number' ? author : author.id))
+  if (!ids || ids.length === 0) return doc
 
-    for (const author of doc.authors) {
-      try {
-        const authorDoc = await req.payload.findByID({
-          id: typeof author === 'number' ? author : author.id,
-          collection: 'users',
-          depth: 0,
-          req,
-          select: { name: true },
-          // Public bylines expose only names, while User access remains private.
-          overrideAccess: true,
-        })
-
-        authorDocs.push(authorDoc)
-      } catch {
-        // Keep the remaining byline when an author has been removed or cannot be read.
-      }
-    }
-
-    if (authorDocs.length > 0) {
-      doc.populatedAuthors = authorDocs.map(({ id, name }) => ({ id: String(id), name }))
-    }
-  }
-
+  // Users are private. Expose only the public byline, in the editor's order.
+  const { docs } = await req.payload.find({
+    collection: 'users',
+    where: { id: { in: ids } },
+    depth: 0,
+    pagination: false,
+    limit: 0,
+    req,
+    select: { name: true },
+    overrideAccess: true,
+  })
+  const users = new Map(docs.map((user) => [user.id, user]))
+  doc.populatedAuthors = ids.flatMap((id) => {
+    const user = users.get(id)
+    return user ? [{ id: String(id), name: user.name }] : []
+  })
   return doc
 }) satisfies CollectionAfterReadHook<Post>

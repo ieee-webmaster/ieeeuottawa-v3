@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDownIcon } from 'lucide-react'
 
@@ -74,8 +75,8 @@ export const DropdownItem: React.FC<DropdownItemProps> = ({ item, orientation, o
             aria-labelledby={buttonId}
             className="flex flex-col gap-1 border-l border-border pl-4"
           >
-            {item.items.map((entry) => (
-              <li key={entry.id ?? entry.href}>
+            {keyedRows(item.items).map(({ row: entry, key }) => (
+              <li key={key}>
                 <Link
                   href={entry.href}
                   onClick={onNavigate}
@@ -131,9 +132,9 @@ export const DropdownItem: React.FC<DropdownItemProps> = ({ item, orientation, o
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
         )}
       >
-        {item.items.map((entry) => (
+        {keyedRows(item.items).map(({ row: entry, key }) => (
           <Link
-            key={entry.id ?? entry.href}
+            key={key}
             href={entry.href}
             role="menuitem"
             onClick={() => {
