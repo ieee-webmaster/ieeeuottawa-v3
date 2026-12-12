@@ -46,20 +46,20 @@ export default async function Post({ params: paramsPromise }: Args) {
 
       <PostHero locale={locale} post={post} />
 
-      <SectionShell theme="default" padding="py-12 md:py-20">
+      <SectionShell theme="default" padding="pb-12 md:pb-16">
         {post.content && (
           <RichText className="mx-auto max-w-3xl" data={post.content} enableGutter={false} />
         )}
       </SectionShell>
 
       {post.relatedPosts && post.relatedPosts.length > 0 ? (
-        <SectionShell theme="muted" padding="py-14 md:py-20">
+        <SectionShell theme="muted">
           <header className="mb-8">
-            <h2 className="mt-4 text-3xl font-medium tracking-tight md:text-4xl">{t('related')}</h2>
+            <h2 className="section-title">{t('related')}</h2>
           </header>
           <div className={`h-px w-full ${themeRule.muted}`} />
           <RelatedPosts
-            className="mt-10 md:mt-14"
+            className="mt-8"
             docs={post.relatedPosts.filter((post) => typeof post !== 'number')}
           />
         </SectionShell>

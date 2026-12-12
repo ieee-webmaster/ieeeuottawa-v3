@@ -8,7 +8,7 @@ import type { GalleryBlock as GalleryBlockProps } from '@/payload-types'
 import { CMSLink } from '@/components/Link'
 import { Media } from '@/components/Media'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeMutedText, themeRule } from '@/blocks/_shared'
+import { Eyebrow, SectionShell, themeRule } from '@/blocks/_shared'
 
 export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
   description,
@@ -26,9 +26,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
         <div className="max-w-3xl space-y-3">
           {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
           <h2 className="section-title">{title}</h2>
-          {description ? (
-            <p className={cn('text-base leading-relaxed', themeMutedText[t])}>{description}</p>
-          ) : null}
+          {description ? <p className="section-copy">{description}</p> : null}
         </div>
       </header>
 
@@ -37,7 +35,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
       {items?.length > 0 ? (
         <div
           className={cn(
-            'grid gap-3 pt-8 md:gap-4 md:pt-10',
+            'grid gap-3 pt-8 md:gap-4',
             layout === 'grid' && 'grid-cols-2 md:grid-cols-3',
             layout === 'featureMix' && 'grid-cols-2 md:grid-cols-4 md:grid-rows-2',
           )}
@@ -51,7 +49,10 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
             return (
               <figure
                 key={key}
-                className={cn('group relative overflow-hidden bg-foreground/5', featureSpan)}
+                className={cn(
+                  'relative flex flex-col overflow-hidden bg-foreground/5',
+                  featureSpan,
+                )}
               >
                 {isPopulated(item.media) ? (
                   <Media
@@ -59,7 +60,8 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
                     className={cn(
                       'relative overflow-hidden',
                       layout === 'grid' && 'aspect-[4/3]',
-                      layout === 'featureMix' && (featureSpan ? 'aspect-[5/4]' : 'aspect-square'),
+                      layout === 'featureMix' && 'aspect-square',
+                      featureSpan && 'md:aspect-[5/4]',
                     )}
                     imgClassName="object-cover"
                     pictureClassName="relative block h-full w-full"
@@ -69,7 +71,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
                 ) : null}
 
                 {(item.caption || item.enableLink) && (
-                  <figcaption className={cn('space-y-2 p-4 text-foreground')}>
+                  <figcaption className="flex flex-1 flex-col gap-1 break-words p-3 text-foreground sm:p-4">
                     {item.caption ? (
                       <p className="text-sm leading-relaxed">{item.caption}</p>
                     ) : null}
@@ -77,9 +79,9 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
                       <CMSLink
                         {...item.link}
                         appearance="inline"
-                        className="inline-flex min-h-11 items-center gap-2 font-mono text-sm text-primary hover:underline"
+                        className="mt-auto inline-flex min-h-11 items-center gap-2 font-mono text-sm text-primary underline-offset-4 hover:underline focus-visible:underline"
                       >
-                        <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                        <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                       </CMSLink>
                     ) : null}
                   </figcaption>

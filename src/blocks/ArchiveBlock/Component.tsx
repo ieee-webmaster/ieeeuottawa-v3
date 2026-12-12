@@ -40,9 +40,9 @@ export const ArchiveBlock: React.FC<ArchiveBlockProps> = async (props) => {
   }
 
   return (
-    <div className="my-16" id={id ? `block-${id}` : undefined}>
+    <div className="my-12 md:my-16" id={id ? `block-${id}` : undefined}>
       {introContent && (
-        <div className="container mb-16">
+        <div className="container mb-8">
           <RichText className="ms-0 max-w-[48rem]" data={introContent} enableGutter={false} />
         </div>
       )}

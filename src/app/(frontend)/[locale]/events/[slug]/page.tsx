@@ -70,8 +70,8 @@ export default async function EventPage({ params: paramsPromise }: Args) {
           <h1 className="page-title max-w-4xl">{event.title}</h1>
         </header>
         <div className="grid items-start gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
-          <div>
-            <dl className="grid gap-x-8 gap-y-5 border-y border-border py-6 sm:grid-cols-2">
+          <div className="min-w-0">
+            <dl className="grid gap-x-8 gap-y-5 break-words border-y border-border py-6 leading-relaxed sm:grid-cols-2">
               {event.date && (
                 <div className="space-y-1">
                   <dt className="font-mono text-xs text-muted-foreground">{t('date')}</dt>
@@ -83,9 +83,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
               {event.location && (
                 <div className="space-y-1">
                   <dt className="font-mono text-xs text-muted-foreground">{t('location')}</dt>
-                  <dd className="break-words text-base leading-relaxed">
-                    {formatEventLocation(event.location)}
-                  </dd>
+                  <dd>{formatEventLocation(event.location)}</dd>
                 </div>
               )}
               <div className="space-y-1">
@@ -102,7 +100,11 @@ export default async function EventPage({ params: paramsPromise }: Args) {
               </div>
             )}
             {event.content && (
-              <RichText className="mt-8 max-w-prose" data={event.content} enableGutter={false} />
+              <RichText
+                className="mx-0 mt-8 max-w-prose"
+                data={event.content}
+                enableGutter={false}
+              />
             )}
             {!isPastEvent &&
               actionUrl &&
@@ -118,7 +120,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
               priority
               resource={event.heroImage}
               alt={event.heroImage.alt || event.title}
-              imgClassName="block h-auto w-full"
+              imgClassName="block h-auto max-h-[75svh] w-full object-contain object-top"
               pictureClassName="block"
               sizesPreset="half"
             />

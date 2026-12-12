@@ -51,7 +51,6 @@ const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) 
         {...node.fields}
         captionClassName="mx-auto max-w-[48rem]"
         enableGutter={false}
-        disableInnerContainer={true}
       />
     ),
     code: ({ node }) => <CodeBlock className="col-start-2" {...node.fields} />,
@@ -75,7 +74,7 @@ export default function RichText(props: Props) {
         {
           container: enableGutter,
           'max-w-none': !enableGutter,
-          'mx-auto prose md:prose-md dark:prose-invert': enableProse,
+          'mx-auto prose dark:prose-invert': enableProse,
         },
         className,
       )}

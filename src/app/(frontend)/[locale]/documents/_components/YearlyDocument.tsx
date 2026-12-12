@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { Config, Doc } from '@/payload-types'
-import { SectionShell, themeMutedText, themeRule, type BlockTheme } from '@/blocks/_shared'
+import { SectionShell, themeRule, type BlockTheme } from '@/blocks/_shared'
 import { cn } from '@/utilities/ui'
 import { Link } from '@/i18n/navigation'
 
@@ -19,11 +19,10 @@ const formatDate = (dateString: string, locale: Config['locale']) =>
 type DocumentSectionProps = {
   label: string
   items: DocItem[]
-  theme: BlockTheme
   locale: Config['locale']
 }
 
-const DocumentSection = ({ label, items, theme, locale }: DocumentSectionProps) => {
+const DocumentSection = ({ label, items, locale }: DocumentSectionProps) => {
   return (
     <section>
       <h2 className="listing-title border-b border-border pb-4">{label}</h2>
@@ -50,7 +49,7 @@ const DocumentSection = ({ label, items, theme, locale }: DocumentSectionProps) 
               <div className="min-w-0 space-y-1 break-words">
                 <h3 className="font-display text-lg font-medium leading-snug">{item.name}</h3>
                 {item.description && (
-                  <p className={cn('max-w-2xl text-sm leading-relaxed', themeMutedText[theme])}>
+                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
                     {item.description}
                   </p>
                 )}
@@ -90,33 +89,18 @@ export async function YearlyDocument(docs: Doc, locale: Config['locale']) {
       {isEmpty ? (
         <>
           <div className={cn('h-px w-full', themeRule[theme])} />
-          <div className={cn('py-8 text-base', themeMutedText[theme])}>{t('noDocuments')}</div>
+          <div className="py-8 text-base text-muted-foreground">{t('noDocuments')}</div>
         </>
       ) : (
         <div className="space-y-10 md:space-y-12">
           {general.length > 0 && (
-            <DocumentSection
-              label={t('generalDocuments')}
-              items={general}
-              theme={theme}
-              locale={locale}
-            />
+            <DocumentSection label={t('generalDocuments')} items={general} locale={locale} />
           )}
           {minutes.length > 0 && (
-            <DocumentSection
-              label={t('meetingMinutes')}
-              items={minutes}
-              theme={theme}
-              locale={locale}
-            />
+            <DocumentSection label={t('meetingMinutes')} items={minutes} locale={locale} />
           )}
           {other.length > 0 && (
-            <DocumentSection
-              label={t('otherDocuments')}
-              items={other}
-              theme={theme}
-              locale={locale}
-            />
+            <DocumentSection label={t('otherDocuments')} items={other} locale={locale} />
           )}
         </div>
       )}

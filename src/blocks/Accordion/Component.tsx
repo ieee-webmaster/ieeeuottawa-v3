@@ -5,7 +5,7 @@ import type { AccordionBlock as AccordionBlockProps } from '@/payload-types'
 
 import RichText from '@/components/RichText'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeMutedText, themeRule, type BlockTheme } from '@/blocks/_shared'
+import { Eyebrow, SectionShell, themeRule, type BlockTheme } from '@/blocks/_shared'
 
 export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
   description,
@@ -18,16 +18,12 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
 
   return (
     <SectionShell theme={t}>
-      <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-16">
         <header className="lg:col-span-5">
-          <div className="space-y-4 lg:sticky lg:top-24">
+          <div className="space-y-3 lg:sticky lg:top-24">
             {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
             <h2 className="section-title">{title}</h2>
-            {description ? (
-              <p className={cn('max-w-md text-base leading-relaxed', themeMutedText[t])}>
-                {description}
-              </p>
-            ) : null}
+            {description ? <p className="max-w-md section-copy">{description}</p> : null}
           </div>
         </header>
 
@@ -40,11 +36,11 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
                   <details className="group">
                     <summary
                       className={cn(
-                        'grid cursor-pointer list-none grid-cols-[1fr_auto] items-baseline gap-x-5 gap-y-2 py-6 transition-colors [&::-webkit-details-marker]:hidden',
+                        'grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-5 gap-y-2 py-5 transition-colors [&::-webkit-details-marker]:hidden',
                         t === 'dark' ? 'hover:bg-white/[0.03]' : 'hover:bg-foreground/[0.02]',
                       )}
                     >
-                      <span className="text-balance text-lg font-medium leading-snug tracking-tight md:text-xl">
+                      <span className="font-display text-balance text-lg font-medium leading-snug tracking-tight md:text-xl">
                         {item.question}
                       </span>
                       <span
@@ -57,14 +53,9 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
                         +
                       </span>
                     </summary>
-                    <div className="grid grid-cols-[1fr_auto] gap-x-5 pb-8">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 pb-8">
                       <RichText
-                        className={cn(
-                          'mx-0 max-w-[58ch] [&_p]:text-[0.95rem] [&_p]:leading-relaxed',
-                          t === 'dark' && '[&_p]:text-white/75 [&_li]:text-white/75',
-                          t !== 'dark' &&
-                            '[&_p]:text-muted-foreground [&_li]:text-muted-foreground',
-                        )}
+                        className="section-copy mx-0"
                         data={item.answer}
                         enableGutter={false}
                       />

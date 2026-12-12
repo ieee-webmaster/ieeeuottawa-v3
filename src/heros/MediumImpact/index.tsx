@@ -37,8 +37,8 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ links, media, richTex
             pictureClassName="block"
           />
           {media.caption && (
-            <figcaption className="mt-3 text-sm text-muted-foreground">
-              <RichText data={media.caption} enableGutter={false} />
+            <figcaption>
+              <RichText className="media-caption mx-0" data={media.caption} enableGutter={false} />
             </figcaption>
           )}
         </figure>
