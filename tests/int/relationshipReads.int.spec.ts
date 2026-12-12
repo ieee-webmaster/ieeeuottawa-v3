@@ -4,6 +4,14 @@ import { getPayload } from 'payload'
 import { populateAuthors } from '@/collections/Posts/hooks/populateAuthors'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 import { resolveNavItems } from '@/plugins/payload-navigation/resolveNavItems'
+import {
+  getPageBySlug,
+  getPostBySlug,
+  getEventBySlug,
+  getPublishedPageSlugs,
+  getPublishedPostSlugs,
+  getPublishedEventSlugs,
+} from '@/utilities/publicCms'
 import { createRequest } from '../helpers/payload'
 
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -19,7 +27,7 @@ async function fixture() {
     id,
     name: String(id),
     title: String(id),
-    slug: 'same',
+    slug: 'home',
     createdAt: '',
     updatedAt: '',
     email: 'private@example.org',
@@ -101,7 +109,7 @@ it('reads each public navigation collection once across fields and sort directio
   )
   expect(
     result.map((item) => item.kind === 'dropdown' && item.items.map((link) => link.label)),
-  ).toEqual([['All', '10', '2'], ['2', '10'], ['same']])
+  ).toEqual([['All', '10', '2'], ['2', '10'], ['home']])
   expect(find).toHaveBeenCalledTimes(1)
   expect(find.mock.calls[0]?.[0]).toMatchObject({
     collection: 'posts',
@@ -109,4 +117,22 @@ it('reads each public navigation collection once across fields and sort directio
     locale: 'fr',
     select: { title: true, slug: true },
   })
+})
+
+it.each([
+  ['pages', getPageBySlug, getPublishedPageSlugs],
+  ['posts', getPostBySlug, getPublishedPostSlugs],
+  ['events', getEventBySlug, getPublishedEventSlugs],
+] as const)('separates public and draft %s lookups', async (collection, read, slugs) => {
+  const { req, find } = await fixture()
+  vi.mocked(getPayload).mockResolvedValue(req.payload)
+  const query = { locale: 'fr', slug: 'home' } as const
+  await read(query)
+  await read({ ...query, draft: true })
+  expect(await slugs()).toEqual(collection === 'pages' ? [] : [{ slug: 'home' }, { slug: 'home' }])
+  expect(find.mock.calls.map(([args]) => args)).toMatchObject([
+    { collection, locale: 'fr', overrideAccess: false, where: { slug: { equals: 'home' } } },
+    { collection, draft: true, overrideAccess: true },
+    { collection, draft: false, overrideAccess: false, select: { slug: true } },
+  ])
 })

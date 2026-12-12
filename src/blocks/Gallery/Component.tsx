@@ -15,7 +15,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
   eyebrow,
   items,
   layout = 'grid',
-  theme = 'default',
+  theme,
   title,
 }) => {
   const t = theme ?? 'default'

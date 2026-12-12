@@ -15,7 +15,7 @@ export const CommitteePositionSelect: TextFieldClientComponent = (props) => {
   const { path, field } = props
   const locale = resolveLocale(useLocale().code)
   const { disabled, value, setValue } = useField<string | null>({ path })
-  const readOnly = Boolean(props.readOnly || field.admin?.readOnly || disabled)
+  const readOnly = props.readOnly || field.admin?.readOnly || disabled
 
   // Watch the sibling 'team' field (one level up from members array)
   const teamId = useFormFields(([fields]) => {

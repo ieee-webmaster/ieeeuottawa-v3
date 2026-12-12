@@ -27,7 +27,7 @@ const googleProfile = z.object({
   name: z.string().optional(),
 })
 
-export async function getGoogleUserInfo(accessToken: string, req: PayloadRequest) {
+async function getGoogleUserInfo(accessToken: string, req: PayloadRequest) {
   // Fetch claims directly from Google over HTTPS using the server-exchanged access token.
   const response = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -70,7 +70,7 @@ export async function getGoogleUserInfo(accessToken: string, req: PayloadRequest
   }
 }
 
-export function extractGoogleCode(req: PayloadRequest): Promise<string> {
+function extractGoogleCode(req: PayloadRequest): Promise<string> {
   const cookies = parseCookies(req.headers)
   const state = req.searchParams.get('state')
   const code = req.searchParams.get('code')

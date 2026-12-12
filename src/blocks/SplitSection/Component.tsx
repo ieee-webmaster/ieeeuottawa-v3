@@ -24,7 +24,7 @@ export const SplitSectionBlock: React.FC<SplitSectionBlockProps> = ({
   media,
   mediaAspect = 'landscape',
   mediaPosition = 'right',
-  theme = 'default',
+  theme,
   title,
 }) => {
   const t = theme ?? 'default'

@@ -14,7 +14,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
   eyebrow,
   items,
   style = 'grid',
-  theme = 'default',
+  theme,
   title,
 }) => {
   const t = theme ?? 'default'

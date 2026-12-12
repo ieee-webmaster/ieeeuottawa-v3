@@ -26,25 +26,38 @@ const categoryKey = (categoryIDs: Array<DocID | string>) => {
 
 const getPayloadClient = () => getPayload({ config: configPromise })
 
-const findPublishedPageSlugs = async () => {
+type SlugCollection = 'pages' | 'posts' | 'events'
+
+async function publishedSlugs(collection: SlugCollection) {
   const payload = await getPayloadClient()
-  const pages = await payload.find({
-    collection: 'pages',
+  const { docs } = await payload.find({
+    collection,
     depth: 0,
     draft: false,
     limit: 1000,
     overrideAccess: false,
     pagination: false,
-    select: {
-      slug: true,
-    },
+    select: { slug: true },
   })
+  return docs.flatMap(({ slug }) => (collection === 'pages' && slug === 'home' ? [] : [{ slug }]))
+}
 
-  return pages.docs.filter(({ slug }) => slug !== 'home').map(({ slug }) => ({ slug }))
+type SlugQuery<Draft extends boolean> = { draft?: Draft; locale: Locale; slug: string }
+
+function slugQuery<Draft extends boolean>({ draft, locale, slug }: SlugQuery<Draft>) {
+  return {
+    depth: 2,
+    draft,
+    limit: 1,
+    locale,
+    overrideAccess: draft ?? false,
+    pagination: false,
+    where: { slug: { equals: slug } },
+  }
 }
 
 export const getPublishedPageSlugs = unstable_cache(
-  findPublishedPageSlugs,
+  () => publishedSlugs('pages'),
   [PUBLIC_CACHE_VERSION, 'page-slugs'],
   {
     revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
@@ -52,32 +65,10 @@ export const getPublishedPageSlugs = unstable_cache(
   },
 )
 
-export const getPageBySlug = async <TDraft extends boolean = false>({
-  draft,
-  locale,
-  slug,
-}: {
-  draft?: TDraft
-  locale: Locale
-  slug: string
-}) => {
+export async function getPageBySlug<Draft extends boolean = false>(query: SlugQuery<Draft>) {
   const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'pages',
-    depth: 2,
-    draft,
-    limit: 1,
-    locale,
-    overrideAccess: draft ?? false,
-    pagination: false,
-    where: {
-      slug: {
-        equals: slug,
-      },
-    },
-  })
-
-  return result.docs?.[0] || null
+  const { docs } = await payload.find({ collection: 'pages', ...slugQuery(query) })
+  return docs[0] ?? null
 }
 
 export const getCachedPageBySlug = (slug: string, locale: Locale) =>
@@ -95,25 +86,8 @@ export const getCachedPageBySlug = (slug: string, locale: Locale) =>
     },
   )()
 
-const findPublishedPostSlugs = async () => {
-  const payload = await getPayloadClient()
-  const posts = await payload.find({
-    collection: 'posts',
-    depth: 0,
-    draft: false,
-    limit: 1000,
-    overrideAccess: false,
-    pagination: false,
-    select: {
-      slug: true,
-    },
-  })
-
-  return posts.docs.map(({ slug }) => ({ slug }))
-}
-
 export const getPublishedPostSlugs = unstable_cache(
-  findPublishedPostSlugs,
+  () => publishedSlugs('posts'),
   [PUBLIC_CACHE_VERSION, 'post-slugs'],
   {
     revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
@@ -172,32 +146,10 @@ export const getCachedPostTotalPages = unstable_cache(
   },
 )
 
-export const getPostBySlug = async <TDraft extends boolean = false>({
-  draft,
-  locale,
-  slug,
-}: {
-  draft?: TDraft
-  locale: Locale
-  slug: string
-}) => {
+export async function getPostBySlug<Draft extends boolean = false>(query: SlugQuery<Draft>) {
   const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'posts',
-    depth: 2,
-    draft,
-    limit: 1,
-    locale,
-    overrideAccess: draft ?? false,
-    pagination: false,
-    where: {
-      slug: {
-        equals: slug,
-      },
-    },
-  })
-
-  return result.docs?.[0] || null
+  const { docs } = await payload.find({ collection: 'posts', ...slugQuery(query) })
+  return docs[0] ?? null
 }
 
 export const getCachedPostBySlug = (slug: string, locale: Locale) =>
@@ -264,25 +216,8 @@ export const getCachedArchivePosts = ({ categoryIDs, limit, locale }: ArchivePos
     },
   )()
 
-const findPublishedEventSlugs = async () => {
-  const payload = await getPayloadClient()
-  const events = await payload.find({
-    collection: 'events',
-    depth: 0,
-    draft: false,
-    limit: 1000,
-    overrideAccess: false,
-    pagination: false,
-    select: {
-      slug: true,
-    },
-  })
-
-  return events.docs.map(({ slug }) => ({ slug }))
-}
-
 export const getPublishedEventSlugs = unstable_cache(
-  findPublishedEventSlugs,
+  () => publishedSlugs('events'),
   [PUBLIC_CACHE_VERSION, 'event-slugs'],
   {
     revalidate: EVENTS_REVALIDATE_SECONDS,
@@ -325,32 +260,10 @@ export const getCachedEventList = (locale: Locale) =>
     },
   )()
 
-export const getEventBySlug = async <TDraft extends boolean = false>({
-  draft,
-  locale,
-  slug,
-}: {
-  draft?: TDraft
-  locale: Locale
-  slug: string
-}) => {
+export async function getEventBySlug<Draft extends boolean = false>(query: SlugQuery<Draft>) {
   const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'events',
-    depth: 2,
-    draft,
-    limit: 1,
-    locale,
-    overrideAccess: draft ?? false,
-    pagination: false,
-    where: {
-      slug: {
-        equals: slug,
-      },
-    },
-  })
-
-  return result.docs?.[0] || null
+  const { docs } = await payload.find({ collection: 'events', ...slugQuery(query) })
+  return docs[0] ?? null
 }
 
 export const getCachedEventBySlug = (slug: string, locale: Locale) =>
@@ -437,7 +350,7 @@ export const getCachedCommitteeByYear = (year: string, locale: Locale) =>
         },
       })
 
-      return result.docs?.[0] || null
+      return result.docs[0] ?? null
     },
     [PUBLIC_CACHE_VERSION, 'committee', localeKey(locale), year],
     {
@@ -575,7 +488,7 @@ export const getCachedDocByYear = (year: string, locale: Locale) =>
         },
       })
 
-      return result.docs?.[0] || null
+      return result.docs[0] ?? null
     },
     [PUBLIC_CACHE_VERSION, 'doc', localeKey(locale), year],
     {

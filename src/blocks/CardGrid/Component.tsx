@@ -28,7 +28,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
   columns = '3',
   description,
   eyebrow,
-  theme = 'default',
+  theme,
   title,
 }) => {
   const t = theme ?? 'default'

@@ -1,9 +1,9 @@
-import { getLocale } from 'next-intl/server'
+import { keyedRows } from '@/utilities/keyedRows'
+import { getLocale, getTranslations } from 'next-intl/server'
 import React from 'react'
 
 import type { CommitteeTeamMembersBlock as CommitteeTeamMembersBlockProps } from '@/payload-types'
 import { resolveLocale } from '@/i18n/routing'
-import { getTranslations } from 'next-intl/server'
 import { SectionShell } from '@/blocks/_shared'
 import { PersonCard } from '@/components/PersonCard'
 import {
@@ -81,9 +81,9 @@ export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id
           </div>
         ) : (
           <div className="member-grid">
-            {orderedMembers.map((member) => (
+            {keyedRows(orderedMembers).map(({ row: member, key }) => (
               <PersonCard
-                key={member.id}
+                key={key}
                 person={member.person}
                 role={member.role}
                 positionEmail={member.positionEmail}

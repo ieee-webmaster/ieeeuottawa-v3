@@ -15,7 +15,7 @@ const siblingPath = (path: string, name: string): string => {
 export const AutoFieldSelect: TextFieldClientComponent = (props) => {
   const { path, field } = props
   const { disabled, value, setValue } = useField<string | null>({ path })
-  const readOnly = Boolean(props.readOnly || field.admin?.readOnly || disabled)
+  const readOnly = props.readOnly || field.admin?.readOnly || disabled
   const { config } = useConfig()
   const apiRoute = config.routes.api.replace(/\/$/, '')
 
