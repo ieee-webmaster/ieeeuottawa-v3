@@ -55,7 +55,7 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
                     </summary>
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 pb-8">
                       <RichText
-                        className="section-copy mx-0"
+                        className="section-copy mx-0 max-w-prose"
                         data={item.answer}
                         enableGutter={false}
                       />

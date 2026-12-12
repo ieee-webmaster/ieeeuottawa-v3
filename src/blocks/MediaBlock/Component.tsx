@@ -41,10 +41,9 @@ export const MediaBlock: React.FC<Props> = (props) => {
       )}
       {caption && (
         <RichText
-          className={cn('media-caption', captionClassName)}
+          className={cn('media-caption mx-0', captionClassName)}
           data={caption}
           enableGutter={false}
-          enableProse={false}
         />
       )}
     </div>
