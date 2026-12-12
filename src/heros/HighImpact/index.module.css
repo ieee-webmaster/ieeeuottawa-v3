@@ -236,6 +236,85 @@
   }
 }
 
+/* The offset hero uses a landscape team photo. Keep its crop tied to the
+   width on tall phones, with the headline and links over the image edges. */
+@media (orientation: portrait) {
+  .withMedia:not(.backgroundImage) {
+    --hero-content-height: clamp(30rem, 128vw, 43rem);
+
+    min-height: 100svh;
+    background: linear-gradient(var(--ieee-blue), #172440 42%, #08183a 88%);
+
+    .media {
+      top: 52%;
+      height: min(135vw, calc(100% - var(--site-header-height)));
+      transform: translateY(-50%);
+      mask-image: linear-gradient(transparent, #000 18%, #000 75%, transparent);
+    }
+
+    .media::after {
+      background: linear-gradient(
+        #071738bb,
+        #07173899 12%,
+        transparent 26%,
+        transparent 56%,
+        #071738aa 80%,
+        #071738
+      );
+    }
+
+    .content {
+      padding-block: 3svh;
+    }
+
+    .copy p {
+      max-width: 43ch;
+      font:
+        400 clamp(0.875rem, 4vw, 1.25rem) / 1.5 var(--font-geist-sans),
+        sans-serif;
+      color: white;
+    }
+
+    .circuitBottom {
+      opacity: 0.22;
+    }
+  }
+}
+
+@media (width < 640px) {
+  .withMedia:not(.backgroundImage) {
+    .actions li {
+      flex-basis: 45%;
+    }
+
+    /* Account for the primary link’s arrow without penalising the second label. */
+    .actions li:has(svg) {
+      flex-basis: calc(45% + 1.25rem);
+    }
+
+    .action {
+      padding-inline: 0.25rem;
+      gap: 0.25rem;
+    }
+  }
+}
+
+@media (width < 375px) {
+  .withMedia:not(.backgroundImage) {
+    .copy h1 {
+      font-size: 8.8vw;
+    }
+
+    .action svg {
+      display: none;
+    }
+
+    .actions li:has(svg) {
+      flex-basis: 45%;
+    }
+  }
+}
+
 @media (min-width: 1024px) and (min-aspect-ratio: 4 / 3) {
   .circuit {
     width: min(32vw, 34rem);
@@ -281,14 +360,19 @@
     background: linear-gradient(180deg, hsl(var(--background) / 0.72), transparent);
   }
 
-  .media::after {
-    background: linear-gradient(
+  /* Fade the photo itself so fractional scaling can't expose its left edge. */
+  .withMedia:not(.backgroundImage) .media {
+    mask-image: linear-gradient(
       90deg,
-      hsl(var(--background)),
-      hsl(var(--background) / 0.75) 10%,
-      hsl(var(--background) / 0.28) 25%,
-      transparent 46%
+      transparent,
+      rgb(0 0 0 / 10%) 12%,
+      rgb(0 0 0 / 42%) 25%,
+      black 44%
     );
+  }
+
+  .withMedia:not(.backgroundImage) .media::after {
+    content: none;
   }
 
   .backgroundImage .media {
