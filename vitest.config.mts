@@ -10,5 +10,6 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     include: ['tests/int/**/*.{test,spec}.{ts,tsx}'],
     allowOnly: false,
+    expect: { requireAssertions: true },
   },
 })

@@ -46,15 +46,13 @@ export default async function EventPage({ params: paramsPromise }: Args) {
     return <PayloadRedirects url={url} />
   }
 
-  const eventDate = event.date ? new Date(event.date) : null
-  const isPastEvent =
-    eventDate !== null && !Number.isNaN(eventDate.valueOf()) && eventDate < new Date()
-  const hostedBy = event['hosted-by']?.filter((item) => typeof item !== 'number') ?? []
+  const isPastEvent = event.date ? new Date(event.date) < new Date() : false
+  const actionUrl = isPastEvent ? event.MediaLink : event.SignupLink
   const hostedByLabel =
-    hostedBy.length > 0 ? hostedBy.map((team) => team.name).join(', ') : 'IEEE uOttawa'
-  const eventContentLength = event.content
-    ? convertLexicalToPlaintext({ data: event.content }).length
-    : 0
+    event['hosted-by']
+      ?.filter(isPopulated)
+      .map((team) => team.name)
+      .join(', ') || 'IEEE uOttawa'
 
   return (
     <article>
@@ -95,24 +93,25 @@ export default async function EventPage({ params: paramsPromise }: Args) {
                 <dd>{hostedByLabel}</dd>
               </div>
             </dl>
-            {((!isPastEvent && event.SignupLink) || (isPastEvent && event.MediaLink)) && (
+            {actionUrl && (
               <div className="mt-6">
-                {!isPastEvent && event.SignupLink && (
-                  <LinkButton href={event.SignupLink} innerText={t('signUp')} />
-                )}
-                {isPastEvent && event.MediaLink && (
-                  <LinkButton href={event.MediaLink} innerText={t('viewMedia')} />
-                )}
+                <LinkButton
+                  href={actionUrl}
+                  innerText={isPastEvent ? t('viewMedia') : t('signUp')}
+                />
               </div>
             )}
             {event.content && (
               <RichText className="mt-8 max-w-prose" data={event.content} enableGutter={false} />
             )}
-            {!isPastEvent && event.SignupLink && eventContentLength > 1000 && (
-              <div className="mt-8">
-                <LinkButton href={event.SignupLink} innerText={t('signUp')} />
-              </div>
-            )}
+            {!isPastEvent &&
+              actionUrl &&
+              event.content &&
+              convertLexicalToPlaintext({ data: event.content }).length > 1000 && (
+                <div className="mt-8">
+                  <LinkButton href={actionUrl} innerText={t('signUp')} />
+                </div>
+              )}
           </div>
           {isPopulated(event.heroImage) && (
             <PayloadMedia

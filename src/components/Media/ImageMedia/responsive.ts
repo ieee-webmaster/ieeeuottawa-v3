@@ -44,10 +44,27 @@ const inferHeight = (media: Media, width: number, height?: number | null) => {
   return Math.round((width * media.height) / media.width)
 }
 
+const isSvgPath = (value: string) => {
+  try {
+    return new URL(value, 'http://localhost').pathname.toLowerCase().endsWith('.svg')
+  } catch {
+    return false
+  }
+}
+
 export const getResponsiveImageData = (
   media: Media,
   sizesPreset: MediaSizesPreset = 'full',
 ): ResponsiveImageData | null => {
+  if (media.mimeType === 'image/svg+xml' || isSvgPath(media.url ?? '')) {
+    if (!media.url) return null
+    return {
+      src: getMediaUrl(media.url, media.updatedAt),
+      height: media.height ?? undefined,
+      width: media.width ?? undefined,
+    }
+  }
+
   const allCandidates = responsiveSizeNames
     .flatMap((name) => {
       const size = media.sizes?.[name]

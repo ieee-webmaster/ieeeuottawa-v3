@@ -15,12 +15,11 @@ export const formatEventLocation = (location: string): string => {
         depth++
       } else if (character === ')') {
         depth--
-        if (depth === 0) {
-          result += location.slice(copiedThrough, match.index) + (match[1] ?? '')
-          copiedThrough = index + 1
-          break
-        }
       }
+      if (depth !== 0) continue
+      result += location.slice(copiedThrough, match.index) + (match[1] ?? '')
+      copiedThrough = index + 1
+      break
     }
   }
 

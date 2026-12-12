@@ -99,6 +99,9 @@ const eslintConfig = [
     plugins: { project: { rules: { effects } } },
     rules: {
       'project/effects': 'error',
+      complexity: ['error', { max: 20, variant: 'modified' }],
+      'max-depth': ['error', 3],
+      'max-nested-callbacks': ['error', 3],
       'no-await-in-loop': 'error',
       'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
       'no-self-compare': 'error',

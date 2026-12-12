@@ -7,17 +7,8 @@ import React from 'react'
 
 import type { Props as MediaProps } from '../types'
 
-import { getMediaUrl } from '@/utilities/getMediaUrl'
 import { mediaSizes } from '../sizes'
 import { getResponsiveImageData } from './responsive'
-
-const isSvgPath = (value: string) => {
-  try {
-    return new URL(value, 'http://localhost').pathname.toLowerCase().endsWith('.svg')
-  } catch {
-    return false
-  }
-}
 
 const StaticImage: React.FC<{
   alt: string
@@ -55,11 +46,11 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     priority,
     resource,
     sizes: sizesFromProps,
-    sizesPreset,
+    sizesPreset = 'full',
     src: srcFromProps,
   } = props
 
-  const sizes = sizesFromProps ?? mediaSizes[sizesPreset ?? 'full']
+  const sizes = sizesFromProps ?? mediaSizes[sizesPreset]
 
   if (srcFromProps) {
     return (
@@ -79,28 +70,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
   if (!isPopulated(resource)) return null
 
   const alt = altFromProps ?? resource.alt ?? ''
-  const isSvg = resource.mimeType === 'image/svg+xml' || isSvgPath(resource.url ?? '')
-
-  if (isSvg) {
-    if (!resource.url) return null
-
-    return (
-      <picture className={cn(pictureClassName)}>
-        <img
-          alt={alt}
-          className={cn(fill && 'absolute inset-0 h-full w-full', imgClassName)}
-          decoding="async"
-          fetchPriority={priority ? 'high' : undefined}
-          height={fill ? undefined : (resource.height ?? undefined)}
-          loading={priority ? 'eager' : (loadingFromProps ?? 'lazy')}
-          src={getMediaUrl(resource.url, resource.updatedAt)}
-          width={fill ? undefined : (resource.width ?? undefined)}
-        />
-      </picture>
-    )
-  }
-
-  const image = getResponsiveImageData(resource, sizesPreset ?? 'full')
+  const image = getResponsiveImageData(resource, sizesPreset)
   if (!image) return null
 
   return (

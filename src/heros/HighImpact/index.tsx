@@ -19,6 +19,19 @@ type HighImpactHeroProps = Page['hero'] & {
   imageLayout?: 'offset' | 'background'
 }
 
+function imageFraming(position: HighImpactHeroProps['imagePosition']): ImageFramingStyle {
+  const desktop = position?.desktop
+  const mobile = position?.mobile
+  return {
+    '--hero-desktop-x': `${desktop?.x ?? 50}%`,
+    '--hero-desktop-y': `${desktop?.y ?? 50}%`,
+    '--hero-desktop-zoom': (desktop?.zoom ?? 100) / 100,
+    '--hero-mobile-x': `${mobile?.x ?? 50}%`,
+    '--hero-mobile-y': `${mobile?.y ?? 50}%`,
+    '--hero-mobile-zoom': (mobile?.zoom ?? 100) / 100,
+  }
+}
+
 export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
   links,
   media,
@@ -28,15 +41,6 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
   imageLayout = 'offset',
 }) => {
   const image = isPopulated(media) ? media : null
-  const framing: ImageFramingStyle = {
-    '--hero-desktop-x': `${imagePosition?.desktop?.x ?? 50}%`,
-    '--hero-desktop-y': `${imagePosition?.desktop?.y ?? 50}%`,
-    '--hero-desktop-zoom': (imagePosition?.desktop?.zoom ?? 100) / 100,
-    '--hero-mobile-x': `${imagePosition?.mobile?.x ?? 50}%`,
-    '--hero-mobile-y': `${imagePosition?.mobile?.y ?? 50}%`,
-    '--hero-mobile-zoom': (imagePosition?.mobile?.zoom ?? 100) / 100,
-  }
-
   return (
     <SectionShell
       theme="dark"
@@ -50,7 +54,7 @@ export const HighImpactHero: React.FC<HighImpactHeroProps> = ({
       )}
     >
       {image && (
-        <div className={styles.media} style={framing}>
+        <div className={styles.media} style={imageFraming(imagePosition)}>
           <Media
             className={styles.image}
             imgClassName={styles.imageElement}
