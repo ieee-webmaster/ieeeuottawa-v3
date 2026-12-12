@@ -7,6 +7,9 @@ export function useAdminData<T>(url: string | null, schema: ZodType<T>) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ url: string; data: T | null } | null>(null)
 
+  // Forget the previous selection even if the editor switches back before the next fetch resolves.
+  if (result && result.url !== url) setResult(null)
+
   useEffect(() => {
     if (!url) return
     const controller = new AbortController()
