@@ -77,11 +77,7 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
           aria-label={t('home')}
           onClick={() => setMenuOpen(false)}
         >
-          <Logo
-            loading="eager"
-            priority
-            className={cn(styles.logo, 'w-[7.5rem] sm:w-[8rem] md:w-[9.375rem]')}
-          />
+          <Logo className={cn(styles.logo, 'w-[7.5rem] sm:w-[8rem] md:w-[9.375rem]')} />
         </Link>
 
         <div className="hidden items-center gap-2 xl:flex xl:justify-self-center">
