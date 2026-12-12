@@ -79,6 +79,7 @@ export const getCachedPageBySlug = (slug: string, locale: Locale) =>
       revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
       tags: publicCacheTags(
         PUBLIC_CACHE_TAGS.pages,
+        PUBLIC_CACHE_TAGS.committee,
         PUBLIC_CACHE_TAGS.posts,
         PUBLIC_CACHE_TAGS.events,
         PUBLIC_CACHE_TAGS.media,
@@ -231,7 +232,6 @@ const findEventList = async (locale: Locale) => {
     collection: 'events',
     depth: 1,
     draft: false,
-    limit: 100,
     locale,
     overrideAccess: false,
     pagination: false,

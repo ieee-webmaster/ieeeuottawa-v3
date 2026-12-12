@@ -8,10 +8,11 @@ import { SectionShell } from '@/blocks/_shared'
 import { PersonCard } from '@/components/PersonCard'
 import {
   getCachedCommitteeByID,
+  getCommitteeYears,
   getCachedTeamByID,
   getCachedTeamPositions,
 } from '@/utilities/publicCms'
-import { getPositionTitle, resolveCommitteePosition } from '@/utilities/committeePositions'
+import { resolveCommitteeMembers } from '@/utilities/committeePositions'
 
 type Props = Omit<CommitteeTeamMembersBlockProps, 'committee' | 'team'> & {
   committee?: CommitteeTeamMembersBlockProps['committee'] | null
@@ -27,10 +28,11 @@ export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id
   const committeeId = typeof committee === 'number' ? committee : committee.id
   const teamId = typeof team === 'number' ? team : team.id
 
-  const [committeeDoc, teamDoc, positions] = await Promise.all([
+  const [committeeDoc, teamDoc, positions, years] = await Promise.all([
     getCachedCommitteeByID(committeeId, locale),
     getCachedTeamByID(teamId, locale),
     getCachedTeamPositions(teamId),
+    getCommitteeYears(),
   ])
 
   const committeeTeamEntry = committeeDoc.teams?.find((entry) => {
@@ -38,26 +40,13 @@ export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id
     return entryTeamId === teamDoc.id
   })
 
-  const members = (committeeTeamEntry?.members ?? []).flatMap((member) => {
-    if (typeof member.person === 'number') {
-      return []
-    }
-
-    const person = member.person
-    const positionDef = resolveCommitteePosition(positions, member.role)
-
-    const level = positionDef?.role
-
-    return [
-      {
-        ...member,
-        person,
-        role: (positionDef && getPositionTitle(positionDef, locale)) || member.role,
-        positionEmail: positionDef?.positionEmail,
-        level,
-      },
-    ]
-  })
+  const members = resolveCommitteeMembers(
+    committeeTeamEntry?.members,
+    positions,
+    locale,
+    committeeDoc.Year,
+    years,
+  )
 
   const executives = members.filter((member) => member.level === 'exec')
   const commissioners = members.filter((member) => member.level === 'commish')

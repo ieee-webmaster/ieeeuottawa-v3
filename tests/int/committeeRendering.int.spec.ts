@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { createElement, type AnchorHTMLAttributes } from 'react'
 import type { Committee, Person, Team } from '@/payload-types'
+import type { CommitteePosition } from '@/utilities/committeePositions'
 
 const { getCommittee, getTeam, getPositions } = vi.hoisted(() => ({
   getCommittee: vi.fn<() => Promise<Committee>>(),
   getTeam: vi.fn<() => Promise<Team>>(),
-  getPositions: vi.fn<() => Promise<NonNullable<Team['positions']>>>(),
+  getPositions: vi.fn<() => Promise<CommitteePosition[]>>(),
 }))
 
 vi.mock('@/utilities/publicCms', () => ({
@@ -44,53 +45,86 @@ describe('committee relationship rendering', () => {
     },
   )
 
+  const base = { id: 8, Year: '2026', createdAt: '', updatedAt: '' }
+  const team: Team = { id: 12, name: 'Robotics', createdAt: '', updatedAt: '' }
+  const person: Person = {
+    id: 4,
+    fullName: 'Surviving member',
+    'Linkedin Profile': 'https://example.test/profile',
+    createdAt: '',
+    updatedAt: '',
+  }
+  const member = { id: 'surviving', role: 'Workshop Lead', person }
+  const position: CommitteePosition = {
+    id: 'lead',
+    role: 'coord',
+    positionEmail: 'team@example.test',
+    positionTitle: { en: member.role, fr: 'Responsable' },
+  }
   const page = (year: string) => CommitteePage({ params: Promise.resolve({ locale: 'en', year }) })
+
+  it('translates position IDs and leaves ambiguous legacy titles without contacts', async () => {
+    getPositions.mockResolvedValue([
+      position,
+      { ...position, id: 'other', positionEmail: 'other@example.test' },
+    ])
+    const byID = { ...member, id: 'current', role: 'lead' }
+    const deleted = { ...member, id: 'deleted', role: '654321987654321987654321' }
+    getCommittee.mockResolvedValue({ ...base, teams: [{ team, members: [byID, member, deleted] }] })
+    render(await CommitteePage({ params: Promise.resolve({ locale: 'fr', year: base.Year }) }))
+
+    const email = screen.getByRole('link', { name: 'emailMember' })
+    expect(email.getAttribute('href')).toBe('mailto:team@example.test')
+    expect(email.closest('article')).toBe(screen.getByText('Responsable').closest('article'))
+    expect(screen.getByText(member.role)).toBeDefined()
+  })
+
+  it('keeps team links distinct when normalized names, repeated teams and suffixes collide', async () => {
+    const names = ['Équipe A', 'Equipe-A', 'Equipe-A', 'Equipe A 2']
+    const teams = names.map((name, i) => ({
+      team: { ...team, id: names.indexOf(name) + 1, name },
+      members: [{ ...member, role: 'Member ' + i }],
+    }))
+    getPositions.mockResolvedValue([])
+    getCommittee.mockResolvedValue({ ...base, teams })
+    render(await page(base.Year))
+
+    const links = within(screen.getByRole('navigation')).getAllByRole('link')
+    const hashes = links.map((link) => link.getAttribute('href'))
+    expect(new Set(hashes).size).toBe(teams.length)
+    expect(hashes[0]).toBe('#equipe-a')
+    expect(hashes[3]).toBe('#equipe-a-2')
+    hashes.forEach((hash, i) => {
+      expect(hash).toBe(`#${screen.getByText('Member ' + i).closest('section')?.id}`)
+    })
+  })
+
   const spotlight = () =>
     CommitteeTeamMembersBlock({ committee: 8, team: 12, blockType: 'committeeTeamMembers' })
 
   it.each([
     ['spotlight block', spotlight, '2026', true],
+    ['archived spotlight', spotlight, '2025', false],
     ['current committee', page, '2026', true],
     ['committee archive', page, '2025', false],
   ] as const)(
     'renders populated members in the %s alongside unpopulated relationships',
     async (_name, component, year, showEmail) => {
-      const team: Team = {
-        id: 12,
-        name: 'Robotics',
-        positions: [
-          { positionTitle: 'Workshop Lead', role: 'coord', positionEmail: 'team@example.test' },
-        ],
-        createdAt: '',
-        updatedAt: '',
-      }
-      const person: Person = {
-        id: 4,
-        fullName: 'Surviving member',
-        'Linkedin Profile': 'https://example.test/profile',
-        createdAt: '',
-        updatedAt: '',
-      }
       const committee: Committee = {
-        id: 8,
+        ...base,
         Year: year,
-        createdAt: '',
-        updatedAt: '',
         teams: [
           { team: 99, members: [] },
           {
             team,
-            members: [
-              { id: 'unpopulated', role: 'Unpopulated member role', person: 3 },
-              { id: 'surviving', role: 'Workshop Lead', person },
-            ],
+            members: [{ id: 'unpopulated', role: 'Unpopulated member role', person: 3 }, member],
           },
         ],
       }
       const storedRows = structuredClone(committee)
       getCommittee.mockResolvedValue(committee)
       getTeam.mockResolvedValue(team)
-      getPositions.mockResolvedValue(team.positions ?? [])
+      getPositions.mockResolvedValue([position])
 
       render(await component(year))
 

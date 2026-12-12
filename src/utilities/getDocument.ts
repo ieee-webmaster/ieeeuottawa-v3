@@ -1,15 +1,16 @@
-import type { Config } from '@/payload-types'
+import type { Config, Redirect } from '@/payload-types'
 
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { unstable_cache } from 'next/cache'
 import {
+  PUBLIC_CACHE_TAGS,
   PUBLIC_CACHE_VERSION,
   publicCacheTags,
   STATIC_CONTENT_REVALIDATE_SECONDS,
 } from '@/utilities/publicCache'
 
-type Collection = keyof Config['collections']
+type Collection = NonNullable<NonNullable<Redirect['to']>['reference']>['relationTo']
 
 async function getDocumentByID<T extends Collection>(
   collection: T,
@@ -39,6 +40,6 @@ export const getCachedDocumentByID = <T extends Collection>(
     [PUBLIC_CACHE_VERSION, collection, 'id', id, locale ?? ''],
     {
       revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
-      tags: publicCacheTags(`${collection}_${id}_${locale ?? 'en'}`),
+      tags: publicCacheTags(PUBLIC_CACHE_TAGS[collection]),
     },
   )

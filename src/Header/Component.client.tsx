@@ -110,6 +110,7 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
           <LocaleSwitcher className="inline-flex h-10 items-center justify-center rounded-md px-2.5 text-sm font-medium text-primary transition-colors hover:bg-card hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0" />
           <Link
             href="/search"
+            onClick={() => setMenuOpen(false)}
             aria-label={t('search')}
             className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
           >

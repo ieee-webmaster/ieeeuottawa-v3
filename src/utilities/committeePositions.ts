@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { Config, Team } from '@/payload-types'
+import type { Committee, Config, Team } from '@/payload-types'
 
 type Position = NonNullable<Team['positions']>[number]
 
@@ -40,4 +40,29 @@ export const resolveCommitteePosition = (positions: CommitteePosition[], savedRo
 
   // Do not assign another position's rank/email when a legacy title is ambiguous.
   return matches.length === 1 ? matches[0] : undefined
+}
+
+export function resolveCommitteeMembers(
+  members: NonNullable<Committee['teams']>[number]['members'],
+  positions: CommitteePosition[],
+  locale: Config['locale'],
+  year: string,
+  years: { year: string }[],
+) {
+  const current = !years.some((entry) => entry.year > year)
+  return (members ?? []).flatMap(({ person, role, id }) => {
+    if (typeof person === 'number') return []
+    const position = resolveCommitteePosition(positions, role)
+    // A deleted Payload row ID is not a legacy job title.
+    const fallback = /^[a-f0-9]{24}$/i.test(role) ? '' : role
+    return [
+      {
+        id,
+        person,
+        role: (position && getPositionTitle(position, locale)) || fallback,
+        level: position?.role,
+        positionEmail: current ? position?.positionEmail : undefined,
+      },
+    ]
+  })
 }
