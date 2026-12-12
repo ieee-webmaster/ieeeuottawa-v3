@@ -95,24 +95,24 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
               <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
             </>
           )}
-          <ThemeSelector className="h-10 px-2 text-sm font-medium text-foreground hover:bg-card md:pl-2" />
-          <LocaleSwitcher className="h-10 min-w-10 rounded-md hover:bg-card hover:opacity-100" />
+          <ThemeSelector className="h-10 px-2 text-sm font-medium text-foreground hover:bg-foreground/5 md:pl-2" />
+          <LocaleSwitcher className="h-10 min-w-10 rounded-md transition-colors hover:bg-foreground/5 hover:opacity-100" />
           <Link
             href="/search"
             aria-label={t('search')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <SearchIcon className="h-5 w-5" />
           </Link>
         </div>
 
         <div className="flex items-center gap-1 xl:hidden">
-          <LocaleSwitcher className="inline-flex h-10 items-center justify-center rounded-md px-2.5 text-sm font-medium text-primary transition-colors hover:bg-card hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0" />
+          <LocaleSwitcher className="inline-flex h-10 items-center justify-center rounded-md px-2.5 text-sm font-medium text-primary transition-colors hover:bg-foreground/5 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0" />
           <Link
             href="/search"
             onClick={() => setMenuOpen(false)}
             aria-label={t('search')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
           >
             <SearchIcon className="h-[1.125rem] w-[1.125rem]" />
           </Link>
@@ -122,7 +122,7 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             onClick={() => setMenuOpen((open) => !open)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
           >
             {menuOpen ? <XIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
           </button>
