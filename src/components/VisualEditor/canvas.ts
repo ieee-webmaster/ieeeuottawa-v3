@@ -72,8 +72,54 @@ function beginEdit(
   })
 }
 
+// Payload replaces sections after autosave. Only the active editor owns these tab stops.
+function keyboardTargets(doc: Document, session: Session) {
+  const selector = '[data-edit-field],[data-edit-run],[data-edit-media][data-media-id]'
+  function refresh() {
+    for (const element of doc.querySelectorAll<HTMLElement>(selector)) {
+      if (element.matches('[tabindex],[role],[aria-label]') || !matchesPage(element, session))
+        continue
+      const block = element.closest<HTMLElement>('[data-section-id]')
+      const spec = session.specs.find((item) => item.slug === block?.dataset.sectionType)
+      if (!spec || !block?.dataset.sectionId) continue
+      const media = mediaTarget(element, block.dataset.sectionId, spec)
+      if (!media && !textTarget(element, spec)) continue
+      element.dataset.builderTarget = ''
+      element.tabIndex = 0
+      element.setAttribute('role', 'button')
+      if (media)
+        element.setAttribute(
+          'aria-label',
+          'Replace image ' + (element.querySelector('img')?.alt || media.relative),
+        )
+    }
+  }
+  refresh()
+  const observer = new MutationObserver(refresh)
+  observer.observe(doc.body, { childList: true, subtree: true })
+  function activate(event: KeyboardEvent) {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    const element = event.target
+    if (!isElement(element) || !element.matches('[data-builder-target]:not([contenteditable])'))
+      return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) element.closest<HTMLElement>('[data-builder-target]')?.click()
+  }
+  doc.addEventListener('keydown', activate, true)
+  return () => {
+    observer.disconnect()
+    doc.removeEventListener('keydown', activate, true)
+    for (const element of doc.querySelectorAll('[data-builder-target]')) {
+      for (const attr of ['tabindex', 'role', 'aria-label', 'data-builder-target'])
+        element.removeAttribute(attr)
+    }
+  }
+}
+
 export function connectCanvas(doc: Document, session: Session) {
   const { form, specs, select, notify } = session
+  const removeTargets = keyboardTargets(doc, session)
   const controller = new AbortController()
   const options = { capture: true, signal: controller.signal }
   let finish: (() => void) | undefined
@@ -135,6 +181,7 @@ export function connectCanvas(doc: Document, session: Session) {
     doc.documentElement.style.removeProperty('--builder-inset')
     controller.abort()
     finish?.()
+    removeTargets()
   }
 }
 // Elements in the preview belong to a different window and have different constructors.

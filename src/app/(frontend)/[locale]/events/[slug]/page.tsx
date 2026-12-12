@@ -1,5 +1,5 @@
 import { isPopulated } from '@/utilities/isPopulated'
-import { formatEventLocation, hasEventLocation } from '@/utilities/formatEventLocation'
+import { formatEventLocation } from '@/utilities/formatEventLocation'
 import type { Metadata } from 'next'
 import { Link } from '@/i18n/navigation'
 import { LinkButton } from '../_components/LinkButton'
@@ -80,7 +80,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
                   </dd>
                 </div>
               )}
-              {hasEventLocation(event.location) && (
+              {event.location && (
                 <div className="space-y-1">
                   <dt className="font-mono text-xs text-muted-foreground">{t('location')}</dt>
                   <dd>{formatEventLocation(event.location)}</dd>

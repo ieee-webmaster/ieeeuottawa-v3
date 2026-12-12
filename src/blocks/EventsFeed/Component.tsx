@@ -9,7 +9,7 @@ import { resolveLocale, type Locale } from '@/i18n/routing'
 import type { EventsFeedBlock as Props } from '@/payload-types'
 import { getEventsFeed } from '@/utilities/eventsFeed'
 import { formatDateTime } from '@/utilities/formatDateTime'
-import { formatEventLocation, hasEventLocation } from '@/utilities/formatEventLocation'
+import { formatEventLocation } from '@/utilities/formatEventLocation'
 import { isPopulated } from '@/utilities/isPopulated'
 import { cn } from '@/utilities/ui'
 
@@ -118,7 +118,7 @@ export async function EventsFeedBlock({
                       >
                         {event.title}
                       </h3>
-                      {hasEventLocation(event.location) && (
+                      {event.location && (
                         <p className="text-sm">{formatEventLocation(event.location)}</p>
                       )}
                     </div>
@@ -147,7 +147,10 @@ async function feed(locale: Locale, team: Props['team'], period: Props['period']
     period === 'automatic' && first.length === 0
       ? await getEventsFeed(locale, 'past', count, teamID)
       : []
-  const events = fallback.length > 0 ? fallback : first
+  // Some imported events use an English placeholder in both languages.
+  const events = (fallback.length > 0 ? fallback : first).map((event) =>
+    event.location?.trim() === 'Location not specified' ? { ...event, location: '' } : event,
+  )
   const shown: 'past' | 'upcoming' = fallback.length > 0 ? 'past' : requested
   return { t, events, shown }
 }

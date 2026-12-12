@@ -113,7 +113,8 @@ export function editText(element: HTMLElement, commit: (text: string, mark?: Mar
       element.childElementCount === 0 ? (element.textContent ?? '') : element.innerText
     ).replace(/\r\n?/g, '\n')
     element.removeAttribute('contenteditable')
-    element.removeAttribute('role')
+    if (element.hasAttribute('data-builder-target')) element.setAttribute('role', 'button')
+    else element.removeAttribute('role')
     const changed = !cancelled && (text !== before || !!mark) && commit(text, mark)
     if (original) {
       original.textContent = changed ? text : before
@@ -137,6 +138,7 @@ export function editText(element: HTMLElement, commit: (text: string, mark?: Mar
         event.preventDefault()
         cancelled = event.key === 'Escape'
         element.blur()
+        element.closest<HTMLElement>('[data-builder-target]')?.focus({ preventScroll: true })
       }
     },
     options,

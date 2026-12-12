@@ -21,6 +21,11 @@ export const canvasStyles = `
 [data-section-id] a.absolute.inset-0 {
   pointer-events: none;
 }
+[data-builder-target]:focus-visible {
+  outline: 3px solid #38a3ff;
+  outline-offset: 3px;
+  scroll-margin-block: 8rem;
+}
 [data-edit-field]:hover,
 [data-edit-run]:hover {
   outline: 1px dashed #38a3ff;

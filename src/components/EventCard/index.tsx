@@ -1,5 +1,5 @@
 import { isPopulated } from '@/utilities/isPopulated'
-import { formatEventLocation, hasEventLocation } from '@/utilities/formatEventLocation'
+import { formatEventLocation } from '@/utilities/formatEventLocation'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { formatDateTime } from '@/utilities/formatDateTime'
@@ -46,7 +46,7 @@ export const EventCard = ({ event, locale, portrait }: Props) => {
             </time>
           )}
           <h3>{event.title}</h3>
-          {hasEventLocation(event.location) && (
+          {event.location && (
             <p className="break-words text-sm leading-relaxed text-muted-foreground">
               {formatEventLocation(event.location)}
             </p>

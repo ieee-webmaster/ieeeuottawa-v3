@@ -1,7 +1,3 @@
-// Older imports used this English placeholder even on French pages.
-export const hasEventLocation = (value: string | null | undefined): value is string =>
-  !!value?.trim() && value.trim() !== 'Location not specified'
-
 // Legacy imports include Markdown links in this plain-text field.
 export const formatEventLocation = (location: string): string => {
   let result = ''

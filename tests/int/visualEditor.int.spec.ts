@@ -276,3 +276,57 @@ it('discards unfinished edits when the preview switches language or disconnects'
   expect(heading.textContent).toBe('Before')
   expect(form.dispatchFields).not.toHaveBeenCalled()
 })
+
+it('supports keyboard editing and refreshed media targets only while connected', async () => {
+  const fields: FormState = {
+    layout: { rows: [{ id: 'a', blockType: 'mosaic' }] },
+    'layout.0.title': { value: 'Before' },
+  }
+  const form = {
+    disabled: false,
+    getFields: () => fields,
+    dispatchFields: vi.fn(),
+    setModified: vi.fn(),
+  }
+  const chooseMedia = vi.fn()
+  const page = document.createElement('article')
+  page.dataset.pageId = '9'
+  page.dataset.pageLocale = 'en'
+  page.innerHTML =
+    '<section data-section-id="a" data-section-type="mosaic"><h2 data-edit-field="title">Before</h2></section>'
+  document.body.append(page)
+  const section = page.querySelector('section')
+  const title = page.querySelector('h2')
+  if (!section || !title) throw Error('Missing test section')
+  const disconnect = connectCanvas(document, {
+    page: '9',
+    locale: 'en',
+    form,
+    specs: [spec],
+    select: vi.fn(),
+    notify: vi.fn(),
+    chooseMedia,
+  })
+  expect(title.tabIndex).toBe(0)
+  title.focus()
+  title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  expect(title.getAttribute('role')).toBe('textbox')
+  title.textContent = 'After'
+  title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  expect(form.dispatchFields).toHaveBeenCalledWith({
+    type: 'UPDATE',
+    path: 'layout.0.title',
+    value: 'After',
+  })
+  const media = document.createElement('div')
+  Object.assign(media.dataset, { editMedia: 'items.0.media', mediaId: '17', editRow: 'panel' })
+  section.append(media)
+  await Promise.resolve()
+  expect(media.tabIndex).toBe(0)
+  media.focus()
+  media.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+  expect(chooseMedia).toHaveBeenCalledOnce()
+  disconnect()
+  expect(title.hasAttribute('tabindex')).toBe(false)
+  expect(media.hasAttribute('tabindex')).toBe(false)
+})
