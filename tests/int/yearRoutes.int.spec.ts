@@ -90,7 +90,7 @@ describe('academic year URL segments', () => {
         await page({ params })
         expect(lookup).toHaveBeenLastCalledWith(year, 'en')
         expect((await metadata({ params })).alternates?.canonical).toBe(
-          `https://example.test/${prefix}/${encodeURIComponent(year)}`,
+          `https://example.test${url}`,
         )
       }
     },

@@ -6,11 +6,6 @@ import { routing } from '@/i18n/routing'
 import { NextRequest } from 'next/server'
 import proxy, { config } from '@/proxy'
 
-const request = (path: string) =>
-  new NextRequest('https://example.test' + path, {
-    headers: { 'accept-language': 'fr-CA', cookie: 'NEXT_LOCALE=fr' },
-  })
-
 function matches(url: string, headers: Record<string, string> = {}) {
   return unstable_doesMiddlewareMatch({ config, url, headers, nextConfig: {} })
 }
@@ -30,14 +25,13 @@ describe('locale proxy', () => {
   it.each([
     '/',
     '/about',
-    '/open.house',
     '/english',
     '/francais',
     '/de/events',
     '/next-steps',
     '/administration',
     '/apiary/path',
-  ])('rewrites English paths including %s', (url) => {
+  ])('negotiates a locale on %s', (url) => {
     expect(matches(url)).toBe(true)
     expect(matches(url, prefetch)).toBe(true)
   })
@@ -59,15 +53,24 @@ describe('locale proxy', () => {
   })
 })
 
-it('rewrites English internally even with a previous French preference', () => {
-  const response = proxy(request('/events?q=demo'))
-  expect(response.headers.get('x-middleware-rewrite')).toBe('https://example.test/en/events?q=demo')
-  expect(response.headers.get('location')).toBeNull()
-  expect(proxy(request('/fr/events')).headers.get('location')).toBeNull()
+it.each([
+  ['fr-CA', '', 'fr'],
+  ['en-CA', '', 'en'],
+  ['en-CA', 'NEXT_LOCALE=fr', 'fr'],
+  ['fr-CA', 'NEXT_LOCALE=en', 'en'],
+])('negotiates %s with cookie "%s" as %s', (language, cookie, expected) => {
+  const headers = { 'accept-language': language, cookie }
+  const response = proxy(new NextRequest('https://example.test/events?q=demo', { headers }))
+  expect(response.headers.get('location')).toBe(`https://example.test/${expected}/events?q=demo`)
 })
 
-it('redirects existing English bookmarks without losing the query', () => {
-  expect(proxy(request('/en/search?q=demo')).headers.get('location')).toBe(
-    'https://example.test/search?q=demo',
+it.each(routing.locales)('honours and remembers explicit /%s links', (locale) => {
+  const other = locale === 'fr' ? 'en' : 'fr'
+  const response = proxy(
+    new NextRequest(`https://example.test/${locale}/events`, {
+      headers: { 'accept-language': other, cookie: `NEXT_LOCALE=${other}` },
+    }),
   )
+  expect(response.headers.get('location')).toBeNull()
+  expect(response.cookies.get('NEXT_LOCALE')?.value).toBe(locale)
 })

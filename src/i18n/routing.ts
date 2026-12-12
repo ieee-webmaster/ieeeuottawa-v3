@@ -4,10 +4,8 @@ import { defineRouting } from 'next-intl/routing'
 export const routing = defineRouting({
   locales: ['en', 'fr'],
   defaultLocale: 'en',
-  // A shared URL selects the same language regardless of browser or prior visits.
-  localePrefix: 'as-needed',
-  localeDetection: false,
-  localeCookie: false,
+  // All locales are always prefixed in the URL (/en/..., /fr/...)
+  localePrefix: 'always',
 })
 
 export type Locale = (typeof routing.locales)[number]

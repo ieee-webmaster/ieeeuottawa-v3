@@ -1,3 +1,4 @@
+import { hasLocale } from 'next-intl'
 import { getPathname } from '@/i18n/navigation'
 import { routing, type Locale } from '@/i18n/routing'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -7,9 +8,9 @@ export const isContentPath = (href: string): boolean => {
   if (!href.startsWith('/') || href.startsWith('//')) return false
   const segment = href.split(/[/?#]/, 2)[1] ?? ''
   return (
-    !routing.locales.some((candidate) => candidate === segment) &&
+    !hasLocale(routing.locales, segment) &&
     !['api', 'admin', '_next', '_vercel', 'next'].includes(segment) &&
-    !/\.(?:ico|svg|webp|png|jpe?g|xml|json|txt|webmanifest)$/.test(segment)
+    !segment.includes('.')
   )
 }
 
@@ -17,7 +18,9 @@ export const publicPath = (path: string, locale: Locale): string => {
   if (/^https?:\/\//i.test(path)) return path
 
   const href = path.startsWith('/') ? path : `/${path}`
-  return isContentPath(href) ? getPathname({ href, locale }) : href
+  return hasLocale(routing.locales, href.split(/[/?#]/, 2)[1])
+    ? href
+    : getPathname({ href, locale })
 }
 
 export const getAbsoluteUrl = (path: string): string => new URL(path, getServerSideURL()).toString()

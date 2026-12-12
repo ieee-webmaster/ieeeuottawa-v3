@@ -6,9 +6,9 @@ import { publicPath } from '@/utilities/routes'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
-it('uses unprefixed English public paths', () => {
-  expect(publicPath('/', 'en')).toBe('/')
-  expect(publicPath('/events/demo', 'en')).toBe('/events/demo')
+it('prefixes English public paths', () => {
+  expect(publicPath('/', 'en')).toBe('/en')
+  expect(publicPath('/events/demo', 'en')).toBe('/en/events/demo')
 })
 
 it('prefixes locales without double-prefixing or changing absolute URLs', () => {
@@ -42,8 +42,6 @@ it.each(['en', 'fr'] as const)(
     if (!preview) throw new Error('Expected a preview URL')
     const url = new URL(preview, 'https://example.test')
     expect(url.pathname).toBe('/next/preview')
-    expect(url.searchParams.get('path')).toBe(
-      locale === 'fr' ? '/fr/events/hello%2Fworld' : '/events/hello%2Fworld',
-    )
+    expect(url.searchParams.get('path')).toBe(`/${locale}/events/hello%2Fworld`)
   },
 )

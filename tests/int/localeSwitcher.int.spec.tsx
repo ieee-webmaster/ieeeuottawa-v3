@@ -17,8 +17,8 @@ afterEach(() => {
 })
 
 it.each([
-  ['fr', '/fr/search', '/search'],
-  ['en', '/search', '/fr/search'],
+  ['fr', '/fr/search', '/en/search'],
+  ['en', '/en/search', '/fr/search'],
 ] as const)('switches from %s directly with search and fragment intact', (locale, path, target) => {
   const suffix = '?q=foo%20bar#results'
   window.history.replaceState(null, '', path + suffix)

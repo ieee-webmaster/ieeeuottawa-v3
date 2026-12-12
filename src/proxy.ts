@@ -6,9 +6,10 @@ export default createMiddleware(routing)
 
 export const config: ProxyConfig = {
   matcher: [
-    // English requests need the internal /en rewrite even during prefetch.
-    '/((?!(?:api|admin|_next|_vercel|next|en|fr)(?:/|$)|[^/]+\\.(?:ico|svg|webp|png|jpe?g|xml|json|txt|webmanifest)$).*)',
-    // Prefixed routes already match [locale]. Keep alternate links on full requests.
+    // Unprefixed URLs still need locale negotiation, even during prefetch.
+    '/((?!(?:api|admin|_next|_vercel|next|en|fr)(?:/|$)|[^/]+\\.[^/]+).*)',
+    // A localized prefetch already has its language and should not set a preference.
+    // Keep next-intl for actual visits, including cookie sync and alternate links.
     {
       source: '/((?:en|fr)(?:/.*|$))',
       missing: [{ type: 'header', key: 'next-router-prefetch', value: '1' }],

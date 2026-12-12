@@ -61,7 +61,11 @@ const getPagesSitemap = unstable_cache(
 
     return [...defaultSitemap, ...sitemap]
   },
-  [PUBLIC_CACHE_VERSION, 'pages-sitemap'],
+  [
+    PUBLIC_CACHE_VERSION,
+    'pages-sitemap',
+    ...routing.locales.map((locale) => publicPath('/', locale)),
+  ],
   {
     revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
     tags: publicCacheTags(PUBLIC_CACHE_TAGS.pages, 'pages-sitemap'),

@@ -119,7 +119,7 @@ async function seedBlocksDemo() {
     req,
   })
 
-  const link = (label: string, url = '/') => ({ type: 'custom' as const, label, url })
+  const link = (label: string, url = '/en') => ({ type: 'custom' as const, label, url })
 
   await payload.create({
     collection: 'pages',
@@ -329,7 +329,7 @@ async function seedBlocksDemo() {
 
   return {
     success: true,
-    url: '/blocks-demo',
+    url: '/en/blocks-demo',
     mediaIds: [m1.id, m2.id, m3.id, mHero.id, discordLogo.id, linkedInLogo.id, instagramLogo.id],
   }
 }
