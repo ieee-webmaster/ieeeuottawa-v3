@@ -40,6 +40,14 @@ Contact:
 
 ## Development 🛠️
 
+### Checking a change
+
+After setup, run `pnpm verify` for the same TypeScript, lint, test and unused-code checks as CI. Knip loads the Payload config, so keep your local `.env` available. Put regression tests in `tests/int/` using `.spec.ts`, `.test.ts` or their TSX equivalents.
+
+When fixing a recurring bug, reproduce it and check a nearby valid case. Prefer making invalid input impossible through the API or types. For mechanical mistakes, use lint. For behavior, keep a regression test. The lint tests exercise the actual configuration against both valid and invalid edits.
+
+The `verify` job also checks generated files and exercises draft and published reads on disposable PostgreSQL. It runs on pull requests, merge groups and pushes to `main`.
+
 ### Prequisites
 
 1. [Node.js](https://nodejs.org/en/download) (v20.9.0 or higher)

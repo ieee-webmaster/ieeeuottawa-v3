@@ -19,7 +19,7 @@
     "hooks:install": "git config --local core.hooksPath .githooks",
     "import:legacy": "cross-env NODE_OPTIONS=--no-deprecation tsx -r tsconfig-paths/register scripts/import-legacy-content/index.ts",
     "ii": "cross-env NODE_OPTIONS=--no-deprecation pnpm --ignore-workspace install",
-    "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
+    "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint . --max-warnings 0",
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation eslint . --fix",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "reinstall": "cross-env NODE_OPTIONS=--no-deprecation rm -rf node_modules && rm pnpm-lock.yaml && pnpm --ignore-workspace install",
@@ -27,6 +27,7 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test:int && pnpm knip",
     "typecheck": "tsc --noEmit",
     "knip": "cross-env NODE_OPTIONS=\"--no-deprecation -r tsconfig-paths/register\" knip"
   },
