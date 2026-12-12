@@ -9,10 +9,23 @@ import { Media } from '@/components/Media'
 import { cn } from '@/utilities/ui'
 import { Eyebrow, SectionShell, themeMutedText } from '@/blocks/_shared'
 
+type LogoItem = LogoGridBlockProps['items'][number]
+
+function getLinkLabel(item: LogoItem) {
+  const label = item.link?.label?.trim()
+  return label && label.toLocaleLowerCase() !== item.name.trim().toLocaleLowerCase() ? label : null
+}
+
 function hasSingleLogo({ items, description, eyebrow }: LogoGridBlockProps) {
   const item = items?.[0]
   return (
-    items?.length === 1 && isPopulated(item?.logo) && !description && !eyebrow && !item?.description
+    items?.length === 1 &&
+    !!item &&
+    isPopulated(item.logo) &&
+    !description &&
+    !eyebrow &&
+    !item.description &&
+    !getLinkLabel(item)
   )
 }
 
@@ -43,7 +56,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
           <h2
             className={
               singleLogo
-                ? 'font-mono text-xs font-medium md:text-sm'
+                ? 'text-balance font-mono text-xs font-medium md:text-sm'
                 : featured
                   ? 'font-mono text-xs font-medium uppercase tracking-wider'
                   : 'section-title'
@@ -68,9 +81,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
         >
           {keyedRows(items).map(({ row: item, key }) => {
             const hasLogo = isPopulated(item.logo)
-            const linkLabel = item.link?.label?.trim()
-            const distinctLinkLabel =
-              !!linkLabel && linkLabel.toLocaleLowerCase() !== item.name.trim().toLocaleLowerCase()
+            const linkLabel = getLinkLabel(item)
             const content = (
               <>
                 {hasLogo ? (
@@ -85,7 +96,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
                 ) : (
                   <span className="font-display text-xl">{item.name}</span>
                 )}
-                {hasLogo && (!featured || item.description || distinctLinkLabel) && (
+                {hasLogo && (!featured || item.description || linkLabel) && (
                   <span className="mt-3 block font-display text-xl">{item.name}</span>
                 )}
                 {item.description && (
@@ -93,7 +104,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
                     {item.description}
                   </p>
                 )}
-                {item.enableLink && distinctLinkLabel && (
+                {item.enableLink && linkLabel && (
                   <span className="mt-3 inline-flex min-h-11 items-center gap-2 font-mono text-sm text-primary">
                     {linkLabel}
                     <ArrowUpRight aria-hidden="true" className="h-4 w-4" />

@@ -281,6 +281,14 @@
 
 @media (width < 640px) {
   .withMedia:not(.backgroundImage) {
+    .content {
+      container-type: inline-size;
+    }
+
+    .copy h1 {
+      font-size: clamp(1.625rem, 10cqi, 2.75rem);
+    }
+
     .actions li {
       flex-basis: 45%;
     }
@@ -299,10 +307,6 @@
 
 @media (width < 375px) {
   .withMedia:not(.backgroundImage) {
-    .copy h1 {
-      font-size: 8.8vw;
-    }
-
     .action svg {
       display: none;
     }
