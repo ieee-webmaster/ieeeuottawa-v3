@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { getClientSideURL } from '@/utilities/getURL'
 import { payloadErrorResponseSchema } from '@/utilities/payloadErrorResponse'
 import { RenderFormField } from './fields'
-import { getFieldValue, getFormDefaultValues, getFormFieldName, type FormValues } from './types'
+import { getFieldValue, prepareFields, type FormValues } from './types'
 
 type Submission =
   | { kind: 'idle' | 'loading' | 'submitted' }
@@ -31,9 +31,8 @@ const PopulatedFormBlock = ({
   const { confirmationMessage, confirmationType, redirect, submitButtonLabel } = form
   const instanceID = useId()
   const formID = `form-${form.id}-${instanceID}`
-  const formMethods = useForm<FormValues>({
-    defaultValues: getFormDefaultValues(form.fields, formID),
-  })
+  const { inputs, defaultValues } = prepareFields(form.fields, formID)
+  const formMethods = useForm<FormValues>({ defaultValues })
   const {
     handleSubmit,
     formState: { isSubmitting },
@@ -54,13 +53,10 @@ const PopulatedFormBlock = ({
     const loadingTimer = setTimeout(() => setSubmission({ kind: 'loading' }), 1000)
     request.signal.addEventListener('abort', () => clearTimeout(loadingTimer))
     try {
-      const submissionData: FormSubmission['submissionData'] = (form.fields ?? []).flatMap(
-        (field, index) => {
-          if (field.blockType === 'message') return []
-          const name = getFormFieldName(formID, field, index)
-          return [{ field: field.name, value: getFieldValue(field, values[name]) }]
-        },
-      )
+      const submissionData: FormSubmission['submissionData'] = inputs.flatMap(({ field, name }) => {
+        if (field.blockType === 'message') return []
+        return [{ field: field.name, value: getFieldValue(field, values[name]) }]
+      })
       const response = await fetch(`${getClientSideURL()}/api/form-submissions`, {
         signal: request.signal,
         body: JSON.stringify({ form: form.id, submissionData }),
@@ -111,8 +107,7 @@ const PopulatedFormBlock = ({
               }}
             >
               <div className="mb-4 last:mb-0">
-                {form.fields?.map((field, index) => {
-                  const name = getFormFieldName(formID, field, index)
+                {inputs.map(({ field, name }) => {
                   return (
                     <div className="mb-6 last:mb-0" key={name}>
                       <RenderFormField

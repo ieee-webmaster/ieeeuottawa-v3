@@ -1,7 +1,8 @@
 'use client'
 
+import { AdminSelect } from '@/components/AdminSelect'
 import { useAdminData } from '@/hooks/useAdminData'
-import { SelectInput, useField, useFormFields, useLocale } from '@payloadcms/ui'
+import { useField, useFormFields, useLocale } from '@payloadcms/ui'
 import type { TextFieldClientComponent } from 'payload'
 import { resolveLocale } from '@/i18n/routing'
 import {
@@ -22,7 +23,7 @@ export const CommitteePositionSelect: TextFieldClientComponent = (props) => {
     const value = fields[teamPath]?.value
     return typeof value === 'number' || typeof value === 'string' ? String(value) : undefined
   })
-  const { data, loading } = useAdminData(
+  const { data, loading, retry } = useAdminData(
     teamId ? `/api/teams/${encodeURIComponent(teamId)}?depth=0&locale=all` : null,
     teamPositionsSchema,
   )
@@ -43,7 +44,9 @@ export const CommitteePositionSelect: TextFieldClientComponent = (props) => {
     options.push({ label: value || selectedValue, value: selectedValue })
   }
   return (
-    <SelectInput
+    <AdminSelect
+      retry={retry}
+      setValue={setValue}
       name={field.name}
       path={path}
       label={field.label}
@@ -52,13 +55,6 @@ export const CommitteePositionSelect: TextFieldClientComponent = (props) => {
       description={field.admin?.description}
       options={options}
       value={selectedValue}
-      onChange={(next) =>
-        setValue(
-          next != null && !Array.isArray(next) && typeof next.value === 'string'
-            ? next.value
-            : null,
-        )
-      }
       readOnly={readOnly || !teamId || loading}
     />
   )

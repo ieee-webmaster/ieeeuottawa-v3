@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 
@@ -54,8 +55,8 @@ export const SplitSectionBlock: React.FC<SplitSectionBlockProps> = ({
 
             {links && links.length > 0 ? (
               <div className="flex flex-wrap gap-3">
-                {links.map(({ id, link }, index) => (
-                  <CMSLink key={id ?? index} size="lg" {...link} />
+                {keyedRows(links).map(({ row: { link }, key }) => (
+                  <CMSLink key={key} size="lg" {...link} />
                 ))}
               </div>
             ) : null}
@@ -93,8 +94,8 @@ export const SplitSectionBlock: React.FC<SplitSectionBlockProps> = ({
 
           {links && links.length > 0 ? (
             <div className="flex flex-wrap gap-3">
-              {links.map(({ id, link }, index) => (
-                <CMSLink key={id ?? index} size="lg" {...link} />
+              {keyedRows(links).map(({ row: { link }, key }) => (
+                <CMSLink key={key} size="lg" {...link} />
               ))}
             </div>
           ) : null}

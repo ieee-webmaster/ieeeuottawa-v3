@@ -1,5 +1,44 @@
+import { resolve } from 'node:path'
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals'
 import nextTypescript from 'eslint-config-next/typescript'
+
+// One direct useEffect per reviewed external integration. Aliases would hide calls.
+const integrations = [
+  'src/Header/Component.client.tsx',
+  'src/Header/Nav/DropdownItem.tsx',
+  'src/providers/Theme/index.tsx',
+  'src/blocks/Form/Component.tsx',
+  'src/hooks/useAdminData.ts',
+  'src/hooks/useTimeout.ts',
+]
+/** @type {import('eslint').Rule.RuleModule} */
+const effects = {
+  create(context) {
+    let available = integrations.some(
+      (file) => context.filename === resolve(import.meta.dirname, file),
+    )
+    return {
+      /** @param {import('eslint').Rule.Node} node */
+      'Identifier[name=/^use(Effect|LayoutEffect|InsertionEffect)$/], MemberExpression[computed=true] > Literal.property[value=/^use(Effect|LayoutEffect|InsertionEffect)$/]'(
+        node,
+      ) {
+        if (node.type === 'Identifier' && node.name === 'useEffect') {
+          if (node.parent.type === 'ImportSpecifier' && node.parent.local.name === 'useEffect')
+            return
+          if (available && node.parent.type === 'CallExpression' && node.parent.callee === node) {
+            available = false
+            return
+          }
+        }
+        context.report({
+          node,
+          message:
+            'Derive values during render or handle the interaction directly. Review new external subscriptions and their cleanup.',
+        })
+      },
+    }
+  },
+}
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -57,7 +96,17 @@ const eslintConfig = [
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/migrations/**', 'src/payload-types.ts'],
+    plugins: { project: { rules: { effects } } },
     rules: {
+      'project/effects': 'error',
+      'no-await-in-loop': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'LogicalExpression[right.name=/^(index|idx|i)$/][operator=/^(\\?\\?|\\|\\|)$/]',
+          message: 'Use a stable row identity instead of falling back to its position.',
+        },
+      ],
       'react-hooks/exhaustive-deps': 'error',
       'react-hooks/set-state-in-effect': 'error',
       '@typescript-eslint/strict-boolean-expressions': [
@@ -86,28 +135,6 @@ const eslintConfig = [
               message: 'Import from @/i18n/navigation to preserve the active locale.',
             },
           ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['src/**/*.{ts,tsx}'],
-    // Reviewed external integrations: document events, theme, requests and timers.
-    ignores: [
-      'src/Header/Component.client.tsx',
-      'src/Header/Nav/DropdownItem.tsx',
-      'src/providers/Theme/index.tsx',
-      'src/blocks/Form/Component.tsx',
-      'src/hooks/useAdminData.ts',
-      'src/hooks/useTimeout.ts',
-    ],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'Identifier[name=/^use(Effect|LayoutEffect|InsertionEffect)$/]',
-          message:
-            'Derive values during render or handle the interaction directly. Review new external subscriptions and their cleanup before adding an exception.',
         },
       ],
     },

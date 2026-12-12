@@ -1,7 +1,8 @@
 'use client'
 
+import { AdminSelect } from '@/components/AdminSelect'
 import { useAdminData } from '@/hooks/useAdminData'
-import { CheckboxInput, SelectInput, useConfig, useField, useFormFields } from '@payloadcms/ui'
+import { CheckboxInput, useConfig, useField, useFormFields } from '@payloadcms/ui'
 import type { TextFieldClientComponent, UIFieldClientComponent } from 'payload'
 import { collectionFieldsResponseSchema } from '../schemas'
 
@@ -24,7 +25,7 @@ export const AutoFieldSelect: TextFieldClientComponent = (props) => {
     return typeof value === 'string' ? value : undefined
   })
 
-  const { data, loading } = useAdminData(
+  const { data, loading, retry } = useAdminData(
     collection
       ? `${apiRoute}/payload-navigation/collection-fields?slug=${encodeURIComponent(collection)}`
       : null,
@@ -45,7 +46,9 @@ export const AutoFieldSelect: TextFieldClientComponent = (props) => {
           {!readOnly && ' Choose another field or clear it.'}
         </p>
       )}
-      <SelectInput
+      <AdminSelect
+        retry={retry}
+        setValue={setValue}
         name={field.name}
         path={path}
         label={field.label ?? 'Field'}
@@ -54,13 +57,6 @@ export const AutoFieldSelect: TextFieldClientComponent = (props) => {
         description={field.admin?.description}
         options={options}
         value={value ?? ''}
-        onChange={(next) =>
-          setValue(
-            next != null && !Array.isArray(next) && typeof next.value === 'string'
-              ? next.value
-              : null,
-          )
-        }
         readOnly={readOnly || !collection || loading}
       />
     </>

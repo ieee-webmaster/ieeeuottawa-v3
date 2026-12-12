@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { ZodType } from 'zod'
 
 export function useAdminData<T>(url: string | null, schema: ZodType<T>) {
+  const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ url: string; data: T | null } | null>(null)
 
   useEffect(() => {
@@ -25,10 +26,17 @@ export function useAdminData<T>(url: string | null, schema: ZodType<T>) {
       },
     )
     return () => controller.abort()
-  }, [url, schema])
+  }, [url, schema, attempt])
 
   return {
     data: result?.url === url ? result.data : null,
+    retry:
+      result?.url === url && result.data === null
+        ? () => {
+            setResult(null)
+            setAttempt((n) => n + 1)
+          }
+        : undefined,
     loading: url !== null && result?.url !== url,
   }
 }

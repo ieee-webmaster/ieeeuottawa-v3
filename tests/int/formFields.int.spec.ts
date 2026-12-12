@@ -90,7 +90,11 @@ it.each(['validation', 'request'])(
   },
 )
 
-it('keeps answers with their CMS fields across a reorder', async () => {
+it.each([
+  { id: true, first: 'Name', second: 'City' },
+  { id: false, first: "o'neil", second: 'oneil' },
+  { id: false, first: 'answer', second: 'answer' },
+])('keeps answers across a reorder ($first, $second, IDs: $id)', async ({ id, first, second }) => {
   const post = vi.fn<typeof fetch>().mockResolvedValue(new Response())
   vi.stubGlobal('fetch', post)
   const form = (names: string[]) =>
@@ -99,7 +103,12 @@ it('keeps answers with their CMS fields across a reorder', async () => {
       form: {
         ...baseForm,
         id: 1,
-        fields: names.map((name) => ({ id: name, blockType: 'text' as const, name, label: name })),
+        fields: names.map((label) => ({
+          id: id ? label : null,
+          blockType: 'text' as const,
+          name: label === 'Name' ? first : second,
+          label,
+        })),
       },
     })
   const { rerender } = render(form(['Name', 'City']))
@@ -113,8 +122,8 @@ it('keeps answers with their CMS fields across a reorder', async () => {
     JSON.stringify({
       form: 1,
       submissionData: [
-        { field: 'City', value: 'Ottawa' },
-        { field: 'Name', value: 'Alex' },
+        { field: second, value: 'Ottawa' },
+        { field: first, value: 'Alex' },
       ],
     }),
   )

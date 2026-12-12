@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -60,9 +61,9 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
             gridColumnClasses[columns],
           )}
         >
-          {cards.map((card, index) => (
+          {keyedRows(cards).map(({ row: card, key }) => (
             <article
-              key={card.id ?? index}
+              key={key}
               className={cn(
                 'group flex h-full flex-col',
                 variant === 'text'

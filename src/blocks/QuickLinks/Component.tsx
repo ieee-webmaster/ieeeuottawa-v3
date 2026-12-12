@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -32,9 +33,9 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
       {links?.length > 0 ? (
         style === 'cards' ? (
           <div className="grid gap-px bg-foreground/10 pt-px md:grid-cols-2 lg:grid-cols-3">
-            {links.map((item, index) => (
+            {keyedRows(links).map(({ row: item, key }) => (
               <article
-                key={item.id ?? index}
+                key={key}
                 className={cn(
                   'group relative flex flex-col gap-3 p-7 transition-colors duration-300 focus-within:ring-2 focus-within:ring-inset md:p-8',
                   // Use theme bg as tile bg so the gap-px reads as hairlines
@@ -81,9 +82,9 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
             role="list"
             className={cn('divide-y', t === 'dark' ? 'divide-white/20' : 'divide-foreground/20')}
           >
-            {links.map((item, index) => (
+            {keyedRows(links).map(({ row: item, key }) => (
               <li
-                key={item.id ?? index}
+                key={key}
                 className={cn(
                   'group relative transition-shadow focus-within:ring-2 focus-within:ring-inset',
                   t === 'dark' ? 'focus-within:ring-white/80' : 'focus-within:ring-primary',

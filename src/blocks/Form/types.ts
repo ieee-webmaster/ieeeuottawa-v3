@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { countryOptions } from './Country/options'
 import { stateOptions } from './State/options'
 import type { Form } from '@/payload-types'
@@ -24,19 +25,20 @@ export function getFieldValue(field: FormField, value: FormValues[string] | unde
 }
 
 // CMS names are literal labels; RHF interprets dots and brackets as object paths.
-export const getFormFieldName = (formID: string, field: FormField, index: number): string =>
-  `${formID}_field_${field.id ? 'id_' + encodeURIComponent(field.id).replaceAll('.', '%2E') : index}`
-
-export const getFormDefaultValues = (fields: Form['fields'], formID: string): FormValues => {
-  const values: FormValues = {}
-  for (const [index, field] of (fields ?? []).entries()) {
-    if (field.blockType === 'message') continue
-    values[getFormFieldName(formID, field, index)] =
-      field.blockType === 'checkbox'
-        ? (field.defaultValue ?? false)
-        : 'defaultValue' in field
-          ? (field.defaultValue ?? '')
-          : ''
-  }
-  return values
+export function prepareFields(fields: Form['fields'], formID: string) {
+  const defaultValues: FormValues = {}
+  const inputs = keyedRows(fields).map(({ row: field, key }) => {
+    const name =
+      formID + '_field_' + encodeURIComponent(key).replaceAll('.', '%2E').replaceAll("'", '%27')
+    if (field.blockType !== 'message') {
+      defaultValues[name] =
+        field.blockType === 'checkbox'
+          ? (field.defaultValue ?? false)
+          : 'defaultValue' in field
+            ? (field.defaultValue ?? '')
+            : ''
+    }
+    return { field, name }
+  })
+  return { inputs, defaultValues }
 }

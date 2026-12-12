@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React from 'react'
 
 import type { CallToActionBlock as CTABlockProps } from '@/payload-types'
@@ -13,8 +14,8 @@ export const CallToActionBlock: React.FC<CTABlockProps> = ({ links, richText }) 
           {richText && <RichText className="mb-0" data={richText} enableGutter={false} />}
         </div>
         <div className="flex flex-col gap-8">
-          {links?.map(({ id, link }, index) => (
-            <CMSLink key={id ?? index} size="lg" {...link} />
+          {keyedRows(links).map(({ row: { link }, key }) => (
+            <CMSLink key={key} size="lg" {...link} />
           ))}
         </div>
       </div>

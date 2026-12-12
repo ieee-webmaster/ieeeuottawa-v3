@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React from 'react'
 
 import type { Page } from '@/payload-types'
@@ -26,8 +27,8 @@ export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, links, ri
       </div>
       {Array.isArray(links) && links.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-3">
-          {links.map(({ id, link }, i) => (
-            <CMSLink key={id ?? i} {...link} />
+          {keyedRows(links).map(({ row: { link }, key }) => (
+            <CMSLink key={key} {...link} />
           ))}
         </div>
       )}

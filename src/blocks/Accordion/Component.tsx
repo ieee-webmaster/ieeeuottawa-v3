@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React from 'react'
 
 import type { AccordionBlock as AccordionBlockProps } from '@/payload-types'
@@ -34,8 +35,8 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
           <div className="lg:col-span-7">
             <div className={cn('h-px w-full', themeRule[t])} />
             <ul role="list">
-              {items.map((item, index) => (
-                <li key={item.id ?? index} className={cn('border-b', themeBorderClass(t))}>
+              {keyedRows(items).map(({ row: item, key }) => (
+                <li key={key} className={cn('border-b', themeBorderClass(t))}>
                   <details className="group">
                     <summary
                       className={cn(

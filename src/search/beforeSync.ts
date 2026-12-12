@@ -19,39 +19,23 @@ const sourcePostSchema = z.object({
 })
 
 export const beforeSyncWithSearch = (async ({ req, originalDoc, searchDoc }) => {
-  const {
-    doc: { relationTo: collection },
-  } = searchDoc
-
-  const { slug, id, categories, title, meta } = sourcePostSchema.parse(originalDoc)
+  const { slug, categories, title, meta } = sourcePostSchema.parse(originalDoc)
   const image = meta?.image
-  const populatedCategories: z.infer<typeof categorySchema>[] = []
-
-  for (const category of categories ?? []) {
-    if (category == null) continue
-
-    if (typeof category === 'object') {
-      populatedCategories.push(category)
-      continue
-    }
-
-    const doc = await req.payload.findByID({
-      collection: 'categories',
-      id: category,
-      disableErrors: true,
-      depth: 0,
-      select: { title: true },
-      req,
-    })
-
-    if (doc !== null) {
-      populatedCategories.push(doc)
-    } else {
-      console.error(
-        `Failed. Category not found when syncing collection '${collection}' with id: '${id}' to search.`,
-      )
-    }
-  }
+  const rows = categories ?? []
+  const ids = rows.filter((category) => typeof category === 'number')
+  const { docs } =
+    ids.length === 0
+      ? { docs: [] }
+      : await req.payload.find({
+          collection: 'categories',
+          where: { id: { in: ids } },
+          depth: 0,
+          limit: 0,
+          pagination: false,
+          select: { title: true },
+          req,
+        })
+  const byID = new Map(docs.map((doc) => [doc.id, doc]))
 
   return {
     ...searchDoc,
@@ -62,10 +46,11 @@ export const beforeSyncWithSearch = (async ({ req, originalDoc, searchDoc }) => 
       image: typeof image === 'object' && image !== null ? image.id : image,
       description: meta?.description,
     },
-    categories: populatedCategories.map((each) => ({
-      relationTo: 'categories',
-      categoryID: String(each.id),
-      title: each.title,
-    })),
+    categories: rows.flatMap((category) => {
+      const doc = typeof category === 'number' ? byID.get(category) : category
+      return doc
+        ? [{ relationTo: 'categories' as const, categoryID: String(doc.id), title: doc.title }]
+        : []
+    }),
   } satisfies Pick<Search, 'slug' | 'meta' | 'categories'>
 }) satisfies BeforeSync

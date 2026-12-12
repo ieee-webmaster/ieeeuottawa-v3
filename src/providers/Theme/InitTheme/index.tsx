@@ -9,7 +9,8 @@ export const InitTheme: React.FC = () => {
       dangerouslySetInnerHTML={{
         __html: `
   (function () {
-    var preference = window.localStorage.getItem('${themeLocalStorageKey}')
+    var preference
+    try { preference = window.localStorage.getItem('${themeLocalStorageKey}') } catch {}
     var themeToSet = preference === 'light' || preference === 'dark'
       ? preference
       : window.matchMedia('${darkModeQuery}').matches ? 'dark' : 'light'

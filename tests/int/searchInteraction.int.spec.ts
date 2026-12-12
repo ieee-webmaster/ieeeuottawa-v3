@@ -67,16 +67,23 @@ it('respects a newer search navigation while a debounce is pending', async () =>
   expect(screen.getByDisplayValue('after')).toBe(screen.getByRole('searchbox'))
 })
 
-it('keeps typing when the previous search finishes', async () => {
-  vi.useFakeTimers()
-  window.history.replaceState(null, '', '/fr/search')
-  const { rerender } = render(createElement(Search))
-  const input = screen.getByRole('searchbox')
-  fireEvent.change(input, { target: { value: 'IE' } })
-  await act(() => vi.advanceTimersByTime(200))
-  fireEvent.change(input, { target: { value: 'IEEE' } })
-  rerender(createElement(Search, { initialValue: 'IE' }))
-  expect(screen.getByDisplayValue('IEEE')).toBe(input)
-  await act(() => vi.advanceTimersByTime(200))
-  expect(window.location.search).toBe('?q=IEEE')
-})
+it.each([['IE'], ['IE', 'IEEE']].map((queries) => ({ queries })))(
+  'preserves typing across $queries',
+  async ({ queries }) => {
+    vi.useFakeTimers()
+    window.history.replaceState(null, '', '/fr/search')
+    const { rerender } = render(createElement(Search))
+    const input = screen.getByRole('searchbox')
+    for (const value of queries) {
+      fireEvent.change(input, { target: { value } })
+      await act(() => vi.advanceTimersByTime(200))
+    }
+    fireEvent.change(input, { target: { value: 'IEEE Ottawa' } })
+    for (const initialValue of queries) {
+      rerender(createElement(Search, { initialValue }))
+      expect(screen.getByDisplayValue('IEEE Ottawa')).toBe(input)
+    }
+    await act(() => vi.advanceTimersByTime(200))
+    expect(window.location.search).toBe('?q=IEEE%20Ottawa')
+  },
+)

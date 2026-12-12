@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 
@@ -33,8 +34,8 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({ links, media, richTe
 
           {links && links.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-4">
-              {links.map(({ id, link }, index) => (
-                <li key={id ?? index}>
+              {keyedRows(links).map(({ row: { link }, key }) => (
+                <li key={key}>
                   <CMSLink {...link} />
                 </li>
               ))}

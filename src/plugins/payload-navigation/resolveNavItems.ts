@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n/routing'
 import { resolveContentPathFromReference } from '@/routing/resolveContentPath'
 
 import { fillSpecificUrl, inferUrls } from './inferUrls'
-import type { AutoOrder, ResolvedLeafLink, ResolvedNavItem } from './types'
+import type { ResolvedLeafLink, ResolvedNavItem } from './types'
 import {
   PUBLIC_CACHE_VERSION,
   publicCacheTags,
@@ -32,66 +32,68 @@ const compareValues = (a: string, b: string): number => {
   return a.localeCompare(b)
 }
 
-const fetchDistinctValues = async (
-  collectionSlug: NavigationCollection,
-  fieldName: string,
+async function collectionOptions(
+  collection: NavigationCollection,
+  fields: string[],
   locale: Locale,
-): Promise<string[]> => {
-  const payload = await getPayload({ config })
-  const result = await payload.find({
-    collection: collectionSlug,
-    limit: 0,
-    depth: 0,
-    locale,
-    overrideAccess: false,
-    pagination: false,
-    select: { [fieldName]: true },
-  })
-
-  const values = new Set<string>()
-  for (const doc of result.docs) {
-    const raw: unknown = Object.entries(doc).find(([key]) => key === fieldName)?.[1]
-    if (raw === null || raw === undefined || raw === '') continue
-    if (raw instanceof Date) {
-      values.add(raw.toISOString().slice(0, 10))
-      continue
-    }
-    if (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean') {
-      values.add(String(raw))
-      continue
-    }
-  }
-  return Array.from(values)
-}
-
-const cachedFetchDistinctValues = (
-  collectionSlug: NavigationCollection,
-  fieldName: string,
-  order: AutoOrder,
-  locale: Locale,
-) =>
-  unstable_cache(
+) {
+  const options = await unstable_cache(
     async () => {
-      const values = await fetchDistinctValues(collectionSlug, fieldName, locale)
-      values.sort(compareValues)
-      if (order === 'desc') values.reverse()
-      return values
+      const payload = await getPayload({ config })
+      const { docs } = await payload.find({
+        collection,
+        locale,
+        depth: 0,
+        limit: 0,
+        pagination: false,
+        overrideAccess: false,
+        select: Object.fromEntries(fields.map((name) => [name, true])),
+      })
+      const values = new Map(fields.map((name) => [name, new Set<string>()]))
+      for (const doc of docs) {
+        const entries: [string, unknown][] = Object.entries(doc)
+        for (const [name, raw] of entries) {
+          const field = values.get(name)
+          if (!field) continue
+          if (raw instanceof Date) field.add(raw.toISOString().slice(0, 10))
+          else if (
+            (typeof raw === 'string' && raw !== '') ||
+            typeof raw === 'number' ||
+            typeof raw === 'boolean'
+          )
+            field.add(String(raw))
+        }
+      }
+      return Array.from(values, ([field, set]) => [field, [...set].sort(compareValues)] as const)
     },
-    [PUBLIC_CACHE_VERSION, 'payload-navigation', 'auto', collectionSlug, fieldName, order, locale],
+    [PUBLIC_CACHE_VERSION, 'payload-navigation', collection, locale, JSON.stringify(fields)],
     {
       revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
-      tags: publicCacheTags(`nav_auto_${collectionSlug}`, `nav_auto_${collectionSlug}_${locale}`),
+      tags: publicCacheTags(`nav_auto_${collection}`, `nav_auto_${collection}_${locale}`),
     },
+  )()
+  return [collection, new Map(options)] as const
+}
+
+async function loadOptions(rows: RawNavItem[], locale: Locale) {
+  const groups = new Map<NavigationCollection, Set<string>>()
+  for (const { kind, dropdownMode, collection, field } of rows) {
+    if (kind !== 'dropdown' || dropdownMode !== 'automatic' || !collection || !field) continue
+    const fields = groups.get(collection) ?? new Set<string>()
+    groups.set(collection, fields.add(field))
+  }
+  const requests = Array.from(groups, ([collection, names]) =>
+    collectionOptions(collection, [...names].sort(), locale),
   )
+  return new Map(await Promise.all(requests))
+}
 
-const resolveAutomaticDropdown = async (
+const resolveAutomaticDropdown = (
   row: RawNavItem,
-  locale: Locale,
-): Promise<ResolvedLeafLink[]> => {
+  options: Awaited<ReturnType<typeof loadOptions>>,
+): ResolvedLeafLink[] => {
   if (!row.collection || !row.field) return []
-
-  const order: AutoOrder = row.order ?? 'asc'
-  const values = await cachedFetchDistinctValues(row.collection, row.field, order, locale)()
+  const values = options.get(row.collection)?.get(row.field) ?? []
 
   const { baseUrl, specificUrl } = inferUrls({
     collection: row.collection,
@@ -107,6 +109,7 @@ const resolveAutomaticDropdown = async (
     newTab,
   }))
 
+  if (row.order === 'desc') items.reverse()
   if (row.includeAll) {
     items.unshift({
       id: 'all',
@@ -139,13 +142,14 @@ export const resolveNavItems = async (
 ): Promise<ResolvedNavItem[]> => {
   if (!rawItems || rawItems.length === 0) return []
 
+  const options = await loadOptions(rawItems, locale)
   const resolved: ResolvedNavItem[] = []
   for (const row of rawItems) {
     if (row.kind === 'dropdown') {
       const label = row.dropdownLabel ?? ''
       const items =
         row.dropdownMode === 'automatic'
-          ? await resolveAutomaticDropdown(row, locale)
+          ? resolveAutomaticDropdown(row, options)
           : resolveManualDropdown(row)
 
       resolved.push({

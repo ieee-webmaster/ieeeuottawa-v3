@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import { isPopulated } from '@/utilities/isPopulated'
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -41,7 +42,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
             layout === 'featureMix' && 'grid-cols-2 md:grid-cols-4 md:grid-rows-2',
           )}
         >
-          {items.map((item, index) => {
+          {keyedRows(items).map(({ row: item, key }, index) => {
             const featureSpan =
               layout === 'featureMix' && index === 0 ? 'md:col-span-2 md:row-span-2' : undefined
             const mediaSizesPreset =
@@ -49,7 +50,7 @@ export const GalleryBlockComponent: React.FC<GalleryBlockProps> = ({
 
             return (
               <figure
-                key={item.id ?? index}
+                key={key}
                 className={cn('group relative overflow-hidden bg-foreground/5', featureSpan)}
               >
                 {isPopulated(item.media) ? (

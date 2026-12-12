@@ -1,3 +1,4 @@
+import { keyedRows } from '@/utilities/keyedRows'
 import React from 'react'
 
 import type { CTABandBlock as CTABandBlockProps } from '@/payload-types'
@@ -50,8 +51,8 @@ export const CTABandBlock: React.FC<CTABandBlockProps> = ({
               centered ? 'justify-center' : 'md:col-span-5 md:justify-end lg:col-span-4',
             )}
           >
-            {links.map(({ id, link }, index) => (
-              <CMSLink key={id ?? index} size="lg" {...link} />
+            {keyedRows(links).map(({ row: { link }, key }) => (
+              <CMSLink key={key} size="lg" {...link} />
             ))}
           </div>
         ) : null}
