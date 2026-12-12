@@ -1,8 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
+import messages from '../../messages/en.json'
 import { FormBlock } from '@/blocks/Form/Component'
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: keyof typeof messages.form) => messages.form[key],
+}))
 vi.mock('@/components/RichText', () => ({ default: () => null }))
 const push = vi.hoisted(() => vi.fn())
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -167,3 +171,29 @@ it.each([true, false])(
     }
   },
 )
+
+it('places the required marker after both text and checkbox labels', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  render(
+    createElement(FormBlock, {
+      blockType: 'formBlock',
+      form: {
+        id: 1,
+        ...baseForm,
+        fields: [
+          { blockType: 'text', name: 'name', label: 'Name', required: true },
+          { blockType: 'checkbox', name: 'agree', label: 'I agree', required: true },
+        ],
+      },
+    }),
+  )
+  expect(screen.getByRole('textbox', { name: /^Name\s*\*/ })).toBeDefined()
+  expect(screen.getByRole('checkbox', { name: /^I agree\s*\*/ })).toBeDefined()
+})

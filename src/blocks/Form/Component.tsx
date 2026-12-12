@@ -1,4 +1,5 @@
 'use client'
+import { useTranslations } from 'next-intl'
 import { isPopulated } from '@/utilities/isPopulated'
 
 import type { Form, FormBlock as FormBlockProps, FormSubmission } from '@/payload-types'
@@ -29,6 +30,7 @@ const PopulatedFormBlock = ({
   introContent,
 }: Omit<FormBlockProps, 'form'> & { form: Form }) => {
   const { confirmationMessage, confirmationType, redirect, submitButtonLabel } = form
+  const t = useTranslations('form')
   const instanceID = useId()
   const formID = `form-${form.id}-${instanceID}`
   const { inputs, defaultValues } = prepareFields(form.fields, formID)
@@ -68,7 +70,7 @@ const PopulatedFormBlock = ({
         const result = payloadErrorResponseSchema.safeParse(await response.json().catch(() => null))
         setSubmission({
           kind: 'error',
-          message: (result.success && result.data.errors[0]?.message) || 'Internal Server Error',
+          message: (result.success && result.data.errors[0]?.message) || t('serverError'),
           status: response.status,
         })
         return
@@ -86,14 +88,17 @@ const PopulatedFormBlock = ({
       {enableIntro && introContent && !hasSubmitted && (
         <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} />
       )}
-      <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
+      <div className="rounded border border-border p-4 sm:p-6">
         <FormProvider {...formMethods}>
           {hasSubmitted && confirmationType === 'message' && confirmationMessage && (
-            <RichText data={confirmationMessage} />
+            <RichText enableGutter={false} data={confirmationMessage} />
           )}
-          {submission.kind === 'loading' && <p>Loading, please wait...</p>}
+          {submission.kind === 'loading' && <p>{t('loading')}</p>}
           {submission.kind === 'error' && (
-            <div role="alert">{`${submission.status}: ${submission.message}`}</div>
+            <div
+              className="mb-4 text-sm text-red-700 dark:text-red-300"
+              role="alert"
+            >{`${submission.status}: ${submission.message}`}</div>
           )}
           {!hasSubmitted && (
             <form
@@ -102,11 +107,11 @@ const PopulatedFormBlock = ({
               onSubmit={(event) => {
                 handleSubmit(onSubmit)(event).catch(() => {
                   if (formRef.current)
-                    setSubmission({ kind: 'error', status: 500, message: 'Something went wrong.' })
+                    setSubmission({ kind: 'error', status: 500, message: t('error') })
                 })
               }}
             >
-              <div className="mb-4 last:mb-0">
+              <div className="mb-6">
                 {inputs.map(({ field, name }) => {
                   return (
                     <div className="mb-6 last:mb-0" key={name}>
