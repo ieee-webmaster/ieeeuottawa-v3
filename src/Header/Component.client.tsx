@@ -73,11 +73,11 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
       <div className="container flex h-full items-center justify-between gap-4 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-6">
         <Link
           href="/"
-          className="flex shrink-0 items-center rounded-md py-3 xl:justify-self-start"
+          className="flex min-w-0 items-center rounded-md py-3 xl:justify-self-start"
           aria-label={t('home')}
           onClick={() => setMenuOpen(false)}
         >
-          <Logo className={cn(styles.logo, 'w-[7.5rem] sm:w-[8rem] md:w-[9.375rem]')} />
+          <Logo className={cn(styles.logo, 'w-[7.5rem] max-w-full sm:w-[8rem] md:w-[9.375rem]')} />
         </Link>
 
         <div className="hidden items-center gap-2 xl:flex xl:justify-self-center">
@@ -106,7 +106,7 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
           </Link>
         </div>
 
-        <div className="flex items-center gap-1 xl:hidden">
+        <div className="flex shrink-0 items-center gap-1 xl:hidden">
           <LocaleSwitcher className="inline-flex h-10 items-center justify-center rounded-md px-2.5 text-sm font-medium text-primary transition-colors hover:bg-foreground/5 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0" />
           <Link
             href="/search"
