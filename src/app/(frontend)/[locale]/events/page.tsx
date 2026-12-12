@@ -46,7 +46,7 @@ export default async function EventsPage({ params: paramsPromise }: Args) {
         <h1 className="page-title">{t('title')}</h1>
         <p className="page-intro">{t('description')}</p>
         {upcoming.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('noUpcoming')}</p>
+          <p className="text-base text-muted-foreground">{t('noUpcoming')}</p>
         )}
       </header>
       <div className="space-y-12 md:space-y-16">

@@ -58,12 +58,12 @@ export const CommitteeTeamMembersBlock: React.FC<Props> = async ({ committee, id
     <div id={id ? `block-${id}` : undefined}>
       <SectionShell theme="default">
         <header className="mb-8 space-y-3">
-          <p className="font-mono text-sm text-muted-foreground">{committeeDoc.Year}</p>
+          <p className="font-mono text-xs text-muted-foreground">{committeeDoc.Year}</p>
           <h2 className="section-title">{teamDoc.name}</h2>
         </header>
         {orderedMembers.length === 0 ? (
           <div className="border-t border-border py-8">
-            <h3 className="text-xl font-medium">{t('teamDataPending')}</h3>
+            <h3 className="card-title">{t('teamDataPending')}</h3>
             <p className="mt-2 max-w-lg text-base leading-relaxed text-muted-foreground">
               {t('teamNotFinalized', { year: committeeDoc.Year })}
             </p>

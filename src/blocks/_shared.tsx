@@ -9,7 +9,7 @@ const sectionShellClasses: Record<BlockTheme, string> = {
   default: 'bg-transparent text-foreground',
   muted: 'bg-muted/50 text-foreground',
   accent: 'bg-background text-foreground',
-  dark: 'bg-background text-white [--rule:theme(colors.white/15)] [--mute:theme(colors.white/65)]',
+  dark: 'bg-background text-white',
 }
 
 export const themeRule: Record<BlockTheme, string> = {
