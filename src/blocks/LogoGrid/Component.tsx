@@ -9,29 +9,44 @@ import { Media } from '@/components/Media'
 import { cn } from '@/utilities/ui'
 import { Eyebrow, SectionShell, themeMutedText } from '@/blocks/_shared'
 
-export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
-  description,
-  eyebrow,
-  items,
-  style = 'grid',
-  theme,
-  title,
-}) => {
+function hasSingleLogo({ items, description, eyebrow }: LogoGridBlockProps) {
+  const item = items?.[0]
+  return (
+    items?.length === 1 && isPopulated(item?.logo) && !description && !eyebrow && !item?.description
+  )
+}
+
+export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
+  const { description, eyebrow, items, style, theme, title } = props
   const t = theme ?? 'default'
   const featured = style === 'featured'
+  const singleLogo = featured && hasSingleLogo(props)
 
   return (
     <SectionShell
       theme={t}
       padding={featured ? 'py-5 md:py-6' : undefined}
-      className="border-y border-border"
+      className={cn(
+        'border-y border-border',
+        singleLogo && t === 'default' && 'bg-white text-[var(--ieee-blue)]',
+      )}
     >
-      <div className={cn(featured && 'flex flex-col gap-6 md:flex-row md:items-center md:gap-12')}>
-        <header className={cn('space-y-3', featured ? 'shrink-0 md:max-w-xs' : 'mb-10')}>
+      <div
+        className={cn(
+          singleLogo
+            ? 'flex items-center justify-center gap-4 sm:gap-10'
+            : featured && 'flex flex-col gap-6 md:flex-row md:items-center md:gap-12',
+        )}
+      >
+        <header className={cn('space-y-3', featured ? 'md:shrink-0 md:max-w-xs' : 'mb-10')}>
           {eyebrow && <Eyebrow theme={t}>{eyebrow}</Eyebrow>}
           <h2
             className={
-              featured ? 'font-mono text-xs font-medium uppercase tracking-wider' : 'section-title'
+              singleLogo
+                ? 'font-mono text-xs font-medium md:text-sm'
+                : featured
+                  ? 'font-mono text-xs font-medium uppercase tracking-wider'
+                  : 'section-title'
             }
           >
             {title}
@@ -44,9 +59,11 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
         </header>
         <ul
           className={cn(
-            featured
-              ? 'flex min-w-0 flex-1 flex-wrap items-center gap-8'
-              : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4',
+            singleLogo
+              ? 'min-w-0 w-[54vw] max-w-sm'
+              : featured
+                ? 'flex min-w-0 flex-1 flex-wrap items-center gap-8'
+                : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4',
           )}
         >
           {keyedRows(items).map(({ row: item, key }) => {
@@ -60,8 +77,8 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
                   <Media
                     resource={item.logo}
                     alt={item.name}
-                    sizesPreset="quarter"
-                    className="w-full bg-white px-4 py-3"
+                    sizesPreset={singleLogo ? 'half' : 'quarter'}
+                    className={cn('w-full bg-white', !singleLogo && 'px-4 py-3')}
                     pictureClassName="block"
                     imgClassName="h-12 w-full object-contain"
                   />
@@ -85,7 +102,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = ({
               </>
             )
             return (
-              <li key={key} className={cn(featured && 'w-64 max-w-full')}>
+              <li key={key} className={cn(featured && !singleLogo && 'w-64 max-w-full')}>
                 {item.enableLink ? (
                   <CMSLink
                     {...item.link}
