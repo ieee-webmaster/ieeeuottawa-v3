@@ -5,7 +5,7 @@ import type { CTABandBlock as CTABandBlockProps } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeMutedText } from '@/blocks/_shared'
+import { Eyebrow, SectionShell } from '@/blocks/_shared'
 
 export const CTABandBlock: React.FC<CTABandBlockProps> = ({
   alignment = 'left',
@@ -19,28 +19,20 @@ export const CTABandBlock: React.FC<CTABandBlockProps> = ({
   const centered = alignment === 'center'
 
   return (
-    <SectionShell theme={t} padding="py-12 md:py-16" className="cta-band border-y border-border">
+    <SectionShell theme={t} className="cta-band border-y border-border">
       <div
         className={cn(
-          'relative grid gap-10',
+          'relative grid gap-6',
           centered ? 'place-items-center text-center' : 'md:grid-cols-12 md:items-center md:gap-12',
         )}
       >
-        <div className={cn('space-y-4', centered ? 'max-w-2xl' : 'md:col-span-7 lg:col-span-8')}>
+        <div className={cn('space-y-3', centered ? 'max-w-2xl' : 'md:col-span-7 lg:col-span-8')}>
           {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
 
           <h2 className="section-title">{title}</h2>
 
           {description ? (
-            <p
-              className={cn(
-                'max-w-xl text-base leading-relaxed',
-                themeMutedText[t],
-                centered && 'mx-auto',
-              )}
-            >
-              {description}
-            </p>
+            <p className={cn('section-copy max-w-xl', centered && 'mx-auto')}>{description}</p>
           ) : null}
         </div>
 

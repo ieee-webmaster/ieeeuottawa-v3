@@ -8,11 +8,11 @@ import type { CardGridBlock as CardGridBlockProps } from '@/payload-types'
 import { CMSLink } from '@/components/Link'
 import { Media } from '@/components/Media'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeKickerText, themeMutedText, themeRule } from '@/blocks/_shared'
+import { Eyebrow, SectionShell, themeKickerText, themeRule } from '@/blocks/_shared'
 
 const gridColumnClasses: Record<NonNullable<CardGridBlockProps['columns']>, string> = {
   '2': 'md:grid-cols-2',
-  '3': 'md:grid-cols-2 lg:grid-cols-3',
+  '3': 'md:grid-cols-3',
   '4': 'md:grid-cols-2 lg:grid-cols-4',
 }
 
@@ -42,13 +42,9 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
   return (
     <SectionShell theme={t}>
       <header className="mb-8 max-w-3xl space-y-3">
-        <div className="space-y-5">
-          {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
-          <h2 className="section-title">{title}</h2>
-        </div>
-        {description ? (
-          <p className={cn('text-base leading-relaxed', themeMutedText[t])}>{description}</p>
-        ) : null}
+        {eyebrow ? <Eyebrow theme={t}>{eyebrow}</Eyebrow> : null}
+        <h2 className="section-title">{title}</h2>
+        {description ? <p className="section-copy">{description}</p> : null}
       </header>
 
       {variant !== 'text' && <div className={cn('h-px w-full', themeRule[t])} />}
@@ -56,8 +52,8 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
       {cards?.length > 0 ? (
         <div
           className={cn(
-            'grid gap-x-8 gap-y-10',
-            variant !== 'text' && 'pt-7',
+            'grid gap-x-6 gap-y-8 md:gap-y-10',
+            variant !== 'text' && 'pt-8',
             gridColumnClasses[columns],
           )}
         >
@@ -65,7 +61,7 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
             <article
               key={key}
               className={cn(
-                'group flex h-full flex-col',
+                'group flex h-full min-w-0 flex-col',
                 variant === 'text'
                   ? cn(
                       'gap-4 border-t pt-6',
@@ -75,19 +71,17 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
               )}
             >
               {variant === 'photo' && isPopulated(card.media) ? (
-                <div className="relative overflow-hidden">
-                  <Media
-                    fill
-                    className={cn(
-                      'relative aspect-square overflow-hidden bg-foreground/5',
-                      t === 'dark' && 'bg-white/5',
-                    )}
-                    imgClassName="object-cover object-top"
-                    pictureClassName="relative block h-full w-full"
-                    resource={card.media}
-                    sizesPreset={mediaSizesPreset}
-                  />
-                </div>
+                <Media
+                  fill
+                  className={cn(
+                    'relative aspect-[4/3] overflow-hidden bg-foreground/5',
+                    t === 'dark' && 'bg-white/5',
+                  )}
+                  imgClassName="object-cover"
+                  pictureClassName="relative block h-full w-full"
+                  resource={card.media}
+                  sizesPreset={mediaSizesPreset}
+                />
               ) : null}
 
               {variant === 'icon' && isPopulated(card.media) ? (
@@ -102,11 +96,11 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
                 </div>
               ) : null}
 
-              <div className="flex flex-1 flex-col gap-3">
+              <div className="flex flex-1 flex-col gap-2 break-words">
                 {card.kicker ? (
                   <p
                     className={cn(
-                      'font-mono text-[0.7rem] uppercase tracking-[0.22em]',
+                      'font-mono text-xs font-medium uppercase tracking-widest',
                       themeKickerText[t],
                     )}
                   >
@@ -114,23 +108,17 @@ export const CardGridBlock: React.FC<CardGridBlockProps> = ({
                   </p>
                 ) : null}
 
-                <h3 className="text-balance font-display text-xl font-medium leading-tight tracking-tight md:text-2xl">
-                  {card.title}
-                </h3>
+                <h3 className="card-title">{card.title}</h3>
 
-                {card.description ? (
-                  <p className={cn('text-sm leading-relaxed', themeMutedText[t])}>
-                    {card.description}
-                  </p>
-                ) : null}
+                {card.description ? <p className="section-copy">{card.description}</p> : null}
 
                 {card.enableLink ? (
-                  <div className="mt-auto inline-flex items-center gap-2 pt-3">
+                  <div className="mt-auto inline-flex items-center gap-2">
                     <CMSLink
                       {...card.link}
                       appearance="inline"
                       className={cn(
-                        'inline-flex min-h-11 items-center gap-2 font-mono text-sm transition-colors hover:text-[hsl(var(--interactive))]',
+                        'inline-flex min-h-11 items-center gap-2 font-mono text-sm underline-offset-4 hover:underline focus-visible:underline',
                         t === 'dark' ? 'text-white' : 'text-primary',
                       )}
                     >

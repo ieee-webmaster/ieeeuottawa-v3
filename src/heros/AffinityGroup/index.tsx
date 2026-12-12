@@ -12,8 +12,12 @@ import { SectionShell } from '@/blocks/_shared'
 export const AffinityGroupHero: React.FC<Page['hero']> = ({ links, media, richText, logo }) => {
   return (
     <SectionShell theme="muted">
-      <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-        <div className="flex flex-col items-start gap-4 md:gap-6">
+      <div
+        className={
+          isPopulated(media) ? 'grid items-center gap-8 md:grid-cols-2 md:gap-12' : 'max-w-3xl'
+        }
+      >
+        <div className="flex min-w-0 flex-col items-start gap-6">
           {isPopulated(logo) && (
             <div className="mb-2">
               <Media
@@ -33,7 +37,7 @@ export const AffinityGroupHero: React.FC<Page['hero']> = ({ links, media, richTe
           )}
 
           {links && links.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-4">
+            <ul className="flex flex-wrap gap-3">
               {keyedRows(links).map(({ row: { link }, key }) => (
                 <li key={key}>
                   <CMSLink {...link} />

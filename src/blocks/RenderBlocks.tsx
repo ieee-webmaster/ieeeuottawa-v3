@@ -25,7 +25,7 @@ const renderBlock = (block: Page['layout'][number]) => {
     case 'archive':
       return <ArchiveBlock {...block} />
     case 'banner':
-      return <BannerBlock {...block} />
+      return <BannerBlock className="container" {...block} />
     case 'cardGrid':
       return <CardGridBlock {...block} />
     case 'committeeTeamMembers':
@@ -35,7 +35,11 @@ const renderBlock = (block: Page['layout'][number]) => {
     case 'content':
       return <ContentBlock {...block} />
     case 'cta':
-      return <CallToActionBlock {...block} />
+      return (
+        <div className="container">
+          <CallToActionBlock {...block} />
+        </div>
+      )
     case 'formBlock':
       return <FormBlock {...block} />
     case 'gallery':
@@ -43,7 +47,7 @@ const renderBlock = (block: Page['layout'][number]) => {
     case 'logoGrid':
       return <LogoGridBlock {...block} />
     case 'mediaBlock':
-      return <MediaBlock {...block} disableInnerContainer />
+      return <MediaBlock {...block} />
     case 'quickLinks':
       return <QuickLinksBlock {...block} />
     case 'splitSection':
@@ -62,7 +66,7 @@ export const RenderBlocks = ({ blocks }: { blocks: Page['layout'] }) => (
     {keyedRows(blocks).map(({ row: block, key }) => {
       const content = renderBlock(block)
       return blocksNeedingOuterSpacing.has(block.blockType) ? (
-        <div className="my-16" key={key}>
+        <div className="my-12 md:my-16" key={key}>
           {content}
         </div>
       ) : (

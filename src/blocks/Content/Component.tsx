@@ -16,16 +16,18 @@ const columnClasses = {
 
 export const ContentBlock: React.FC<ContentBlockProps> = ({ columns }) => {
   return (
-    <div className="container my-16">
-      <div className="grid grid-cols-4 lg:grid-cols-12 gap-y-8 gap-x-16">
+    <div className="container my-12 md:my-16">
+      <div className="grid grid-cols-4 gap-x-6 gap-y-8 lg:grid-cols-12 lg:gap-x-12">
         {keyedRows(columns).map(({ row: { enableLink, link, richText, size }, key }) => (
           <div
-            className={cn('col-span-4', columnClasses[size ?? 'oneThird'], {
+            className={cn('col-span-4 min-w-0 space-y-4', columnClasses[size ?? 'oneThird'], {
               'md:col-span-2': size !== 'full',
             })}
             key={key}
           >
-            {richText && <RichText data={richText} enableGutter={false} />}
+            {richText && (
+              <RichText className="mx-0 max-w-prose" data={richText} enableGutter={false} />
+            )}
 
             {enableLink && <CMSLink {...link} />}
           </div>

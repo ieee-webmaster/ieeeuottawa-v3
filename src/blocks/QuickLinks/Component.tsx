@@ -6,7 +6,7 @@ import type { QuickLinksBlock as QuickLinksBlockProps } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeKickerText, themeMutedText, themeRule } from '@/blocks/_shared'
+import { Eyebrow, SectionShell, themeKickerText, themeRule } from '@/blocks/_shared'
 
 export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
   description,
@@ -23,9 +23,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
       <header className="mb-8 max-w-3xl space-y-3">
         {eyebrow && <Eyebrow theme={t}>{eyebrow}</Eyebrow>}
         <h2 className="section-title">{title}</h2>
-        {description && (
-          <p className={cn('text-base leading-relaxed', themeMutedText[t])}>{description}</p>
-        )}
+        {description && <p className="section-copy">{description}</p>}
       </header>
 
       <div className={cn('h-px w-full', themeRule[t])} />
@@ -37,7 +35,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
               <article
                 key={key}
                 className={cn(
-                  'group relative flex flex-col gap-3 p-7 transition-colors duration-300 focus-within:ring-2 focus-within:ring-inset md:p-8',
+                  'group relative flex min-w-0 flex-col gap-2 p-5 transition-colors duration-300 focus-within:ring-2 focus-within:ring-inset md:p-8',
                   // Use theme bg as tile bg so the gap-px reads as hairlines
                   t === 'dark' && 'bg-background hover:bg-card focus-within:ring-white/80',
                   t === 'accent' && 'bg-background hover:bg-primary/5 focus-within:ring-primary',
@@ -48,7 +46,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                 )}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <h3 className="text-balance text-xl font-medium leading-tight tracking-tight transition-colors duration-300 group-hover:text-primary md:text-2xl">
+                  <h3 className="card-title transition-colors group-hover:text-primary">
                     {item.title}
                   </h3>
                   <ArrowUpRight
@@ -60,11 +58,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                   />
                 </div>
 
-                {item.description ? (
-                  <p className={cn('text-sm leading-relaxed', themeMutedText[t])}>
-                    {item.description}
-                  </p>
-                ) : null}
+                {item.description ? <p className="section-copy">{item.description}</p> : null}
 
                 <CMSLink
                   {...item.link}
@@ -100,26 +94,22 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
                 </CMSLink>
                 <div
                   className={cn(
-                    'grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-5 transition-colors',
+                    'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-2 py-5 transition-colors',
                     t === 'dark'
                       ? 'group-hover:bg-white/[0.03]'
                       : 'group-hover:bg-foreground/[0.025]',
                   )}
                 >
                   <div className="space-y-1.5">
-                    <h3 className="text-balance text-lg font-medium leading-snug transition-colors group-hover:text-primary md:text-xl">
+                    <h3 className="break-words text-balance font-display text-lg font-medium leading-snug transition-colors group-hover:text-primary md:text-xl">
                       {item.title}
                     </h3>
-                    {item.description ? (
-                      <p className={cn('max-w-2xl text-sm leading-relaxed', themeMutedText[t])}>
-                        {item.description}
-                      </p>
-                    ) : null}
+                    {item.description ? <p className="section-copy">{item.description}</p> : null}
                   </div>
                   <ArrowUpRight
                     aria-hidden="true"
                     className={cn(
-                      'h-5 w-5 self-center transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5',
+                      'h-5 w-5 self-center transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5',
                       themeKickerText[t],
                     )}
                   />

@@ -7,7 +7,7 @@ import type { LogoGridBlock as LogoGridBlockProps } from '@/payload-types'
 import { CMSLink } from '@/components/Link'
 import { Media } from '@/components/Media'
 import { cn } from '@/utilities/ui'
-import { Eyebrow, SectionShell, themeMutedText } from '@/blocks/_shared'
+import { Eyebrow, SectionShell } from '@/blocks/_shared'
 
 type LogoItem = LogoGridBlockProps['items'][number]
 
@@ -65,7 +65,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
             {title}
           </h2>
           {description && (
-            <p className={cn('mt-3 max-w-xl text-sm leading-relaxed', themeMutedText[t])}>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
               {description}
             </p>
           )}
@@ -100,7 +100,7 @@ export const LogoGridBlock: React.FC<LogoGridBlockProps> = (props) => {
                   <span className="mt-3 block font-display text-xl">{item.name}</span>
                 )}
                 {item.description && (
-                  <p className={cn('mt-3 text-sm leading-relaxed', themeMutedText[t])}>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                     {item.description}
                   </p>
                 )}

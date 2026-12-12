@@ -64,9 +64,9 @@ function HeaderContent({ socialLinks, showSocialLabels, navItems }: HeaderClient
         'sticky top-0 z-40 w-full transition-colors duration-200',
         styles.header,
         menuOpen
-          ? 'border-border bg-background'
+          ? 'border-b border-border bg-background'
           : scrolled
-            ? 'border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60'
+            ? 'border-b border-border bg-background/95 backdrop-blur-md'
             : 'border-transparent bg-background',
       )}
     >

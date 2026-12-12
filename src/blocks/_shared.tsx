@@ -19,13 +19,6 @@ export const themeRule: Record<BlockTheme, string> = {
   dark: 'bg-white/25',
 }
 
-export const themeMutedText: Record<BlockTheme, string> = {
-  default: 'text-muted-foreground',
-  muted: 'text-muted-foreground',
-  accent: 'text-white/80',
-  dark: 'text-white/65',
-}
-
 export const themeKickerText: Record<BlockTheme, string> = {
   default: 'text-primary',
   muted: 'text-primary',
@@ -81,7 +74,7 @@ export const Eyebrow: React.FC<EyebrowProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-3 font-mono text-[0.7rem] font-medium uppercase tracking-[0.28em]',
+        'inline-flex items-center gap-3 font-mono text-xs font-medium uppercase tracking-widest',
         themeKickerText[theme],
         className,
       )}
