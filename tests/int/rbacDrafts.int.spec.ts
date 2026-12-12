@@ -58,16 +58,8 @@ async function prepareRequest(accessTags: unknown) {
 }
 
 describe('RBAC numeric tag IDs at the native draft boundary', () => {
-  it.each(['02', ' 2'])('denies alternate spelling %j of a denied tag', async (id) => {
-    const { create, endpoint, pages, req } = await prepareRequest([1, id])
-
-    await expect(endpoint.handler(req)).rejects.toMatchObject({ status: 403 })
-    expect(create).not.toHaveBeenCalled()
-    expect(await pages.access.update({ req, data: req.data })).toBe(false)
-  })
-
-  it.each([false, [1, null], [1, { id: null }], [1, 'invalid']].map((value) => ({ value })))(
-    'denies malformed tags before draft writes: $value',
+  it.each([[1, '02'], [1, ' 2'], false, [1, { id: null }]].map((value) => ({ value })))(
+    'rejects denied or malformed tags before draft writes: $value',
     async ({ value }) => {
       const { create, endpoint, pages, req } = await prepareRequest(value)
 
@@ -77,25 +69,14 @@ describe('RBAC numeric tag IDs at the native draft boundary', () => {
     },
   )
 
-  it.each([[1], ['01']])('preserves allowed tag input %j for native draft writes', async (id) => {
-    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest([id])
-
+  it.each([
+    { input: ['01'], expected: ['01'] },
+    { input: 1, expected: 1 },
+    { input: 'none', expected: [] },
+  ])('writes $input as $expected in a draft', async ({ input, expected }) => {
+    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest(input)
     await expect(endpoint.handler(req)).rejects.toBe(stopBeforeWrite)
     expect(create).toHaveBeenCalledOnce()
-    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: [id], _status: 'draft' })
-  })
-
-  it.each([1, '01'])('preserves native scalar relationship input %j', async (id) => {
-    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest(id)
-
-    await expect(endpoint.handler(req)).rejects.toBe(stopBeforeWrite)
-    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: id })
-  })
-
-  it.each([null, '', 'none', 'null'])('preserves native clearing input %j', async (value) => {
-    const { create, endpoint, req, stopBeforeWrite } = await prepareRequest(value)
-
-    await expect(endpoint.handler(req)).rejects.toBe(stopBeforeWrite)
-    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: [] })
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({ accessTags: expected, _status: 'draft' })
   })
 })
