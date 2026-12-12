@@ -30,12 +30,13 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test:int
-      - name: Verify generated files and migrated schema
+      - name: Check unused code, generated files and migrated schema
         env:
           POSTGRES_URL: postgres://postgres:localtest@127.0.0.1:5432/postgres
           PAYLOAD_SECRET: local-only-test
           BLOB_READ_WRITE_TOKEN: vercel_blob_rw_local_dummy
         run: |
+          pnpm knip
           pnpm generate:types
           pnpm generate:importmap
           git diff --exit-code -- src/payload-types.ts 'src/app/(payload)/admin/importMap.js'

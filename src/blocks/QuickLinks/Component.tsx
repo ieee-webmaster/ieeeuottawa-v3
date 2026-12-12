@@ -13,7 +13,7 @@ export const QuickLinksBlock: React.FC<QuickLinksBlockProps> = ({
   eyebrow,
   links,
   style = 'cards',
-  theme = 'default',
+  theme,
   title,
 }) => {
   const t = theme ?? 'default'

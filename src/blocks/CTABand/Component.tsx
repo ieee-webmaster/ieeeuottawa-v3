@@ -12,7 +12,7 @@ export const CTABandBlock: React.FC<CTABandBlockProps> = ({
   description,
   eyebrow,
   links,
-  theme = 'accent',
+  theme,
   title,
 }) => {
   const t = theme ?? 'accent'

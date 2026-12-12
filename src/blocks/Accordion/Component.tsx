@@ -11,7 +11,7 @@ export const AccordionBlockComponent: React.FC<AccordionBlockProps> = ({
   description,
   eyebrow,
   items,
-  theme = 'default',
+  theme,
   title,
 }) => {
   const t = theme ?? 'default'
