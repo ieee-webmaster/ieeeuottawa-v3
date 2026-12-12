@@ -1,4 +1,5 @@
 'use client'
+import { navigationId } from '@/instrumentation-client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SearchIcon, XIcon } from 'lucide-react'
@@ -67,9 +68,11 @@ export const Search: React.FC<Props> = ({ initialValue = '' }) => {
           onChange={(event) => {
             const input = event.currentTarget
             const text = input.value
+            const startedAt = navigationId
             setDraft({ ...draft, text })
             schedule(() => {
-              if (input.isConnected && input.value === text) updateRoute(text)
+              if (navigationId === startedAt && input.isConnected && input.value === text)
+                updateRoute(text)
             }, 200)
           }}
           placeholder={t('placeholder')}

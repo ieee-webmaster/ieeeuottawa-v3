@@ -11,6 +11,14 @@ assert.match(
 )
 const payload = await getPayload({ config })
 try {
+  const media = payload.collections.media.config.defaultPopulate
+  assert.ok(payload.config.serverURL)
+  assert.ok(media?.filename && media.url && media.mimeType)
+  assert.ok(media.sizes && typeof media.sizes === 'object' && media.sizes.thumbnail)
+  for (const size of Object.values(media.sizes)) {
+    assert.partialDeepStrictEqual(size, { filename: true, url: true })
+  }
+
   for (const { slug } of payload.config.collections) {
     await payload.find({ collection: slug, depth: 0, limit: 1, overrideAccess: true })
   }

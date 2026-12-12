@@ -11,6 +11,7 @@ vi.mock('@/i18n/navigation', () => ({
   useRouter: () => router,
 }))
 
+import { onRouterTransitionStart } from '@/instrumentation-client'
 import { Search } from '@/search/Component'
 
 afterEach(() => {
@@ -53,6 +54,16 @@ describe('search interactions', () => {
     expect(window.location.search).toBe('')
     expect(screen.queryByRole('button', { name: 'clear' })).toBeNull()
   })
+})
+
+it('yields to a navigation before its destination has mounted', async () => {
+  vi.useFakeTimers()
+  window.history.replaceState(null, '', '/fr/search?q=before')
+  render(createElement(Search, { initialValue: 'before' }))
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'draft' } })
+  onRouterTransitionStart()
+  await act(() => vi.advanceTimersByTime(250))
+  expect(window.location.search).toBe('?q=before')
 })
 
 it('respects a newer search navigation while a debounce is pending', async () => {

@@ -2,6 +2,7 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { unstable_cache } from 'next/cache'
 import {
+  PUBLIC_CACHE_TAGS,
   PUBLIC_CACHE_VERSION,
   publicCacheTags,
   STATIC_CONTENT_REVALIDATE_SECONDS,
@@ -29,5 +30,5 @@ async function getRedirects(depth = 1) {
 export const getCachedRedirects = () =>
   unstable_cache(async () => getRedirects(), [PUBLIC_CACHE_VERSION, 'redirects'], {
     revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
-    tags: publicCacheTags('redirects'),
+    tags: publicCacheTags('redirects', PUBLIC_CACHE_TAGS.pages, PUBLIC_CACHE_TAGS.posts),
   })

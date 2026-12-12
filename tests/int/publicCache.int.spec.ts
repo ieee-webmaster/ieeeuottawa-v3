@@ -25,6 +25,8 @@ vi.mock('payload', () => ({ getPayload: vi.fn() }))
 
 import { revalidatePublicCacheTags } from '@/hooks/revalidatePublicContent'
 import { PUBLIC_CACHE_TAGS, publicCacheTags } from '@/utilities/publicCache'
+import { getCachedDocumentByID } from '@/utilities/getDocument'
+import { getCachedRedirects } from '@/utilities/getRedirects'
 import { getCachedPageBySlug } from '@/utilities/publicCms'
 
 describe('public cache tags', () => {
@@ -51,6 +53,7 @@ describe('public cache tags', () => {
         tags: [
           PUBLIC_CACHE_TAGS.all,
           PUBLIC_CACHE_TAGS.pages,
+          PUBLIC_CACHE_TAGS.committee,
           PUBLIC_CACHE_TAGS.posts,
           PUBLIC_CACHE_TAGS.events,
           PUBLIC_CACHE_TAGS.media,
@@ -58,6 +61,17 @@ describe('public cache tags', () => {
       },
     ])
   })
+
+  it.each(['pages', 'posts'] as const)(
+    'invalidates populated and ID-only redirects when %s change',
+    (collection) => {
+      getCachedRedirects()
+      getCachedDocumentByID(collection, '42', 'fr')
+      const tag = PUBLIC_CACHE_TAGS[collection]
+      expect(cacheOptions[0]?.tags).toEqual(expect.arrayContaining(['redirects', tag]))
+      expect(cacheOptions[1]?.tags).toContain(tag)
+    },
+  )
 
   it('revalidates only the explicitly requested tags', () => {
     revalidatePublicCacheTags([PUBLIC_CACHE_TAGS.posts])

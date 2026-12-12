@@ -2,7 +2,7 @@
 
 import type { PayloadAdminBarProps, PayloadMeUser } from '@payloadcms/admin-bar'
 
-import { usePathname, useRouter } from '@/i18n/navigation'
+import { useRouter } from '@/i18n/navigation'
 import { cn } from '@/utilities/ui'
 import { useSelectedLayoutSegments } from 'next/navigation'
 import { PayloadAdminBar } from '@payloadcms/admin-bar'
@@ -35,7 +35,6 @@ export const AdminBar: React.FC<{
   const [show, setShow] = useState(false)
   const collection = segments[0] === 'posts' ? 'posts' : 'pages'
   const router = useRouter()
-  const pathname = usePathname()
 
   const onAuthChange = React.useCallback((user: PayloadMeUser) => {
     setShow(Boolean(user?.id))
@@ -66,7 +65,6 @@ export const AdminBar: React.FC<{
             fetch('/next/exit-preview')
               .then((response) => {
                 if (!response.ok) throw new Error(response.statusText)
-                router.replace(pathname)
                 router.refresh()
               })
               .catch((error: unknown) => console.error('Could not exit preview', error))

@@ -14,6 +14,9 @@ import {
 } from '@/hooks/revalidatePublicContent'
 import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
 
+// Blob storage needs the filename to resolve every selected URL.
+const imageFields = { filename: true, height: true, url: true, width: true } as const
+
 export const Media: CollectionConfig<'media'> = {
   slug: 'media',
   folders: true,
@@ -25,57 +28,23 @@ export const Media: CollectionConfig<'media'> = {
   },
   defaultPopulate: {
     alt: true,
-    filename: true,
-    height: true,
     mimeType: true,
+    ...imageFields,
     sizes: {
-      large: {
-        filename: true,
-        height: true,
-        url: true,
-        width: true,
-      },
-      medium: {
-        filename: true,
-        height: true,
-        url: true,
-        width: true,
-      },
-      og: {
-        filename: true,
-        height: true,
-        url: true,
-        width: true,
-      },
-      small: {
-        filename: true,
-        height: true,
-        url: true,
-        width: true,
-      },
-      thumbnail: {
-        filename: true,
-        height: true,
-        url: true,
-        width: true,
-      },
-      xlarge: {
-        filename: true,
-        height: true,
-        url: true,
-        width: true,
-      },
+      large: { ...imageFields },
+      medium: { ...imageFields },
+      og: { ...imageFields },
+      small: { ...imageFields },
+      thumbnail: { ...imageFields },
+      xlarge: { ...imageFields },
     },
     updatedAt: true,
-    url: true,
-    width: true,
   },
   fields: [
     {
       name: 'alt',
       type: 'text',
       localized: true,
-      //required: true,
     },
     {
       name: 'caption',

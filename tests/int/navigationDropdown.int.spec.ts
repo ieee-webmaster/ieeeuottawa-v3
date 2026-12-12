@@ -1,14 +1,21 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement, type AnchorHTMLAttributes } from 'react'
 import { DropdownItem } from '@/Header/Nav/DropdownItem'
 
 let pathname = '/'
+const router = { replace: vi.fn(), refresh: vi.fn() }
+vi.mock('next/navigation', () => ({ useSelectedLayoutSegments: () => [] }))
+vi.mock('@payloadcms/admin-bar', () => ({
+  PayloadAdminBar: ({ onPreviewExit }: { onPreviewExit: () => void }) =>
+    createElement('button', { onClick: onPreviewExit }, 'Exit preview'),
+}))
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('@/components/Logo/Logo', () => ({ Logo: () => null }))
 vi.mock('@/components/LocaleSwitcher', () => ({ LocaleSwitcher: () => null }))
 vi.mock('@/providers/Theme/ThemeSelector', () => ({ ThemeSelector: () => null }))
 vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => router,
   usePathname: () => pathname,
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => createElement('a', props),
 }))
@@ -43,8 +50,15 @@ it('releases the mobile scroll lock on navigation and desktop resize', async () 
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'openMenu' }))
   open()
   expect(root.style.overflow).toBe('hidden')
-  pathname = '/events'
+  pathname = '/search'
   rerender(header())
+  expect(root.style.overflow).toBe('')
+  open()
+  const controls = screen.getByRole('button', { name: 'closeMenu' }).parentElement
+  if (!controls) throw new Error('Missing mobile controls')
+  const mobileSearch = within(controls).getByRole('link', { name: 'search' })
+  mobileSearch.addEventListener('click', (event) => event.preventDefault())
+  fireEvent.click(mobileSearch)
   expect(root.style.overflow).toBe('')
   open()
   act(() => {
@@ -54,4 +68,18 @@ it('releases the mobile scroll lock on navigation and desktop resize', async () 
   expect(screen.getByRole('button', { name: 'openMenu' }).getAttribute('aria-expanded')).toBe(
     'false',
   )
+})
+
+it('refreshes the current page when preview exit finishes after navigation', async () => {
+  const { AdminBar } = await import('@/components/AdminBar')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response()))
+  pathname = '/events'
+  const { rerender } = render(createElement(AdminBar))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Exit preview' }))
+    pathname = '/search'
+    rerender(createElement(AdminBar))
+  })
+  expect(router.refresh).toHaveBeenCalledOnce()
+  expect(router.replace).not.toHaveBeenCalled()
 })

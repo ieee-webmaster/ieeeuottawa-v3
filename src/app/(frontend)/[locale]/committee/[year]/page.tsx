@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, UserRound } from 'lucide-react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import type { Committee, Person, Config } from '@/payload-types'
+import type { Config } from '@/payload-types'
 import { generateStaticMeta } from '@/utilities/generateMeta'
 import { Link } from '@/i18n/navigation'
 import { SectionShell } from '@/blocks/_shared'
@@ -16,7 +16,7 @@ import {
   getCachedTeamPositions,
   getCommitteeYears,
 } from '@/utilities/publicCms'
-import { getPositionTitle, resolveCommitteePosition } from '@/utilities/committeePositions'
+import { resolveCommitteeMembers } from '@/utilities/committeePositions'
 
 export const dynamic = 'force-static'
 export const revalidate = 86400
@@ -27,12 +27,6 @@ export async function generateStaticParams() {
 
 type Args = {
   params: Promise<{ year: string; locale: Config['locale'] }>
-}
-
-type CommitteeMember = NonNullable<NonNullable<Committee['teams']>[number]['members']>[number]
-type ResolvedCommitteeMember = Omit<CommitteeMember, 'person'> & {
-  person: Person
-  positionEmail?: string | null
 }
 
 export default async function CommitteePage({ params }: Args) {
@@ -48,7 +42,6 @@ export default async function CommitteePage({ params }: Args) {
     getCommitteeYears(),
   ])
   if (!committee) notFound()
-  const isCurrentCommittee = !committeeYears.some(({ year }) => year > committee.Year)
 
   const coverImage =
     isPopulated(committee.coverImage) && hasRenderableMediaSource(committee.coverImage)
@@ -63,23 +56,13 @@ export default async function CommitteePage({ params }: Args) {
 
         const team = teamEntry.team
         const positions = await getCachedTeamPositions(team.id)
-        const data = (teamEntry.members ?? []).flatMap((member): ResolvedCommitteeMember[] => {
-          if (typeof member.person === 'number') {
-            return []
-          }
-
-          const person = member.person
-          const positionDef = resolveCommitteePosition(positions, member.role)
-
-          return [
-            {
-              ...member,
-              person,
-              role: (positionDef && getPositionTitle(positionDef, locale)) || member.role,
-              positionEmail: positionDef?.positionEmail,
-            },
-          ]
-        })
+        const data = resolveCommitteeMembers(
+          teamEntry.members,
+          positions,
+          locale,
+          committee.Year,
+          committeeYears,
+        )
 
         const id =
           team.name
@@ -93,6 +76,19 @@ export default async function CommitteePage({ params }: Args) {
       }),
     )
   ).flat()
+
+  // Reserve natural anchors (including names like "Team 2") before numbering duplicates.
+  const reserved = new Set(sections.map(({ id }) => id))
+  const counts = new Map<string, number>()
+  for (const section of sections) {
+    const base = section.id
+    let count = (counts.get(base) ?? 0) + 1
+    if (count > 1) {
+      while (reserved.has(`${base}-${count}`)) count++
+      section.id = `${base}-${count}`
+    }
+    counts.set(base, count)
+  }
 
   const hasNoData = sections.length === 0
   return (
@@ -154,7 +150,7 @@ export default async function CommitteePage({ params }: Args) {
                     key={member.id}
                     person={member.person}
                     role={member.role}
-                    positionEmail={isCurrentCommittee ? member.positionEmail : undefined}
+                    positionEmail={member.positionEmail}
                     emailLabel={t('emailMember', { name: member.person.fullName })}
                     linkedinLabel={t('linkedinProfile', { name: member.person.fullName })}
                   />
