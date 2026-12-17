@@ -37,8 +37,23 @@ const configPromise = buildConfig({
 const makeReq = async (locale: 'en' | 'fr' | 'all', storedDoc: Record<string, unknown>) => {
   const payload = new BasePayload()
   payload.config = await configPromise
-  const findByID = vi.spyOn(payload, 'findByID').mockResolvedValue(storedDoc)
-  const req = await createLocalReq({ locale }, payload)
+  const findByID = vi.fn(async (args: Parameters<BasePayload['findByID']>[0]) => {
+    await createLocalReq(
+      {
+        depth: args.depth,
+        fallbackLocale: args.fallbackLocale === false ? false : undefined,
+        locale:
+          args.locale === 'all' || args.locale === 'en' || args.locale === 'fr'
+            ? args.locale
+            : undefined,
+        req: args.req,
+      },
+      payload,
+    )
+    return storedDoc
+  })
+  Object.defineProperty(payload, 'findByID', { configurable: true, value: findByID })
+  const req = await createLocalReq({ fallbackLocale: 'en', locale }, payload)
   return { findByID, req }
 }
 
@@ -128,8 +143,10 @@ describe('Docs optional localization', () => {
       }),
     ).toBe(true)
 
-    // Cached in req.context: only one DB read across all field validations
+    // Cached per request: only one DB read across all field validations, and caller req is not mutated
     expect(findByID).toHaveBeenCalledTimes(1)
+    expect(req.locale).toBe('fr')
+    expect(req.fallbackLocale).toBe('en')
   })
 
   it('allows saving in English when a row only has French values, and rejects rows empty in both locales', async () => {
