@@ -1423,12 +1423,12 @@ export interface Doc {
         /**
          * Name of the document (e.g., "IEEE Constitution")
          */
-        name: string;
+        name?: string | null;
         /**
          * Optional description of the document
          */
         description?: string | null;
-        googleDocsUrl: string;
+        googleDocsUrl?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1440,7 +1440,7 @@ export interface Doc {
         /**
          * Name of the meeting (e.g., "General Meeting - October 2024")
          */
-        name: string;
+        name?: string | null;
         /**
          * Date the meeting took place
          */
@@ -1449,7 +1449,7 @@ export interface Doc {
          * Optional description or summary of the meeting
          */
         description?: string | null;
-        googleDocsUrl: string;
+        googleDocsUrl?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1458,12 +1458,12 @@ export interface Doc {
    */
   otherDocuments?:
     | {
-        name: string;
+        name?: string | null;
         /**
          * Optional description of the document
          */
         description?: string | null;
-        googleDocsUrl: string;
+        googleDocsUrl?: string | null;
         id?: string | null;
       }[]
     | null;

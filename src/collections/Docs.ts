@@ -6,6 +6,7 @@ import {
   buildPublicCacheAfterDelete,
 } from '@/hooks/revalidatePublicContent'
 import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
+import { requireInAtLeastOneLocale } from './Docs/localization'
 
 export const Docs: CollectionConfig = {
   slug: 'docs',
@@ -44,8 +45,8 @@ export const Docs: CollectionConfig = {
           name: 'name',
           type: 'text',
           label: 'Document Name',
-          required: true,
           localized: true,
+          validate: requireInAtLeastOneLocale('generalDocuments', 'name', 'Document name'),
           admin: {
             description: 'Name of the document (e.g., "IEEE Constitution")',
           },
@@ -62,7 +63,12 @@ export const Docs: CollectionConfig = {
         {
           name: 'googleDocsUrl',
           type: 'text',
-          required: true,
+          localized: true,
+          validate: requireInAtLeastOneLocale(
+            'generalDocuments',
+            'googleDocsUrl',
+            'Google Docs URL',
+          ),
         },
       ],
     },
@@ -79,8 +85,8 @@ export const Docs: CollectionConfig = {
           name: 'name',
           type: 'text',
           label: 'Meeting Name',
-          required: true,
           localized: true,
+          validate: requireInAtLeastOneLocale('meetingMinutes', 'name', 'Meeting name'),
           admin: {
             description: 'Name of the meeting (e.g., "General Meeting - October 2024")',
           },
@@ -105,7 +111,8 @@ export const Docs: CollectionConfig = {
         {
           name: 'googleDocsUrl',
           type: 'text',
-          required: true,
+          localized: true,
+          validate: requireInAtLeastOneLocale('meetingMinutes', 'googleDocsUrl', 'Google Docs URL'),
         },
       ],
     },
@@ -122,8 +129,8 @@ export const Docs: CollectionConfig = {
           name: 'name',
           type: 'text',
           label: 'Document Name',
-          required: true,
           localized: true,
+          validate: requireInAtLeastOneLocale('otherDocuments', 'name', 'Document name'),
         },
         {
           name: 'description',
@@ -137,7 +144,8 @@ export const Docs: CollectionConfig = {
         {
           name: 'googleDocsUrl',
           type: 'text',
-          required: true,
+          localized: true,
+          validate: requireInAtLeastOneLocale('otherDocuments', 'googleDocsUrl', 'Google Docs URL'),
         },
       ],
     },
