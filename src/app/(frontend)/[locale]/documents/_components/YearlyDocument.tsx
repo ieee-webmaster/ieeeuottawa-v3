@@ -7,7 +7,7 @@ import { Link } from '@/i18n/navigation'
 
 type DocItem = NonNullable<Doc['meetingMinutes']>[number]
 
-const formatUrl = (url?: string) => {
+const formatUrl = (url?: string | null) => {
   if (!url) return '#'
   if (url.startsWith('http://') || url.startsWith('https://')) return url
   return `https://${url}`
@@ -28,7 +28,7 @@ const DocumentSection = ({ label, items, locale }: DocumentSectionProps) => {
       <h2 className="listing-title border-b border-border pb-4">{label}</h2>
       <ul role="list" className="divide-y divide-border">
         {items.map((item) => (
-          <li key={item.id || item.name}>
+          <li key={item.id || item.name || item.googleDocsUrl}>
             <a
               href={formatUrl(item.googleDocsUrl)}
               target="_blank"
