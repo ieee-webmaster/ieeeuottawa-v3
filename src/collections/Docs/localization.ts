@@ -88,6 +88,12 @@ const loadExistingDocSections = (
   const cached = cache.get(key)
   if (cached) return cached
 
+  // Shallow-clone req so createLocalReq does not mutate caller's locale, fallbackLocale, or query.
+  const lookupReq: PayloadRequest = {
+    ...req,
+    query: { ...req.query },
+  }
+
   const promise = req.payload
     .findByID({
       collection: 'docs',
@@ -95,7 +101,7 @@ const loadExistingDocSections = (
       fallbackLocale: false,
       id,
       locale: 'all',
-      req,
+      req: lookupReq,
       select: {
         generalDocuments: true,
         meetingMinutes: true,
@@ -121,8 +127,9 @@ export const requireInAtLeastOneLocale = (
     if (hasLocalizedValue(value)) return true
 
     const errorMessage = `${label} is required in at least one language.`
+    const currentLocale = req.locale ?? 'en'
 
-    if (operation !== 'update' || id == null || req.locale === 'all') {
+    if (operation !== 'update' || id == null || currentLocale === 'all') {
       return errorMessage
     }
 
@@ -133,7 +140,6 @@ export const requireInAtLeastOneLocale = (
     const existingRow = existingSections?.[section]?.find((row) => row.id === rowId)
     if (!existingRow) return errorMessage
 
-    const currentLocale = req.locale ?? 'en'
     if (hasValueInOtherLocale(existingRow[field], currentLocale)) {
       return true
     }
