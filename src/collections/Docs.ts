@@ -1,4 +1,4 @@
-import { CollectionConfig } from 'payload'
+import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
 import { authenticated } from '@/access/authenticated'
 import { anyone } from '@/access/anyone'
 import {
@@ -6,7 +6,13 @@ import {
   buildPublicCacheAfterDelete,
 } from '@/hooks/revalidatePublicContent'
 import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
-import { requireInAtLeastOneLocale } from './Docs/localization'
+
+const requireInEnglish =
+  (label: string): TextFieldSingleValidation =>
+  (value, { req }) => {
+    if (req.locale === 'fr') return true
+    return typeof value === 'string' && value.trim().length > 0 ? true : `${label} is required.`
+  }
 
 export const Docs: CollectionConfig = {
   slug: 'docs',
@@ -46,7 +52,7 @@ export const Docs: CollectionConfig = {
           type: 'text',
           label: 'Document Name',
           localized: true,
-          validate: requireInAtLeastOneLocale('generalDocuments', 'name', 'Document name'),
+          validate: requireInEnglish('Document name'),
           admin: {
             description: 'Name of the document (e.g., "IEEE Constitution")',
           },
@@ -64,11 +70,7 @@ export const Docs: CollectionConfig = {
           name: 'googleDocsUrl',
           type: 'text',
           localized: true,
-          validate: requireInAtLeastOneLocale(
-            'generalDocuments',
-            'googleDocsUrl',
-            'Google Docs URL',
-          ),
+          validate: requireInEnglish('Google Docs URL'),
         },
       ],
     },
@@ -86,7 +88,7 @@ export const Docs: CollectionConfig = {
           type: 'text',
           label: 'Meeting Name',
           localized: true,
-          validate: requireInAtLeastOneLocale('meetingMinutes', 'name', 'Meeting name'),
+          validate: requireInEnglish('Meeting name'),
           admin: {
             description: 'Name of the meeting (e.g., "General Meeting - October 2024")',
           },
@@ -112,7 +114,7 @@ export const Docs: CollectionConfig = {
           name: 'googleDocsUrl',
           type: 'text',
           localized: true,
-          validate: requireInAtLeastOneLocale('meetingMinutes', 'googleDocsUrl', 'Google Docs URL'),
+          validate: requireInEnglish('Google Docs URL'),
         },
       ],
     },
@@ -130,7 +132,7 @@ export const Docs: CollectionConfig = {
           type: 'text',
           label: 'Document Name',
           localized: true,
-          validate: requireInAtLeastOneLocale('otherDocuments', 'name', 'Document name'),
+          validate: requireInEnglish('Document name'),
         },
         {
           name: 'description',
@@ -145,7 +147,7 @@ export const Docs: CollectionConfig = {
           name: 'googleDocsUrl',
           type: 'text',
           localized: true,
-          validate: requireInAtLeastOneLocale('otherDocuments', 'googleDocsUrl', 'Google Docs URL'),
+          validate: requireInEnglish('Google Docs URL'),
         },
       ],
     },

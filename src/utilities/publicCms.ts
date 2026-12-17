@@ -3,7 +3,6 @@ import { getPayload } from 'payload'
 import { unstable_cache } from 'next/cache'
 
 import type { Config } from '@/payload-types'
-import { resolveDocForLocale } from '@/collections/Docs/localization'
 import { teamPositionsSchema } from '@/utilities/committeePositions'
 import {
   EVENTS_REVALIDATE_SECONDS,
@@ -478,9 +477,8 @@ export const getCachedDocByYear = (year: string, locale: Locale) =>
       const result = await payload.find({
         collection: 'docs',
         depth: 0,
-        fallbackLocale: false,
         limit: 1,
-        locale: 'all',
+        locale,
         overrideAccess: false,
         pagination: false,
         where: {
@@ -490,8 +488,7 @@ export const getCachedDocByYear = (year: string, locale: Locale) =>
         },
       })
 
-      const doc = result.docs[0]
-      return doc ? resolveDocForLocale(doc, locale) : null
+      return result.docs[0] ?? null
     },
     [PUBLIC_CACHE_VERSION, 'doc', localeKey(locale), year],
     {
