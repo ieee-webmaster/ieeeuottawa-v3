@@ -5,7 +5,13 @@ import { SectionShell, themeRule, type BlockTheme } from '@/blocks/_shared'
 import { cn } from '@/utilities/ui'
 import { Link } from '@/i18n/navigation'
 
-type DocItem = NonNullable<Doc['meetingMinutes']>[number]
+type DocItem = {
+  id?: string | null
+  name?: string | null
+  description?: string | null
+  googleDocsUrl?: string | null
+  meetingDate?: string | null
+}
 
 const formatUrl = (url?: string | null) => {
   if (!url) return '#'

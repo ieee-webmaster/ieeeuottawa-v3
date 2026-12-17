@@ -1440,7 +1440,7 @@ export interface Doc {
         /**
          * Name of the meeting (e.g., "General Meeting - October 2024")
          */
-        name?: string | null;
+        name: string;
         /**
          * Date the meeting took place
          */
@@ -1449,7 +1449,7 @@ export interface Doc {
          * Optional description or summary of the meeting
          */
         description?: string | null;
-        googleDocsUrl?: string | null;
+        googleDocsUrl: string;
         id?: string | null;
       }[]
     | null;

@@ -1,4 +1,4 @@
-import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
+import type { CollectionConfig } from 'payload'
 import { authenticated } from '@/access/authenticated'
 import { anyone } from '@/access/anyone'
 import {
@@ -6,13 +6,6 @@ import {
   buildPublicCacheAfterDelete,
 } from '@/hooks/revalidatePublicContent'
 import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
-
-const requireInEnglish =
-  (label: string): TextFieldSingleValidation =>
-  (value, { req }) => {
-    if (req.locale === 'fr') return true
-    return typeof value === 'string' && value.trim().length > 0 ? true : `${label} is required.`
-  }
 
 export const Docs: CollectionConfig = {
   slug: 'docs',
@@ -52,7 +45,6 @@ export const Docs: CollectionConfig = {
           type: 'text',
           label: 'Document Name',
           localized: true,
-          validate: requireInEnglish('Document name'),
           admin: {
             description: 'Name of the document (e.g., "IEEE Constitution")',
           },
@@ -70,7 +62,6 @@ export const Docs: CollectionConfig = {
           name: 'googleDocsUrl',
           type: 'text',
           localized: true,
-          validate: requireInEnglish('Google Docs URL'),
         },
       ],
     },
@@ -87,8 +78,7 @@ export const Docs: CollectionConfig = {
           name: 'name',
           type: 'text',
           label: 'Meeting Name',
-          localized: true,
-          validate: requireInEnglish('Meeting name'),
+          required: true,
           admin: {
             description: 'Name of the meeting (e.g., "General Meeting - October 2024")',
           },
@@ -105,7 +95,6 @@ export const Docs: CollectionConfig = {
           name: 'description',
           type: 'textarea',
           label: 'Description',
-          localized: true,
           admin: {
             description: 'Optional description or summary of the meeting',
           },
@@ -113,8 +102,7 @@ export const Docs: CollectionConfig = {
         {
           name: 'googleDocsUrl',
           type: 'text',
-          localized: true,
-          validate: requireInEnglish('Google Docs URL'),
+          required: true,
         },
       ],
     },
@@ -132,7 +120,6 @@ export const Docs: CollectionConfig = {
           type: 'text',
           label: 'Document Name',
           localized: true,
-          validate: requireInEnglish('Document name'),
         },
         {
           name: 'description',
@@ -147,7 +134,6 @@ export const Docs: CollectionConfig = {
           name: 'googleDocsUrl',
           type: 'text',
           localized: true,
-          validate: requireInEnglish('Google Docs URL'),
         },
       ],
     },

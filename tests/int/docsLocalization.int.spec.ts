@@ -1,61 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { BasePayload, buildConfig, createLocalReq, type TextField } from 'payload'
+import type { Field } from 'payload'
 import { Docs } from '@/collections/Docs'
-import { testConfig } from '../helpers/payload'
 
-const configPromise = buildConfig({
-  ...testConfig,
-  collections: [{ slug: 'users', auth: true, fields: [] }],
-  localization: {
-    locales: ['en', 'fr'],
-    defaultLocale: 'en',
-    fallback: true,
-  },
-})
-
-const makeReq = async (locale: 'en' | 'fr') => {
-  const payload = new BasePayload()
-  payload.config = await configPromise
-  return createLocalReq({ locale }, payload)
+const getSectionFields = (
+  sectionName: 'generalDocuments' | 'meetingMinutes' | 'otherDocuments',
+) => {
+  const section = Docs.fields.find((field) => field.type === 'array' && field.name === sectionName)
+  if (section?.type !== 'array') throw new Error(`Missing ${sectionName} array field`)
+  return section.fields
 }
 
-describe('Docs optional French localization', () => {
-  it('allows empty French values while requiring English values across all document sections', async () => {
-    const enReq = await makeReq('en')
-    const frReq = await makeReq('fr')
+const getSubField = (fields: Field[], name: string) =>
+  fields.find((field) => 'name' in field && field.name === name)
 
-    for (const sectionName of ['generalDocuments', 'meetingMinutes', 'otherDocuments'] as const) {
-      const section = Docs.fields.find(
-        (field) => field.type === 'array' && field.name === sectionName,
-      )
-      expect(section?.type).toBe('array')
-      if (section?.type !== 'array') continue
+describe('Docs localization schema', () => {
+  it('keeps meetingMinutes unlocalized so regular minutes never require translation', () => {
+    const fields = getSectionFields('meetingMinutes')
+
+    for (const fieldName of ['name', 'description', 'googleDocsUrl'] as const) {
+      const field = getSubField(fields, fieldName)
+      expect(field && 'localized' in field ? field.localized : undefined).toBeFalsy()
+    }
+
+    const nameField = getSubField(fields, 'name')
+    const urlField = getSubField(fields, 'googleDocsUrl')
+    expect(nameField && 'required' in nameField ? nameField.required : undefined).toBe(true)
+    expect(urlField && 'required' in urlField ? urlField.required : undefined).toBe(true)
+  })
+
+  it('keeps generalDocuments and otherDocuments localized without forcing required translations', () => {
+    for (const sectionName of ['generalDocuments', 'otherDocuments'] as const) {
+      const fields = getSectionFields(sectionName)
 
       for (const fieldName of ['name', 'googleDocsUrl'] as const) {
-        const field = section.fields.find(
-          (sub): sub is TextField => sub.type === 'text' && sub.name === fieldName,
-        )
-        expect(field?.localized).toBe(true)
-        expect(field?.required).toBeFalsy()
-        if (!field || field.hasMany || !field.validate) {
-          throw new Error(`Missing single-text validator on ${sectionName}.${fieldName}`)
-        }
-
-        const opts = {
-          ...field,
-          blockData: {},
-          data: {},
-          operation: 'update' as const,
-          path: [sectionName, 0, fieldName],
-          preferences: { fields: {} },
-          previousValue: undefined,
-          siblingData: {},
-        }
-
-        expect(await field.validate('', { ...opts, req: frReq })).toBe(true)
-        expect(await field.validate('AGA', { ...opts, req: frReq })).toBe(true)
-        expect(await field.validate('AGM', { ...opts, req: enReq })).toBe(true)
-        expect(await field.validate('', { ...opts, req: enReq })).toEqual(expect.any(String))
+        const field = getSubField(fields, fieldName)
+        expect(field && 'localized' in field ? field.localized : undefined).toBe(true)
+        expect(field && 'required' in field ? field.required : undefined).toBeFalsy()
       }
     }
   })
