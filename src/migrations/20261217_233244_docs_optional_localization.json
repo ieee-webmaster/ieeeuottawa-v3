@@ -14709,11 +14709,29 @@
           "primaryKey": true,
           "notNull": true
         },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
         "meeting_date": {
           "name": "meeting_date",
           "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "google_docs_url": {
+          "name": "google_docs_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {
@@ -14753,92 +14771,6 @@
           "name": "docs_meeting_minutes_parent_id_fk",
           "tableFrom": "docs_meeting_minutes",
           "tableTo": "docs",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.docs_meeting_minutes_locales": {
-      "name": "docs_meeting_minutes_locales",
-      "schema": "",
-      "columns": {
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description": {
-          "name": "description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "google_docs_url": {
-          "name": "google_docs_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "_locale": {
-          "name": "_locale",
-          "type": "_locales",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "docs_meeting_minutes_locales_locale_parent_id_unique": {
-          "name": "docs_meeting_minutes_locales_locale_parent_id_unique",
-          "columns": [
-            {
-              "expression": "_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "docs_meeting_minutes_locales_parent_id_fk": {
-          "name": "docs_meeting_minutes_locales_parent_id_fk",
-          "tableFrom": "docs_meeting_minutes_locales",
-          "tableTo": "docs_meeting_minutes",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -23338,6 +23270,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "d664994a-67d6-463b-9278-ef0d57cb1b9d",
+  "id": "7eb26bdb-4d6f-4900-bea2-530ebbd0f3df",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
