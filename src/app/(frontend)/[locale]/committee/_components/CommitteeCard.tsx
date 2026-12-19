@@ -1,3 +1,4 @@
+import { committeePath } from '@/routing/paths'
 import { ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -16,7 +17,7 @@ export const CommitteeCard = ({ committee }: Props) => {
   return (
     <li className="border-b border-border first:border-t sm:[&:nth-child(2)]:border-t">
       <Link
-        href={`/committee/${encodeURIComponent(yearLabel)}`}
+        href={committeePath(yearLabel)}
         aria-label={yearLabel}
         className="group flex items-center justify-between gap-4 py-6 transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
       >

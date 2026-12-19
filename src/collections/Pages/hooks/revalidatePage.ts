@@ -1,22 +1,15 @@
+import { pagePath } from '@/routing/paths'
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
-import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidateTag } from 'next/cache'
 
 import type { Page } from '@/payload-types'
-import { routing } from '@/i18n/routing'
-import { prefixLocale } from '@/utilities/routes'
+import { revalidateLocalizedPath } from '@/hooks/revalidateLocalizedPath'
 import { PUBLIC_CACHE_TAGS } from '@/utilities/publicCache'
 import { revalidatePublicCacheTags } from '@/hooks/revalidatePublicContent'
 
 const revalidatePagePaths = (slug?: string | null) => {
-  if (!slug) {
-    return
-  }
-
-  for (const locale of routing.locales) {
-    const path = prefixLocale(slug === 'home' ? '/' : `/${encodeURIComponent(slug)}`, locale)
-    revalidatePath(path)
-  }
+  if (slug) revalidateLocalizedPath(pagePath(slug))
 }
 
 export const revalidatePage: CollectionAfterChangeHook<Page> = ({

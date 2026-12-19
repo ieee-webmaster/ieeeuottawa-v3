@@ -1,27 +1,26 @@
+import { hasLocale } from 'next-intl'
+import { getPathname } from '@/i18n/navigation'
 import { routing, type Locale } from '@/i18n/routing'
 import { getServerSideURL } from '@/utilities/getURL'
 
-export const prefixLocale = (path: string, locale: Locale): string => {
-  if (/^https?:\/\//i.test(path)) {
-    return path
-  }
-
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
-
-  const alreadyPrefixed = routing.locales.some(
-    (candidate) =>
-      normalizedPath === `/${candidate}` || normalizedPath.startsWith(`/${candidate}/`),
+// Keep custom CMS links to files, non-content routes and explicit languages intact.
+export const isContentPath = (href: string): boolean => {
+  if (!href.startsWith('/') || href.startsWith('//')) return false
+  const segment = href.split(/[/?#]/, 2)[1] ?? ''
+  return (
+    !hasLocale(routing.locales, segment) &&
+    !['api', 'admin', '_next', '_vercel', 'next'].includes(segment) &&
+    !segment.includes('.')
   )
+}
 
-  if (alreadyPrefixed) {
-    return normalizedPath
-  }
+export const publicPath = (path: string, locale: Locale): string => {
+  if (/^https?:\/\//i.test(path)) return path
 
-  if (normalizedPath === '/') {
-    return `/${locale}`
-  }
-
-  return `/${locale}${normalizedPath}`
+  const href = path.startsWith('/') ? path : `/${path}`
+  return hasLocale(routing.locales, href.split(/[/?#]/, 2)[1])
+    ? href
+    : getPathname({ href, locale })
 }
 
 export const getAbsoluteUrl = (path: string): string => new URL(path, getServerSideURL()).toString()

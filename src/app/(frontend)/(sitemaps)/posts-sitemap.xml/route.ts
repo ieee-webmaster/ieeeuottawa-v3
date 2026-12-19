@@ -1,9 +1,10 @@
+import { postPath } from '@/routing/paths'
 import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { routing } from '@/i18n/routing'
-import { getAbsoluteUrl, prefixLocale } from '@/utilities/routes'
+import { getAbsoluteUrl, publicPath } from '@/utilities/routes'
 import {
   PUBLIC_CACHE_TAGS,
   PUBLIC_CACHE_VERSION,
@@ -42,14 +43,18 @@ const getPostsSitemap = unstable_cache(
       .filter((post) => Boolean(post?.slug))
       .flatMap((post) =>
         routing.locales.map((locale) => ({
-          loc: getAbsoluteUrl(prefixLocale(`/posts/${encodeURIComponent(post.slug)}`, locale)),
+          loc: getAbsoluteUrl(publicPath(postPath(post.slug), locale)),
           lastmod: post.updatedAt || dateFallback,
         })),
       )
 
     return sitemap
   },
-  [PUBLIC_CACHE_VERSION, 'posts-sitemap'],
+  [
+    PUBLIC_CACHE_VERSION,
+    'posts-sitemap',
+    ...routing.locales.map((locale) => publicPath('/', locale)),
+  ],
   {
     revalidate: STATIC_CONTENT_REVALIDATE_SECONDS,
     tags: publicCacheTags(PUBLIC_CACHE_TAGS.posts, 'posts-sitemap'),

@@ -2,12 +2,12 @@ import type { PayloadRequest } from 'payload'
 
 import { resolveLocale } from '@/i18n/routing'
 import { resolveContentPathFromDoc } from '@/routing/resolveContentPath'
-import { prefixLocale } from '@/utilities/routes'
+import { publicPath } from '@/utilities/routes'
 
 type Props = {
   collection: string
   doc: unknown
-  req: PayloadRequest
+  req: Pick<PayloadRequest, 'locale'>
 }
 
 export const generatePreviewPath = ({ collection, doc, req }: Props) => {
@@ -19,7 +19,7 @@ export const generatePreviewPath = ({ collection, doc, req }: Props) => {
 
   const encodedParams = new URLSearchParams({
     collection,
-    path: prefixLocale(path, locale),
+    path: publicPath(path, locale),
     previewSecret: process.env.PREVIEW_SECRET || '',
   })
 

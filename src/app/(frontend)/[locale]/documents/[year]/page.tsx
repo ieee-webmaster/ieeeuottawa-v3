@@ -1,3 +1,4 @@
+import { documentsPath } from '@/routing/paths'
 import type { Metadata } from 'next'
 
 import { notFound } from 'next/navigation'
@@ -44,7 +45,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   return generateStaticMeta({
     description: t('description'),
     locale,
-    path: `/documents/${encodeURIComponent(year)}`,
+    path: documentsPath(year),
     title: t('titleWithYear', { year }),
   })
 }

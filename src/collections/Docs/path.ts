@@ -1,3 +1,5 @@
+import { documentsPath } from '@/routing/paths'
+
 export const resolveDocsPath = (doc: unknown): string | null => {
   if (typeof doc !== 'object' || doc === null || !('year' in doc)) {
     return null
@@ -8,5 +10,5 @@ export const resolveDocsPath = (doc: unknown): string | null => {
     return null
   }
 
-  return `/documents/${encodeURIComponent(year)}`
+  return documentsPath(year)
 }

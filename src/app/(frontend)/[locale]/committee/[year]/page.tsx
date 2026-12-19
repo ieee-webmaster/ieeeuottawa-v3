@@ -1,3 +1,4 @@
+import { committeePath } from '@/routing/paths'
 import { isPopulated } from '@/utilities/isPopulated'
 import type { Metadata } from 'next'
 
@@ -174,7 +175,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return generateStaticMeta({
     description: t('landingDescription'),
     locale,
-    path: `/committee/${encodeURIComponent(year)}`,
+    path: committeePath(year),
     title: t('titleWithYear', { year }),
   })
 }

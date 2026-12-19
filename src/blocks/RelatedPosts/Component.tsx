@@ -1,3 +1,4 @@
+import { postPath } from '@/routing/paths'
 import clsx from 'clsx'
 import React from 'react'
 import RichText from '@/components/RichText'
@@ -22,14 +23,7 @@ export const RelatedPosts: React.FC<RelatedPostsProps> = (props) => {
 
       <div className="grid grid-cols-1 items-stretch gap-x-6 gap-y-10 md:grid-cols-2">
         {docs?.map((doc) => {
-          return (
-            <Card
-              key={doc.id}
-              doc={doc}
-              href={`/posts/${encodeURIComponent(doc.slug)}`}
-              showCategories
-            />
-          )
+          return <Card key={doc.id} doc={doc} href={postPath(doc.slug)} showCategories />
         })}
       </div>
     </div>

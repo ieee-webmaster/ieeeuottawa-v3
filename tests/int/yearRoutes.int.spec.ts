@@ -27,7 +27,8 @@ vi.mock('next-intl', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next-intl')>()),
   useTranslations: () => (key: string) => key,
 }))
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('@/i18n/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/i18n/navigation')>()),
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => createElement('a', props),
 }))
 vi.mock('@/components/Media', () => ({ Media: () => null }))

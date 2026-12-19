@@ -1,3 +1,4 @@
+import { documentsPath } from '@/routing/paths'
 import type { Metadata } from 'next'
 
 import { ArrowRight } from 'lucide-react'
@@ -42,7 +43,7 @@ export default async function DocumentsPage({ params: paramsPromise }: Args) {
               className="border-b border-border first:border-t sm:[&:nth-child(2)]:border-t"
             >
               <Link
-                href={`/documents/${encodeURIComponent(doc.year)}`}
+                href={documentsPath(doc.year)}
                 className="group flex items-center justify-between gap-4 py-6 transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 <span className="font-display text-2xl font-medium leading-tight tracking-tight sm:text-3xl">

@@ -1,3 +1,4 @@
+import { postPath } from '@/routing/paths'
 import type { Metadata } from 'next'
 
 import { RelatedPosts } from '@/blocks/RelatedPosts/Component'
@@ -31,7 +32,7 @@ type Args = {
 export default async function Post({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = '' } = await paramsPromise
-  const url = `/posts/${encodeURIComponent(slug)}`
+  const url = postPath(slug)
   const post = await queryPostBySlug(slug, locale)
   const t = await getTranslations({ locale, namespace: 'posts' })
 

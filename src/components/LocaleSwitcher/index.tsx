@@ -20,7 +20,9 @@ export const LocaleSwitcher: React.FC<Props> = ({ className }) => {
   const otherLocale = routing.locales.find((l) => l !== currentLocale) ?? routing.defaultLocale
 
   const handleSwitch = () => {
-    router.replace(pathname, { locale: otherLocale })
+    router.replace(pathname + window.location.search + window.location.hash, {
+      locale: otherLocale,
+    })
   }
 
   return (

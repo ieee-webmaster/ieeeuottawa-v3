@@ -1,3 +1,4 @@
+import { eventPath } from '@/routing/paths'
 import { isPopulated } from '@/utilities/isPopulated'
 import { formatEventLocation } from '@/utilities/formatEventLocation'
 import { Link } from '@/i18n/navigation'
@@ -18,7 +19,7 @@ export const EventCard = ({ event, locale }: Props) => {
 
   return (
     <article className="min-w-0">
-      <Link href={`/events/${encodeURIComponent(event.slug)}`} className="listing-card">
+      <Link href={eventPath(event.slug)} className="listing-card">
         {heroMedia && (
           <div className="relative aspect-square overflow-hidden bg-muted">
             <Media

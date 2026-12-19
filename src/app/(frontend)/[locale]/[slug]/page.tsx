@@ -1,3 +1,4 @@
+import { pagePath } from '@/routing/paths'
 import type { Metadata } from 'next'
 
 import { PayloadRedirects } from '@/components/PayloadRedirects'
@@ -27,7 +28,7 @@ type Args = {
 export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   const { locale, slug = 'home' } = await paramsPromise
-  const url = slug === 'home' ? '/' : `/${encodeURIComponent(slug)}`
+  const url = pagePath(slug)
   const page = await queryPageBySlug(slug, locale)
 
   if (!page) {

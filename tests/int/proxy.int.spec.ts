@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { routing } from '@/i18n/routing'
-import { config } from '@/proxy'
-
-vi.mock('next-intl/middleware', () => ({ default: vi.fn() }))
+import { NextRequest } from 'next/server'
+import proxy, { config } from '@/proxy'
 
 function matches(url: string, headers: Record<string, string> = {}) {
   return unstable_doesMiddlewareMatch({ config, url, headers, nextConfig: {} })
@@ -32,7 +31,7 @@ describe('locale proxy', () => {
     '/next-steps',
     '/administration',
     '/apiary/path',
-  ])('still negotiates a locale on %s', (url) => {
+  ])('negotiates a locale on %s', (url) => {
     expect(matches(url)).toBe(true)
     expect(matches(url, prefetch)).toBe(true)
   })
@@ -52,4 +51,26 @@ describe('locale proxy', () => {
     expect(matches(url)).toBe(false)
     expect(matches(url, prefetch)).toBe(false)
   })
+})
+
+it.each([
+  ['fr-CA', '', 'fr'],
+  ['en-CA', '', 'en'],
+  ['en-CA', 'NEXT_LOCALE=fr', 'fr'],
+  ['fr-CA', 'NEXT_LOCALE=en', 'en'],
+])('negotiates %s with cookie "%s" as %s', (language, cookie, expected) => {
+  const headers = { 'accept-language': language, cookie }
+  const response = proxy(new NextRequest('https://example.test/events?q=demo', { headers }))
+  expect(response.headers.get('location')).toBe(`https://example.test/${expected}/events?q=demo`)
+})
+
+it.each(routing.locales)('honours and remembers explicit /%s links', (locale) => {
+  const other = locale === 'fr' ? 'en' : 'fr'
+  const response = proxy(
+    new NextRequest(`https://example.test/${locale}/events`, {
+      headers: { 'accept-language': other, cookie: `NEXT_LOCALE=${other}` },
+    }),
+  )
+  expect(response.headers.get('location')).toBeNull()
+  expect(response.cookies.get('NEXT_LOCALE')?.value).toBe(locale)
 })
